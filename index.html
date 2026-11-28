@@ -7539,16 +7539,21 @@ function normKbKey(s) {
         const camKetKey = await putKhCaplaiFile(env, &quot;camket&quot;, fCamKet);
         const phoiCuKey = (fPhoiCu &amp;&amp; fPhoiCu.size) ? await putKhCaplaiFile(env, &quot;phoicu&quot;, fPhoiCu) : null;
         const chanDungKey = await putKhCaplaiFile(env, &quot;chandung&quot;, fChanDung);
+        let donViTen = &quot;&quot;;
+        if (me.don_vi_id) {
+          const dv = await env.DB.prepare(&quot;SELECT ten_don_vi FROM don_vi WHERE id = ?&quot;).bind(me.don_vi_id).first();
+          if (dv) donViTen = dv.ten_don_vi || &quot;&quot;;
+        }
         const r = await env.DB.prepare(
           &quot;INSERT INTO kh_caplai_requests (so_thue_bao, ten_kh, ngay_sinh, so_giay_to, ngay_can_huy, ly_do, trang_thai_smcs, smcs_key, cccd_truoc_key, cccd_sau_key, phieu_key, cam_ket_key, phoi_cu_key, chan_dung_key, ghi_chu, user_ccbs, trang_thai, created_by, created_by_ten, ma_hrm, don_vi_id, don_vi_ten, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)&quot;
-        ).bind(soThueBao, tenKh, ngaySinh, soGiayTo, ngayCanHuy, lyDo, ttSmcs, smcsKey, truocKey, sauKey, phieuKey, camKetKey, phoiCuKey, chanDungKey, ghiChu, userCcbs, &quot;CHO_XU_LY&quot;, me.id, me.ho_ten, me.ma_hrm || &quot;&quot;, me.don_vi_id || null, me.don_vi_ten || &quot;&quot;, saigonNow(), saigonNow()).run();
+        ).bind(soThueBao, tenKh, ngaySinh, soGiayTo, ngayCanHuy, lyDo, ttSmcs, smcsKey, truocKey, sauKey, phieuKey, camKetKey, phoiCuKey, chanDungKey, ghiChu, userCcbs, &quot;CHO_XU_LY&quot;, me.id, me.ho_ten, me.ma_hrm || &quot;&quot;, me.don_vi_id || null, donViTen, saigonNow(), saigonNow()).run();
         return json({ ok: true, id: r.meta.last_row_id });
       }
       if (path === &quot;/api/kh-caplai&quot; &amp;&amp; method === &quot;GET&quot;) {
         if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
         await ensureKhCaplaiTable(env);
         const thang = url.searchParams.get(&quot;thang&quot;) || saigonNow().slice(0, 7);
-        if (!/^\d{4}-\d{2}$/.test(thang)) return err(&quot;Thang khong hop le (YYYY-MM)&quot;, 422);
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(thang)) return err(&quot;Thang khong hop le (YYYY-MM)&quot;, 422);
         const limit = Math.min(200, Number(url.searchParams.get(&quot;limit&quot;)) || 100);
         let sql = &quot;SELECT id, so_thue_bao, ten_kh, ngay_sinh, so_giay_to, ngay_can_huy, ly_do, trang_thai_smcs, ghi_chu, user_ccbs, trang_thai, yeu_cau_ghi_chu, ket_qua_xu_ly, created_by, created_by_ten, ma_hrm, don_vi_id, don_vi_ten, created_at, updated_at FROM kh_caplai_requests&quot;;
         const where = [&quot;substr(created_at, 1, 7) = ?&quot;];
@@ -8001,7 +8006,7 @@ function normKbKey(s) {
             <div><label>Ngày bị CAN hủy (*)</label><input type="date" id="kcCanDate" required /></div>
             <div><label>Lý do đề nghị cấp số (*)</label><select id="kcReason" required><option value="">— Chọn lý do —</option><option>Khôi phục thuê bao chính chủ</option><option>Cấp mới theo nhu cầu của KH</option></select></div>
             <div><label>Trạng thái số thuê bao trên SMCS (*)</label><select id="kcSmcsStatus" required><option value="">— Chọn trạng thái —</option><option>Kho số thu hồi</option><option>Kho TT08</option><option>Kho THM của QNH</option><option>Kho THM của tỉnh khác</option><option>Kho số chung VNP</option><option>Kho số của tỉnh khác</option><option>Kho số kích hoạt sẵn</option><option>Kho số KHCN cam kết</option><option>Kho SIM của đại lý</option><option>Kho SIM của chuỗi TGDĐ</option></select></div>
-            <div><label>Ảnh tra cứu thông tin trên SMCS (*)</label><input type="file" id="kcSmcs" accept="image/*" capture="environment" required /><div class="desc" id="kcSmcsInfo">Chưa chọn ảnh.</div><div class="desc">Hướng dẫn tra cứu: Truy cập SMCS, chọn mục Tiện ích rồi chọn mục Tra cứu TT sản phẩm (hàng hóa). Chọn Loại sản phẩm là "Số thuê bao". Mục nhập "Serial/Số thuê bao" nhập với định dạng 8491xxxxxxx. VD: 84912345678. Chụp màn hình kết quả tra cứu và upload lên hệ thống.</div></div>
+            <div><label>Ảnh tra cứu thông tin trên SMCS (*)</label><input type="file" id="kcSmcs" accept="image/*" capture="environment" required /><div class="desc" id="kcSmcsInfo">Chưa chọn ảnh.</div><div class="desc">Hướng dẫn tra cứu: <b style="color:var(--ok)">Truy cập SMCS</b>, chọn mục <b style="color:var(--ok)">Tiện ích</b> rồi chọn mục <b style="color:var(--ok)">Tra cứu TT sản phẩm (hàng hóa)</b>. Chọn Loại sản phẩm là "<b style="color:var(--ok)">Số thuê bao</b>". Mục nhập "<b style="color:var(--ok)">Serial/Số thuê bao</b>" nhập với định dạng <b style="color:var(--ok)">8491xxxxxxx</b>. VD: 84912345678. Chụp màn hình kết quả tra cứu và upload lên hệ thống.</div></div>
             <div><label>Ảnh chụp CCCD mặt trước (*)</label><input type="file" id="kcTruoc" accept="image/*" capture="environment" required /><div class="desc" id="kcTruocInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div></div>
             <div><label>Ảnh chụp CCCD mặt sau (*)</label><input type="file" id="kcSau" accept="image/*" capture="environment" required /><div class="desc" id="kcSauInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div></div>
             <div><label>Ảnh chụp phiếu yêu cầu (*)</label><input type="file" id="kcPhieu" accept="image/*" capture="environment" required /><div class="desc" id="kcPhieuInfo">Chưa chọn ảnh.</div></div>
