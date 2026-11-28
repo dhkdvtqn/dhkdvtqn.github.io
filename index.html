@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
-    <title>HỆ THỐNG QUẢN LÝ KÊNH BÁN HÀNG VNPT QUẢNG NINH</title>
+    <title>DASHBOARD KÊNH BÁN HÀNG VNPT QUẢNG NINH</title>
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#0066b3" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -644,6 +644,8 @@
 #appRoot th[data-sort] {cursor:pointer;user-select:none}
 #appRoot th[data-sort]:hover {background:var(--blue-deep)}
 #appRoot .sort-ind {font-size:10px;margin-left:4px}
+#appRoot .pager {display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:8px;flex-wrap:wrap}
+#appRoot .pager span {color:var(--muted)}
 #appRoot .tree {font-size:15px;line-height:1.5}
 #appRoot .tree ul {list-style:none;margin:0;padding-left:22px;border-left:2px dashed var(--line)}
 #appRoot .tree>ul {padding-left:0;border-left:none}
@@ -1482,7 +1484,7 @@ html.is-mobile #appRoot #careNvBody td:nth-child(3),html.is-mobile #appRoot #ovP
             <button class="nav-btn nav-sub" data-panel="panel-kh-tttb">📝 Hồ sơ KH yêu cầu cập nhật TTTB</button>
             <button class="nav-btn nav-sub" data-panel="panel-kh-caplai">📞 Hồ sơ KH yêu cầu cấp lại số di động</button>
             <button class="nav-btn nav-sub" data-panel="panel-kh-chuyenquyen">🔄 Hồ sơ KH yêu cầu chuyển quyền TB di động</button>
-            <button class="nav-btn nav-sub" data-panel="panel-kh-goi">📦 Hồ sơ KH yêu cầu đăng ký/nâng/hạ gói cước</button>
+            <button class="nav-btn nav-sub" data-panel="panel-kh-goi">📦 Hồ sơ KH yêu cầu đăng ký gói cước/nâng gói cước</button>
           </div>
         </div>
         <button class="nav-btn" data-panel="panel-settings">⚙️ Cài đặt</button>
@@ -8097,6 +8099,10 @@ function normKbKey(s) {
         const fd = await request.formData();
         const f = fd.get(&quot;mau&quot;);
         if (!f || !f.size) return err(&quot;Chua chon file mau&quot;, 422);
+        const mExt = String(f.name || &quot;&quot;).split(&quot;.&quot;).pop().toLowerCase();
+        const mOk = f.type === &quot;application/pdf&quot; || f.type === &quot;application/vnd.openxmlformats-officedocument.wordprocessingml.document&quot; || f.type === &quot;application/msword&quot; || mExt === &quot;pdf&quot; || mExt === &quot;docx&quot; || mExt === &quot;doc&quot;;
+        if (!mOk) return err(&quot;Mau phieu chi nhan file PDF hoac Docx&quot;, 422);
+        if (f.size &gt; 10 * 1024 * 1024) return err(&quot;File mau vuot qua 10MB&quot;, 422);
         const key = await putKhTttbMau(env, ktMauMatch[1], f);
         const old = await env.DB.prepare(&quot;SELECT r2_key FROM kh_tttb_templates WHERE loai = ?&quot;).bind(ktMauMatch[1]).first();
         if (old &amp;&amp; old.r2_key &amp;&amp; old.r2_key !== key &amp;&amp; env.ANH) { try { await env.ANH.delete(old.r2_key); } catch (e) { /* bo qua */ } }
@@ -8347,7 +8353,7 @@ function normKbKey(s) {
             <div><label>Nhân viên</label><select id="rtStaff"><option value="">Tất cả nhân viên</option></select></div>
             <div style="grid-column:1/-1"><label>Tìm kiếm (SĐT, họ tên, mã HRM)</label><input id="rtSearch" placeholder="Nhập SĐT, họ tên hoặc mã HRM…" /></div>
           </div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn blue" type="button" id="rtBtn">Xem báo cáo</button></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn blue" type="button" id="rtBtn">Xem báo cáo</button><button class="btn gray" type="button" id="rtExportBtn">📥 Xuất Excel</button></div>
           <div id="rtMsg"></div>
           <div class="kpi-row"><div class="kpi"><b id="rtTotal">—</b><span>Tổng hồ sơ</span></div><div class="kpi"><b id="rtOk">—</b><span>Đã duyệt (hợp lệ)</span></div><div class="kpi"><b id="rtWait">—</b><span>Chờ duyệt</span></div><div class="kpi"><b id="rtBad">—</b><span>Hủy duyệt (chưa hợp lệ)</span></div></div>
           <h3 style="margin:16px 0 8px;color:var(--blue-dark)">Tổng hợp theo đơn vị</h3>
@@ -8355,7 +8361,7 @@ function normKbKey(s) {
           <h3 style="margin:16px 0 8px;color:var(--blue-dark)">Tổng hợp theo nhân viên</h3>
           <div class="tbl-wrap"><table class="data"><thead><tr><th>Nhân viên</th><th>Mã HRM</th><th>Đơn vị</th><th>Tổng hồ sơ</th><th>Đã duyệt</th><th>Chờ duyệt</th><th>Hủy duyệt</th></tr></thead><tbody id="rtStaffBody"><tr><td colspan="7">Chưa có dữ liệu — hãy chọn tháng và bấm xem báo cáo.</td></tr></tbody></table></div>
           <h3 style="margin:16px 0 8px;color:var(--blue-dark)">Báo cáo chi tiết</h3>
-          <div class="tbl-wrap"><table class="data"><thead><tr><th>Số thuê bao</th><th>Họ tên KH</th><th>Đơn vị</th><th>Nhân viên</th><th>Ngày gửi</th><th>Trạng thái</th><th>Lý do hủy duyệt</th><th></th></tr></thead><tbody id="rtDetailBody"><tr><td colspan="8">Chưa có dữ liệu — hãy chọn tháng và bấm xem báo cáo.</td></tr></tbody></table></div>
+          <div class="tbl-wrap"><table class="data"><thead><tr><th>Số thuê bao</th><th>Họ tên KH</th><th>Đơn vị</th><th>Nhân viên</th><th>Ngày gửi</th><th>Trạng thái</th><th>Lý do hủy duyệt</th><th></th></tr></thead><tbody id="rtDetailBody"><tr><td colspan="8">Chưa có dữ liệu — hãy chọn tháng và bấm xem báo cáo.</td></tr></tbody></table></div><div class="pager" id="rtDetailPager"></div>
         </section>
 
         <!-- DANH MUC GOI CUOC -->
@@ -8482,7 +8488,7 @@ function normKbKey(s) {
           <h3 style="margin:20px 0 8px;color:var(--blue-dark)">Hồ sơ đã gửi</h3>
           <input id="khSimSearch" placeholder="Tìm theo SĐT, số giấy tờ hoặc tên khách hàng…" style="margin-bottom:6px" />
           <div class="desc" id="khSimListCount" style="margin-bottom:8px"></div>
-          <div class="tbl-wrap"><table class="data"><thead><tr><th>Số thuê bao</th><th>Tên thuê bao</th><th>Loại giấy tờ</th><th>Số giấy tờ</th><th>OCR</th><th>Người gửi</th><th>Tên đơn vị</th><th>Mã HRM NV</th><th>Ngày gửi</th><th>Trạng thái xử lý</th><th></th></tr></thead><tbody id="khSimListBody"><tr><td colspan="11">Chưa có hồ sơ.</td></tr></tbody></table></div>
+          <div class="tbl-wrap"><table class="data"><thead><tr><th data-sort="so_thue_bao">Số thuê bao</th><th data-sort="ten_thue_bao">Tên thuê bao</th><th data-sort="loai_giay_to">Loại giấy tờ</th><th data-sort="so_giay_to">Số giấy tờ</th><th data-sort="ocr">OCR</th><th data-sort="created_by_ten">Người gửi</th><th data-sort="don_vi_ten">Tên đơn vị</th><th data-sort="ma_hrm">Mã HRM NV</th><th data-sort="ngay_gui">Ngày gửi</th><th data-sort="trang_thai">Trạng thái xử lý</th><th></th></tr></thead><tbody id="khSimListBody"><tr><td colspan="11">Chưa có hồ sơ.</td></tr></tbody></table></div><div class="pager" id="khSimPager"></div>
         </section>
 
         <section class="panel hidden" id="panel-kh-tttb">
@@ -8520,7 +8526,7 @@ function normKbKey(s) {
             <input id="ktSearch" placeholder="Tìm theo SĐT, họ tên, mã HRM…" style="flex:1;min-width:200px" />
           </div>
           <div class="desc" id="ktListCount" style="margin-bottom:8px"></div>
-          <div class="tbl-wrap"><table class="data"><thead><tr><th>Đơn vị</th><th>Mã HRM NV</th><th>Tên NV</th><th>Số thuê bao</th><th>Họ tên KH</th><th>Ngày gửi</th><th>Trạng thái phê duyệt</th><th></th></tr></thead><tbody id="ktListBody"><tr><td colspan="8">Chưa có phiếu.</td></tr></tbody></table></div>
+          <div class="tbl-wrap"><table class="data"><thead><tr><th data-sort="don_vi_ten">Đơn vị</th><th data-sort="ma_hrm">Mã HRM NV</th><th data-sort="created_by_ten">Tên NV</th><th data-sort="so_thue_bao">Số thuê bao</th><th data-sort="ten_thue_bao">Họ tên KH</th><th data-sort="ngay_gui">Ngày gửi</th><th data-sort="trang_thai">Trạng thái phê duyệt</th><th></th></tr></thead><tbody id="ktListBody"><tr><td colspan="8">Chưa có phiếu.</td></tr></tbody></table></div><div class="pager" id="ktPager"></div>
         </section>
 
         <section class="panel hidden" id="panel-kh-caplai">
@@ -8559,7 +8565,7 @@ function normKbKey(s) {
             <input id="kcSearch" placeholder="Tìm theo SĐT, tên KH, mã HRM…" style="flex:1;min-width:200px" />
           </div>
           <div class="desc" id="kcListCount" style="margin-bottom:8px"></div>
-          <div class="tbl-wrap"><table class="data"><thead><tr><th>Đơn vị</th><th>Mã HRM NV</th><th>Tên NV</th><th>Số thuê bao</th><th>Ngày gửi yêu cầu</th><th>Trạng thái xử lý</th><th></th></tr></thead><tbody id="kcListBody"><tr><td colspan="7">Chưa có phiếu.</td></tr></tbody></table></div>
+          <div class="tbl-wrap"><table class="data"><thead><tr><th data-sort="don_vi_ten">Đơn vị</th><th data-sort="ma_hrm">Mã HRM NV</th><th data-sort="created_by_ten">Tên NV</th><th data-sort="so_thue_bao">Số thuê bao</th><th data-sort="ngay_gui">Ngày gửi yêu cầu</th><th data-sort="trang_thai">Trạng thái xử lý</th><th></th></tr></thead><tbody id="kcListBody"><tr><td colspan="7">Chưa có phiếu.</td></tr></tbody></table></div><div class="pager" id="kcPager"></div>
         </section>
 
         <section class="panel hidden" id="panel-kh-chuyenquyen">
@@ -8568,7 +8574,7 @@ function normKbKey(s) {
         </section>
 
         <section class="panel hidden" id="panel-kh-goi">
-          <h2>📦 Hồ sơ KH yêu cầu đăng ký/nâng/hạ gói cước</h2>
+          <h2>📦 Hồ sơ KH yêu cầu đăng ký gói cước/nâng gói cước</h2>
           <p class="desc">Đang trong quá trình xây dựng.</p>
         </section>
 
@@ -14297,16 +14303,85 @@ function khStatusPill(r) {
   if (r.trang_thai === "DA_XU_LY") return "<span class='pill ok'>✓ Đã xử lý</span>";
   return "<span class='pill'>Chờ xử lý</span>";
 }
+/* Phan trang (20 dong/trang) + sap xep theo cot, dung chung cho danh sach
+   ho so KH (thay SIM / cap lai so / cap nhat TTTB) va bao cao chi tiet 4.4.
+   Sap xep theo tieu de cot (th[data-sort]), giong bang nguoi dung / nhan su. */
+const KH_PAGE_SIZE = 20;
+function khSortRows(rows, key, dir, valFn) {
+  if (!key) return rows;
+  return [...rows].sort((a, b) => {
+    const va = valFn(a, key), vb = valFn(b, key);
+    const aE = va === "" || va == null, bE = vb === "" || vb == null;
+    if (aE && bE) return 0;
+    if (aE) return 1;
+    if (bE) return -1;
+    const cmp = (typeof va === "number" && typeof vb === "number") ? va - vb : String(va).localeCompare(String(vb), "vi", { numeric: true });
+    return cmp * dir;
+  });
+}
+function khPageRows(rows, page) { return rows.slice((page - 1) * KH_PAGE_SIZE, page * KH_PAGE_SIZE); }
+function khPageCount(total) { return Math.max(1, Math.ceil(total / KH_PAGE_SIZE)); }
+function khRangeText(page, shown, total) { return total ? ((page - 1) * KH_PAGE_SIZE + 1) + "–" + ((page - 1) * KH_PAGE_SIZE + shown) : "0"; }
+function khRenderPager(el, page, pages, total, onPage) {
+  if (!el) return;
+  el.innerHTML = "";
+  if (pages <= 1) return;
+  const mk = (label, p, dis) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn sm" + (dis ? " gray" : " blue"); b.textContent = label; b.disabled = !!dis; if (!dis) b.addEventListener("click", () => onPage(p)); return b; };
+  el.appendChild(mk("« Trước", page - 1, page <= 1));
+  const sp = document.createElement("span"); sp.textContent = "Trang " + page + " / " + pages + " (" + total + " dòng)"; el.appendChild(sp);
+  el.appendChild(mk("Sau »", page + 1, page >= pages));
+}
+function khRefreshSortUI(tableEl, sort) {
+  tableEl.querySelectorAll("th[data-sort]").forEach((th) => {
+    const active = th.dataset.sort === sort.key;
+    let ind = th.querySelector(".sort-ind");
+    if (active) { if (!ind) { ind = document.createElement("span"); ind.className = "sort-ind"; th.appendChild(ind); } ind.textContent = sort.dir === 1 ? "▲" : "▼"; }
+    else if (ind) ind.remove();
+  });
+}
+function khBindSort(tableEl, sort, render) {
+  tableEl.querySelectorAll("th[data-sort]").forEach((th) => {
+    th.addEventListener("click", () => {
+      const k = th.dataset.sort;
+      if (sort.key === k) sort.dir = -sort.dir; else { sort.key = k; sort.dir = 1; }
+      render();
+    });
+  });
+}
+let khSimSort = { key: null, dir: 1 };
+let khSimPage = 1;
+function khSimSortVal(r, k) {
+  switch (k) {
+    case "so_thue_bao": return r.so_thue_bao || "";
+    case "ten_thue_bao": return r.ten_thue_bao || "";
+    case "loai_giay_to": return KH_DOC_LABELS[r.loai_giay_to] || r.loai_giay_to || "";
+    case "so_giay_to": return r.so_giay_to || "";
+    case "ocr": return r.ocr_trang_thai || "";
+    case "created_by_ten": return r.created_by_ten || "";
+    case "don_vi_ten": return r.don_vi_ten || "";
+    case "ma_hrm": return r.ma_hrm || "";
+    case "ngay_gui": return r.updated_at || r.created_at || "";
+    case "trang_thai": return r.needs_update ? "Cần cập nhật" : (r.trang_thai === "DA_XU_LY" ? "Đã xử lý" : "Chờ xử lý");
+    default: return "";
+  }
+}
 function khRenderSimList() {
   const q = khNormSearch(($("khSimSearch").value || "").trim());
-  const rows = khSimRows.filter((r) => !q || khNormSearch(r.so_thue_bao).includes(q) || khNormSearch(r.so_giay_to).includes(q) || khNormSearch(r.ten_thue_bao).includes(q) || khNormSearch(r.don_vi_ten || "").includes(q) || khNormSearch(r.ma_hrm || "").includes(q));
-  const shown = rows.slice(0, 10);
+  let rows = khSimRows.filter((r) => !q || khNormSearch(r.so_thue_bao).includes(q) || khNormSearch(r.so_giay_to).includes(q) || khNormSearch(r.ten_thue_bao).includes(q) || khNormSearch(r.don_vi_ten || "").includes(q) || khNormSearch(r.ma_hrm || "").includes(q));
+  rows = khSortRows(rows, khSimSort.key, khSimSort.dir, khSimSortVal);
+  const pages = khPageCount(rows.length);
+  if (khSimPage > pages) khSimPage = pages;
+  const shown = khPageRows(rows, khSimPage);
   $("khSimListBody").innerHTML = shown.map((r) =>
     "<tr><td><b>" + esc(r.so_thue_bao) + "</b></td><td>" + esc(r.ten_thue_bao) + "</td><td>" + esc(KH_DOC_LABELS[r.loai_giay_to] || r.loai_giay_to) + "</td><td>" + esc(r.so_giay_to) + "</td><td>" + (r.ocr_trang_thai === "OK" ? "<span class='pill ok'>✓ OK</span>" : esc(r.ocr_trang_thai || "")) + "</td><td>" + esc(r.created_by_ten || "") + "</td><td>" + esc(r.don_vi_ten || "—") + "</td><td>" + esc(r.ma_hrm || "—") + "</td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td>" + khStatusPill(r) + "</td><td><button class='btn sm blue' data-kh-view='" + r.id + "'>Xem</button>" + ((r.needs_update && (r.created_by === me.id || khIsAdminLike())) ? " <button class='btn sm blue' data-kh-edit='" + r.id + "'>Sửa</button>" : "") + "</td></tr>").join("") ||
     (khSimRows.length ? "<tr><td colspan='11'>Không tìm thấy hồ sơ phù hợp.</td></tr>" : "<tr><td colspan='11'>Chưa có hồ sơ.</td></tr>");
   $("khSimListBody").querySelectorAll("[data-kh-view]").forEach((b) => b.addEventListener("click", () => khOpenDetail(Number(b.dataset.khView))));
   $("khSimListBody").querySelectorAll("[data-kh-edit]").forEach((b) => b.addEventListener("click", () => khOpenEdit(Number(b.dataset.khEdit))));
-  $("khSimListCount").textContent = q ? ("Tìm thấy " + rows.length + " hồ sơ — hiển thị " + shown.length + " hồ sơ gần nhất.") : ("Hiển thị " + shown.length + " / " + khSimRows.length + " hồ sơ gần nhất.");
+  khRefreshSortUI($("khSimListBody").closest("table"), khSimSort);
+  khRenderPager($("khSimPager"), khSimPage, pages, rows.length, (p) => { khSimPage = p; khRenderSimList(); });
+  const range = khRangeText(khSimPage, shown.length, rows.length);
+  const pg = pages > 1 ? " (trang " + khSimPage + "/" + pages + ")" : "";
+  $("khSimListCount").textContent = q ? ("Tìm thấy " + rows.length + " hồ sơ — hiển thị " + range + pg + ".") : ("Hiển thị " + range + " / " + khSimRows.length + " hồ sơ gần nhất" + pg + ".");
 }
 async function loadKhSimList() {
   try {
@@ -14783,15 +14858,35 @@ function kcStatusPill(st) {
   if (st === "DA_XU_LY") return "<span class='pill ok'>✓ Đã xử lý</span>";
   return "<span class='pill'>Chờ xử lý</span>";
 }
+let kcSort = { key: null, dir: 1 };
+let kcPage = 1;
+function kcSortVal(r, k) {
+  switch (k) {
+    case "don_vi_ten": return r.don_vi_ten || "";
+    case "ma_hrm": return r.ma_hrm || "";
+    case "created_by_ten": return r.created_by_ten || "";
+    case "so_thue_bao": return r.so_thue_bao || "";
+    case "ngay_gui": return r.updated_at || r.created_at || "";
+    case "trang_thai": return r.trang_thai === "CAN_CAP_NHAT" ? "Cần cập nhật" : (r.trang_thai === "DA_XU_LY" ? "Đã xử lý" : "Chờ xử lý");
+    default: return "";
+  }
+}
 function kcRenderList() {
   const q = khNormSearch(($("kcSearch").value || "").trim());
-  const rows = kcRows.filter((r) => !q || khNormSearch(r.so_thue_bao + " " + r.ten_kh + " " + (r.ma_hrm || "") + " " + (r.created_by_ten || "")).includes(q));
-  $("kcListCount").textContent = "Hiển thị " + rows.length + " phiếu trong tháng " + ($("kcMonth").value || kcCurrentMonth()) + ".";
-  $("kcListBody").innerHTML = rows.map((r) =>
+  let rows = kcRows.filter((r) => !q || khNormSearch(r.so_thue_bao + " " + r.ten_kh + " " + (r.ma_hrm || "") + " " + (r.created_by_ten || "")).includes(q));
+  rows = khSortRows(rows, kcSort.key, kcSort.dir, kcSortVal);
+  const pages = khPageCount(rows.length);
+  if (kcPage > pages) kcPage = pages;
+  const shown = khPageRows(rows, kcPage);
+  const pg = pages > 1 ? " (trang " + kcPage + "/" + pages + ")" : "";
+  $("kcListCount").textContent = "Hiển thị " + khRangeText(kcPage, shown.length, rows.length) + " / " + rows.length + " phiếu trong tháng " + ($("kcMonth").value || kcCurrentMonth()) + pg + ".";
+  $("kcListBody").innerHTML = shown.map((r) =>
     "<tr><td>" + esc(r.don_vi_ten || "—") + "</td><td>" + esc(r.ma_hrm || "—") + "</td><td>" + esc(r.created_by_ten || "") + "</td><td><b>" + esc(r.so_thue_bao) + "</b></td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td>" + kcStatusPill(r.trang_thai) + "</td><td>" + "<button class='btn sm blue' data-kc-view='" + r.id + "'>Xem</button>" + ((r.trang_thai === "CAN_CAP_NHAT" && (r.created_by === me.id || khIsAdminLike())) ? " <button class='btn sm blue' data-kc-edit='" + r.id + "'>Sửa</button>" : "") + "</td></tr>").join("") ||
     "<tr><td colspan='7'>Chưa có phiếu trong tháng này.</td></tr>";
   $("kcListBody").querySelectorAll("[data-kc-view]").forEach((b) => b.addEventListener("click", () => kcOpenDetail(Number(b.dataset.kcView))));
   $("kcListBody").querySelectorAll("[data-kc-edit]").forEach((b) => b.addEventListener("click", () => kcOpenEdit(Number(b.dataset.kcEdit))));
+  khRefreshSortUI($("kcListBody").closest("table"), kcSort);
+  khRenderPager($("kcPager"), kcPage, pages, rows.length, (p) => { kcPage = p; kcRenderList(); });
 }
 async function kcOpenDetail(id) {
   try {
@@ -14971,9 +15066,10 @@ $("kcForm").addEventListener("input", () => kcUpdateMissing());
 $("kcReason").addEventListener("change", () => kcUpdateMissing());
 $("kcSmcsStatus").addEventListener("change", () => kcUpdateMissing());
 $("kcMonth").value = kcCurrentMonth();
-$("kcMonth").addEventListener("change", () => loadKcList());
+$("kcMonth").addEventListener("change", () => { kcPage = 1; loadKcList(); });
 let kcSearchTimer = null;
-$("kcSearch").addEventListener("input", () => { clearTimeout(kcSearchTimer); kcSearchTimer = setTimeout(() => kcRenderList(), 300); });
+$("kcSearch").addEventListener("input", () => { clearTimeout(kcSearchTimer); kcSearchTimer = setTimeout(() => { kcPage = 1; kcRenderList(); }, 300); });
+khBindSort($("kcListBody").closest("table"), kcSort, kcRenderList);
 kcUpdateMissing();
 
 /* ---------------- Ho so KH yeu cau cap nhat TTTB ---------------- */
@@ -15200,15 +15296,36 @@ async function loadKtList() {
     ktRenderList();
   } catch (e) { setMsg($("ktMsg"), "Không tải được danh sách phiếu: " + e.message, false); }
 }
+let ktSort = { key: null, dir: 1 };
+let ktPage = 1;
+function ktSortVal(r, k) {
+  switch (k) {
+    case "don_vi_ten": return r.don_vi_ten || "";
+    case "ma_hrm": return r.ma_hrm || "";
+    case "created_by_ten": return r.created_by_ten || "";
+    case "so_thue_bao": return r.so_thue_bao || "";
+    case "ten_thue_bao": return r.ten_thue_bao || "";
+    case "ngay_gui": return r.updated_at || r.created_at || "";
+    case "trang_thai": return r.trang_thai === "DA_DUYET" ? "Đã duyệt" : (r.trang_thai === "HUY_DUYET" ? "Hủy duyệt" : "Chờ duyệt");
+    default: return "";
+  }
+}
 function ktRenderList() {
   const q = khNormSearch(($("ktSearch").value || "").trim());
-  const rows = ktRows.filter((r) => !q || khNormSearch(r.so_thue_bao + " " + (r.ten_thue_bao || "") + " " + (r.ma_hrm || "") + " " + (r.created_by_ten || "")).includes(q));
-  $("ktListCount").textContent = "Hiển thị " + rows.length + " phiếu trong tháng " + ($("ktMonth").value || ktCurrentMonth()) + ".";
-  $("ktListBody").innerHTML = rows.map((r) =>
+  let rows = ktRows.filter((r) => !q || khNormSearch(r.so_thue_bao + " " + (r.ten_thue_bao || "") + " " + (r.ma_hrm || "") + " " + (r.created_by_ten || "")).includes(q));
+  rows = khSortRows(rows, ktSort.key, ktSort.dir, ktSortVal);
+  const pages = khPageCount(rows.length);
+  if (ktPage > pages) ktPage = pages;
+  const shown = khPageRows(rows, ktPage);
+  const pg = pages > 1 ? " (trang " + ktPage + "/" + pages + ")" : "";
+  $("ktListCount").textContent = "Hiển thị " + khRangeText(ktPage, shown.length, rows.length) + " / " + rows.length + " phiếu trong tháng " + ($("ktMonth").value || ktCurrentMonth()) + pg + ".";
+  $("ktListBody").innerHTML = shown.map((r) =>
     "<tr><td>" + esc(r.don_vi_ten || "—") + "</td><td>" + esc(r.ma_hrm || "—") + "</td><td>" + esc(r.created_by_ten || "") + "</td><td><b>" + esc(r.so_thue_bao) + "</b></td><td>" + esc(r.ten_thue_bao || "") + "</td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td>" + ktStatusPill(r.trang_thai) + "</td><td>" + "<button class='btn sm blue' data-kt-view='" + r.id + "'>Xem</button>" + ((r.trang_thai === "HUY_DUYET" && (r.created_by === me.id || khIsAdminLike())) ? " <button class='btn sm blue' data-kt-edit='" + r.id + "'>Sửa</button>" : "") + "</td></tr>").join("") ||
     "<tr><td colspan='8'>Chưa có phiếu trong tháng này.</td></tr>";
   $("ktListBody").querySelectorAll("[data-kt-view]").forEach((b) => b.addEventListener("click", () => ktOpenDetail(Number(b.dataset.ktView))));
   $("ktListBody").querySelectorAll("[data-kt-edit]").forEach((b) => b.addEventListener("click", () => ktOpenEdit(Number(b.dataset.ktEdit))));
+  khRefreshSortUI($("ktListBody").closest("table"), ktSort);
+  khRenderPager($("ktPager"), ktPage, pages, rows.length, (p) => { ktPage = p; ktRenderList(); });
 }
 async function ktOpenDetail(id) {
   try {
@@ -15428,13 +15545,23 @@ document.querySelectorAll("#ktForm label").forEach((l) => {
 });
 $("ktForm").addEventListener("input", () => ktUpdateMissing());
 $("ktMonth").value = ktCurrentMonth();
-$("ktMonth").addEventListener("change", () => loadKtList());
+$("ktMonth").addEventListener("change", () => { ktPage = 1; loadKtList(); });
 let ktSearchTimer = null;
-$("ktSearch").addEventListener("input", () => { clearTimeout(ktSearchTimer); ktSearchTimer = setTimeout(() => ktRenderList(), 300); });
+$("ktSearch").addEventListener("input", () => { clearTimeout(ktSearchTimer); ktSearchTimer = setTimeout(() => { ktPage = 1; ktRenderList(); }, 300); });
+khBindSort($("ktListBody").closest("table"), ktSort, ktRenderList);
 ktSyncDocType();
 ktUpdateMissing();
 
 /* ---------------- Bao cao ho so cap nhat TTTB (4.4) ---------------- */
+let rtRows = [], rtByUnit = [], rtByStaff = [], rtThang = "", rtPage = 1;
+function rtRenderDetail() {
+  const pages = khPageCount(rtRows.length);
+  if (rtPage > pages) rtPage = pages;
+  const shown = khPageRows(rtRows, rtPage);
+  $("rtDetailBody").innerHTML = shown.map((r) => "<tr><td><b>" + esc(r.so_thue_bao) + "</b></td><td>" + esc(r.ten_thue_bao) + "</td><td>" + esc(r.don_vi_ten || "—") + "</td><td>" + esc(r.created_by_ten || "") + "</td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td>" + ktStatusPill(r.trang_thai) + "</td><td>" + esc(r.ly_do_huy || "") + "</td><td><button class='btn sm blue' data-rt-view='" + r.id + "'>Xem</button></td></tr>").join("") || "<tr><td colspan='8'>Chưa có phiếu phù hợp với bộ lọc.</td></tr>";
+  $("rtDetailBody").querySelectorAll("[data-rt-view]").forEach((b) => b.addEventListener("click", () => ktOpenDetail(Number(b.dataset.rtView))));
+  khRenderPager($("rtDetailPager"), rtPage, pages, rtRows.length, (p) => { rtPage = p; rtRenderDetail(); });
+}
 async function loadRtReport() {
   const thang = $("rtMonth").value || ktCurrentMonth();
   const qs = new URLSearchParams({ thang });
@@ -15450,8 +15577,8 @@ async function loadRtReport() {
     $("rtBad").textContent = d.huy_duyet;
     $("rtUnitBody").innerHTML = (d.by_unit || []).map((u) => "<tr><td>" + esc(u.don_vi_ten) + "</td><td><b>" + u.tong + "</b></td><td>" + u.da_duyet + "</td><td>" + u.cho_duyet + "</td><td>" + u.huy_duyet + "</td><td><b>" + u.ty_le + "%</b></td></tr>").join("") || "<tr><td colspan='6'>Chưa có hồ sơ trong tháng này.</td></tr>";
     $("rtStaffBody").innerHTML = (d.by_staff || []).map((s) => "<tr><td>" + esc(s.ten || "—") + "</td><td>" + esc(s.ma_hrm || "—") + "</td><td>" + esc(s.don_vi_ten || "—") + "</td><td><b>" + s.tong + "</b></td><td>" + s.da_duyet + "</td><td>" + s.cho_duyet + "</td><td>" + s.huy_duyet + "</td></tr>").join("") || "<tr><td colspan='7'>Chưa có hồ sơ trong tháng này.</td></tr>";
-    $("rtDetailBody").innerHTML = (d.rows || []).map((r) => "<tr><td><b>" + esc(r.so_thue_bao) + "</b></td><td>" + esc(r.ten_thue_bao) + "</td><td>" + esc(r.don_vi_ten || "—") + "</td><td>" + esc(r.created_by_ten || "") + "</td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td>" + ktStatusPill(r.trang_thai) + "</td><td>" + esc(r.ly_do_huy || "") + "</td><td><button class='btn sm blue' data-rt-view='" + r.id + "'>Xem</button></td></tr>").join("") || "<tr><td colspan='8'>Chưa có phiếu phù hợp với bộ lọc.</td></tr>";
-    $("rtDetailBody").querySelectorAll("[data-rt-view]").forEach((b) => b.addEventListener("click", () => ktOpenDetail(Number(b.dataset.rtView))));
+    rtRows = d.rows || []; rtByUnit = d.by_unit || []; rtByStaff = d.by_staff || []; rtThang = thang; rtPage = 1;
+    rtRenderDetail();
     const curDv = $("rtUnit").value;
     $("rtUnit").innerHTML = "<option value=''>Tất cả đơn vị</option>" + (d.by_unit || []).map((u) => "<option value='" + u.don_vi_id + "'>" + esc(u.don_vi_ten) + "</option>").join("");
     $("rtUnit").value = curDv;
@@ -15462,6 +15589,36 @@ async function loadRtReport() {
   } catch (e) { setMsg($("rtMsg"), "Không tải được báo cáo: " + e.message, false); }
 }
 $("rtBtn").addEventListener("click", () => loadRtReport());
+$("rtExportBtn").addEventListener("click", () => {
+  if (!rtRows.length && !rtByUnit.length) { setMsg($("rtMsg"), "Chưa có dữ liệu để xuất — hãy bấm Xem báo cáo trước.", false); return; }
+  try {
+    const wb = XLSX.utils.book_new();
+    const tt = (s) => s === "DA_DUYET" ? "Đã duyệt (hợp lệ)" : s === "HUY_DUYET" ? "Hủy duyệt (chưa hợp lệ)" : "Chờ duyệt";
+    const ws1 = XLSX.utils.aoa_to_sheet([
+      ["BÁO CÁO HỒ SƠ CẬP NHẬT TTTB"],
+      ["Tháng", rtThang],
+      ["Tổng hồ sơ", rtRows.length],
+      [],
+      ["Tổng hợp theo đơn vị"],
+      ["Đơn vị", "Tổng hồ sơ", "Đã duyệt", "Chờ duyệt", "Hủy duyệt", "Tỷ lệ hợp lệ (%)"],
+      ...rtByUnit.map((u) => [u.don_vi_ten, u.tong, u.da_duyet, u.cho_duyet, u.huy_duyet, u.ty_le]),
+      [],
+      ["Tổng hợp theo nhân viên"],
+      ["Nhân viên", "Mã HRM", "Đơn vị", "Tổng hồ sơ", "Đã duyệt", "Chờ duyệt", "Hủy duyệt"],
+      ...rtByStaff.map((s) => [s.ten || "", s.ma_hrm || "", s.don_vi_ten || "", s.tong, s.da_duyet, s.cho_duyet, s.huy_duyet]),
+    ]);
+    ws1["!cols"] = [{ wch: 28 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 14 }, { wch: 16 }];
+    XLSX.utils.book_append_sheet(wb, ws1, "TongHop");
+    const ws2 = XLSX.utils.aoa_to_sheet([
+      ["Số thuê bao", "Họ tên KH", "Đơn vị", "Nhân viên", "Mã HRM", "Ngày gửi", "Trạng thái", "Lý do hủy duyệt"],
+      ...rtRows.map((r) => [r.so_thue_bao, r.ten_thue_bao, r.don_vi_ten || "", r.created_by_ten || "", r.ma_hrm || "", r.updated_at || r.created_at || "", tt(r.trang_thai), r.ly_do_huy || ""]),
+    ]);
+    ws2["!cols"] = [{ wch: 16 }, { wch: 26 }, { wch: 22 }, { wch: 22 }, { wch: 14 }, { wch: 20 }, { wch: 22 }, { wch: 40 }];
+    XLSX.utils.book_append_sheet(wb, ws2, "ChiTiet");
+    XLSX.writeFile(wb, "Bao_cao_ho_so_cap_nhat_TTTB_" + (rtThang || "thang") + ".xlsx");
+    setMsg($("rtMsg"), "Đã xuất file Excel báo cáo hồ sơ cập nhật TTTB tháng " + rtThang + " (" + rtRows.length + " dòng chi tiết).", true);
+  } catch (e) { setMsg($("rtMsg"), "Không xuất được file Excel: " + e.message, false); }
+});
 ["rtStatus", "rtUnit", "rtStaff"].forEach((id) => $(id).addEventListener("change", () => loadRtReport()));
 let rtSearchTimer = null;
 $("rtSearch").addEventListener("input", () => { clearTimeout(rtSearchTimer); rtSearchTimer = setTimeout(() => loadRtReport(), 300); });
@@ -15469,7 +15626,8 @@ $("rtSearch").addEventListener("input", () => { clearTimeout(rtSearchTimer); rtS
 
 $("khDocBack").required = true;
 $("khSimForm").addEventListener("input", () => khUpdateMissing());
-$("khSimSearch").addEventListener("input", khRenderSimList);
+$("khSimSearch").addEventListener("input", () => { khSimPage = 1; khRenderSimList(); });
+khBindSort($("khSimListBody").closest("table"), khSimSort, khRenderSimList);
 khUpdateMissing();
 
 /* ---------------- Bao cao cham soc diem ban ---------------- */
