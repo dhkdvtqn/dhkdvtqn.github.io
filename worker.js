@@ -4990,7 +4990,7 @@ function normKbKey(s) {
         if (!obj) return err("Khong tim thay file", 404);
         const headers = new Headers();
         obj.writeHttpMetadata(headers);
-        headers.set("Cache-Control", "private, max-age=3600");
+        headers.set("Cache-Control", "no-store");
         headers.set("Access-Control-Allow-Origin", "*");
         return new Response(obj.body, { headers });
       }
@@ -5240,7 +5240,7 @@ function normKbKey(s) {
         if (!obj) return err("Khong tim thay file", 404);
         const headers = new Headers();
         obj.writeHttpMetadata(headers);
-        headers.set("Cache-Control", "private, max-age=3600");
+        headers.set("Cache-Control", "no-store");
         headers.set("Access-Control-Allow-Origin", "*");
         return new Response(obj.body, { headers });
       }

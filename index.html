@@ -7311,7 +7311,7 @@ function normKbKey(s) {
           sql = unitSubtreeCTE() + &quot; &quot; + sql + &quot; WHERE (k.don_vi_id IS NULL OR k.don_vi_id IN (SELECT id FROM subtree))&quot;;
           binds = [me.don_vi_id];
         }
-        sql += &quot; ORDER BY id DESC LIMIT ?&quot;;
+        sql += &quot; ORDER BY k.id DESC LIMIT ?&quot;;
         binds.push(limit);
         const res = await env.DB.prepare(sql).bind(...binds).all();
         return json({ ok: true, rows: res.results || [] });
@@ -7478,7 +7478,7 @@ function normKbKey(s) {
         if (!obj) return err(&quot;Khong tim thay file&quot;, 404);
         const headers = new Headers();
         obj.writeHttpMetadata(headers);
-        headers.set(&quot;Cache-Control&quot;, &quot;private, max-age=3600&quot;);
+        headers.set(&quot;Cache-Control&quot;, &quot;no-store&quot;);
         headers.set(&quot;Access-Control-Allow-Origin&quot;, &quot;*&quot;);
         return new Response(obj.body, { headers });
       }
@@ -7588,7 +7588,7 @@ function normKbKey(s) {
           binds.unshift(me.don_vi_id);
           sql = unitSubtreeCTE() + &quot; &quot; + sql;
         }
-        sql += &quot; WHERE &quot; + where.join(&quot; AND &quot;) + &quot; ORDER BY id DESC LIMIT ?&quot;;
+        sql += &quot; WHERE &quot; + where.join(&quot; AND &quot;) + &quot; ORDER BY k.id DESC LIMIT ?&quot;;
         binds.push(limit);
         const res = await env.DB.prepare(sql).bind(...binds).all();
         return json({ ok: true, rows: res.results || [], thang });
@@ -7728,7 +7728,7 @@ function normKbKey(s) {
         if (!obj) return err(&quot;Khong tim thay file&quot;, 404);
         const headers = new Headers();
         obj.writeHttpMetadata(headers);
-        headers.set(&quot;Cache-Control&quot;, &quot;private, max-age=3600&quot;);
+        headers.set(&quot;Cache-Control&quot;, &quot;no-store&quot;);
         headers.set(&quot;Access-Control-Allow-Origin&quot;, &quot;*&quot;);
         return new Response(obj.body, { headers });
       }
@@ -13818,7 +13818,7 @@ async function khOpenDetail(id) {
 }
 async function khOpenFile(id, slot, idx) {
   try {
-    const url = apiBase + "/api/kh-sim/" + id + "/file?slot=" + encodeURIComponent(slot) + (idx != null ? "&idx=" + idx : "");
+    const url = apiBase + "/api/kh-sim/" + id + "/file?slot=" + encodeURIComponent(slot) + (idx != null ? "&idx=" + idx : "") + "&_=" + Date.now();
     const res = await fetch(url, { headers: token ? { Authorization: "Bearer " + token } : {} });
     if (!res.ok) {
       let m = "Không tải được file";
@@ -14217,7 +14217,7 @@ async function kcOpenDetail(id) {
 }
 async function kcOpenFile(id, slot) {
   try {
-    const url = apiBase + "/api/kh-caplai/" + id + "/file?slot=" + encodeURIComponent(slot);
+    const url = apiBase + "/api/kh-caplai/" + id + "/file?slot=" + encodeURIComponent(slot) + "&_=" + Date.now();
     const res = await fetch(url, { headers: token ? { Authorization: "Bearer " + token } : {} });
     if (!res.ok) {
       let m = "Không tải được file";
