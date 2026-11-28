@@ -452,6 +452,7 @@
 #appRoot .modal .sub {color:var(--muted);font-size:13.5px;margin-bottom:16px;line-height:1.6}
 #appRoot #khDetailBody table.data td:first-child {white-space:nowrap;overflow-wrap:normal;word-break:normal;min-width:150px}
 #appRoot #kcDetailBody table.data td:first-child {white-space:nowrap;overflow-wrap:normal;word-break:normal;min-width:150px}
+#appRoot #ktDetailBody table.data td:first-child {white-space:nowrap;overflow-wrap:normal;word-break:normal;min-width:150px}
 #appRoot .field {margin-bottom:13px}
 #appRoot .form-err {background:#fdecec;color:var(--bad);border:1.5px solid #f3c2c6;border-radius:10px;padding:9px 12px;font-size:13.5px;margin-bottom:12px}
 #appRoot .form-ok {background:#e8f7ee;color:var(--ok);border:1.5px solid #bfe6cf;border-radius:10px;padding:9px 12px;font-size:13.5px;margin-bottom:12px}
@@ -1453,6 +1454,7 @@ html.is-mobile #appRoot #careNvBody td:nth-child(3),html.is-mobile #appRoot #ovP
             <button class="nav-btn nav-sub" data-panel="panel-reports">📊 Báo cáo chi trả hoa hồng</button>
             <button class="nav-btn nav-sub" data-panel="panel-salesreport">🛒 Báo cáo kết quả bán hàng</button>
             <button class="nav-btn nav-sub" data-panel="panel-carereport">🧭 Báo cáo chăm sóc điểm bán</button>
+            <button class="nav-btn nav-sub" data-panel="panel-report-tttb">📝 Báo cáo hồ sơ cập nhật TTTB</button>
           </div>
         </div>
         <div class="nav-group closed" data-group="import">
@@ -3421,6 +3423,52 @@ function khSimFileError(slot, file, allowPdf) {
   const okExt = [&quot;image/jpeg&quot;, &quot;image/png&quot;, &quot;image/webp&quot;, &quot;image/gif&quot;].includes(mime) || (allowPdf &amp;&amp; mime === &quot;application/pdf&quot;);
   if (!okExt) return &quot;Dinh dang file &quot; + slot + &quot; khong duoc ho tro (chi nhan jpg, png, webp, gif&quot; + (allowPdf ? &quot;, pdf&quot; : &quot;&quot;) + &quot;)&quot;;
   return null;
+}
+
+
+// ---- Ho so KH yeu cau cap nhat TTTB (28/11/2026) ----
+// 1 phieu = 1 lan gui form cap nhat TTTB kem anh. Anh luu R2 prefix kh-tttb/.
+// Trang thai phe duyet: CHO_DUYET (moi gui) -&gt; DA_DUYET (duyet hop le) /
+// HUY_DUYET (huy duyet = khong hop le, kem ly do; nguoi gui sua xong tro
+// ve CHO_DUYET). Mau phieu / mau cam ket do admin upload, luu R2 prefix
+// kh-tttb/mau/ + bang kh_tttb_templates.
+const KT_DOC_TYPES = [&quot;CCCD&quot;, &quot;HO_CHIEU&quot;, &quot;VNEID&quot;];
+const KT_MAU_LOAI = [&quot;phieu&quot;, &quot;camket&quot;];
+async function ensureKhTttbTable(env) {
+  await env.DB.prepare(
+    &quot;CREATE TABLE IF NOT EXISTS kh_tttb_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, so_thue_bao TEXT NOT NULL, ten_thue_bao TEXT NOT NULL, loai_giay_to TEXT NOT NULL, so_giay_to TEXT NOT NULL, ngay_sinh TEXT NOT NULL, phieu_key TEXT, cam_ket_key TEXT, cccd_truoc_key TEXT, cccd_sau_key TEXT, chan_dung_key TEXT, phoi_cu_key TEXT, khac_keys TEXT, ghi_chu TEXT NOT NULL, ocr_trang_thai TEXT, ocr_ten_kh TEXT, ocr_ngay_sinh TEXT, ocr_so_doc TEXT, trang_thai TEXT NOT NULL DEFAULT &#x27;CHO_DUYET&#x27;, ly_do_huy TEXT, created_by INTEGER, created_by_ten TEXT, ma_hrm TEXT, don_vi_id INTEGER, don_vi_ten TEXT, created_at TEXT, updated_at TEXT)&quot;
+  ).run();
+}
+async function ensureKhTttbMauTable(env) {
+  await env.DB.prepare(
+    &quot;CREATE TABLE IF NOT EXISTS kh_tttb_templates (loai TEXT PRIMARY KEY, r2_key TEXT, ten_file TEXT, mime TEXT, updated_by INTEGER, updated_at TEXT)&quot;
+  ).run();
+}
+async function putKhTttbFile(env, slot, file, allowPdf) {
+  if (!env.ANH) throw new Error(&quot;Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker)&quot;);
+  const mime = file.type || &quot;&quot;;
+  const isImg = mime.startsWith(&quot;image/&quot;);
+  const isPdf = mime === &quot;application/pdf&quot;;
+  if (!isImg &amp;&amp; !(allowPdf &amp;&amp; isPdf)) throw new Error(&quot;File &quot; + slot + &quot; phai la anh&quot; + (allowPdf ? &quot; hoac PDF&quot; : &quot;&quot;));
+  if (file.size &gt; 5 * 1024 * 1024) throw new Error(&quot;File &quot; + slot + &quot; vuot qua 5MB&quot;);
+  const ext = mime === &quot;image/jpeg&quot; ? &quot;jpg&quot; : mime === &quot;image/png&quot; ? &quot;png&quot; : mime === &quot;image/webp&quot; ? &quot;webp&quot; : mime === &quot;image/gif&quot; ? &quot;gif&quot; : mime === &quot;application/pdf&quot; ? &quot;pdf&quot; : &quot;&quot;;
+  if (!ext) throw new Error(&quot;Dinh dang file &quot; + slot + &quot; khong duoc ho tro (chi nhan jpg, png, webp, gif&quot; + (allowPdf ? &quot;, pdf&quot; : &quot;&quot;) + &quot;)&quot;);
+  const key = &quot;kh-tttb/&quot; + slot + &quot;-&quot; + Date.now() + &quot;-&quot; + Math.random().toString(36).slice(2, 8) + &quot;.&quot; + ext;
+  await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime } });
+  return key;
+}
+async function putKhTttbMau(env, loai, file) {
+  if (!env.ANH) throw new Error(&quot;Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker)&quot;);
+  const mime = file.type || &quot;&quot;;
+  const name = file.name || &quot;&quot;;
+  const ext0 = name.split(&quot;.&quot;).pop().toLowerCase();
+  const okMime = mime === &quot;application/pdf&quot; || mime === &quot;application/vnd.openxmlformats-officedocument.wordprocessingml.document&quot; || mime === &quot;application/msword&quot; || ext0 === &quot;pdf&quot; || ext0 === &quot;docx&quot; || ext0 === &quot;doc&quot;;
+  if (!okMime) throw new Error(&quot;Mau phieu chi nhan file PDF hoac Docx&quot;);
+  if (file.size &gt; 10 * 1024 * 1024) throw new Error(&quot;File mau vuot qua 10MB&quot;);
+  const ext = (mime === &quot;application/pdf&quot; || ext0 === &quot;pdf&quot;) ? &quot;pdf&quot; : &quot;docx&quot;;
+  const key = &quot;kh-tttb/mau/&quot; + loai + &quot;-&quot; + Date.now() + &quot;.&quot; + ext;
+  await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime || (ext === &quot;pdf&quot; ? &quot;application/pdf&quot; : &quot;application/vnd.openxmlformats-officedocument.wordprocessingml.document&quot;) } });
+  return key;
 }
 
 // ---- Dong bo du lieu tu Google Sheet (module 5.10) ----
@@ -7785,6 +7833,354 @@ function normKbKey(s) {
         headers.set(&quot;Access-Control-Allow-Origin&quot;, &quot;*&quot;);
         return new Response(obj.body, { headers });
       }
+
+      // ---- Ho so KH yeu cau cap nhat TTTB ----
+      const ktMatch = path.match(/^\/api\/kh-tttb\/(\d+)$/);
+      const ktDuyetMatch = path.match(/^\/api\/kh-tttb\/(\d+)\/duyet$/);
+      const ktHuyMatch = path.match(/^\/api\/kh-tttb\/(\d+)\/huy-duyet$/);
+      const ktFileMatch = path.match(/^\/api\/kh-tttb\/(\d+)\/file$/);
+      const ktMauMatch = path.match(/^\/api\/kh-tttb\/mau\/([a-z]+)$/);
+      const KT_SELECT = &quot;SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ngay_sinh, k.phieu_key, k.cam_ket_key, k.cccd_truoc_key, k.cccd_sau_key, k.chan_dung_key, k.phoi_cu_key, k.khac_keys, k.ghi_chu, k.ocr_trang_thai, k.ocr_ten_kh, k.ocr_ngay_sinh, k.ocr_so_doc, k.trang_thai, k.ly_do_huy, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at FROM kh_tttb_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)&quot;;
+      // Pham vi xem ho so TTTB (giong thay SIM / cap lai so): admin/subadmin
+      // xem het; lanh dao xem cay don vi minh (ke ca ho so admin tao,
+      // don_vi NULL); nhan su khac chi xem ho so minh gui.
+      async function ktCanView(rec) {
+        if (isPrivileged) return true;
+        if (rec.created_by === me.id) return true;
+        if (isLeaderLike &amp;&amp; me.don_vi_id) {
+          const ok = await env.DB.prepare(unitSubtreeCTE() + &quot; SELECT 1 FROM kh_tttb_requests WHERE id = ? AND (don_vi_id IS NULL OR don_vi_id IN (SELECT id FROM subtree))&quot;).bind(me.don_vi_id, rec.id).first();
+          return !!ok;
+        }
+        return false;
+      }
+      if (path === &quot;/api/kh-tttb&quot; &amp;&amp; method === &quot;POST&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen dung module Quan ly ho so KH&quot;, 403);
+        await ensureKhTttbTable(env);
+        const ct = request.headers.get(&quot;content-type&quot;) || &quot;&quot;;
+        if (!ct.includes(&quot;multipart/form-data&quot;)) return err(&quot;Du lieu gui len phai la multipart&quot;, 422);
+        const fd = await request.formData();
+        const soThueBao = toText(fd.get(&quot;so_thue_bao&quot;)).replace(/\D/g, &quot;&quot;);
+        const tenThueBao = toText(fd.get(&quot;ten_thue_bao&quot;));
+        const loaiGiayTo = toText(fd.get(&quot;loai_giay_to&quot;));
+        const soGiayTo = toText(fd.get(&quot;so_giay_to&quot;));
+        const ngaySinh = toText(fd.get(&quot;ngay_sinh&quot;));
+        const ghiChu = toText(fd.get(&quot;ghi_chu&quot;));
+        const ocrTrangThai = toText(fd.get(&quot;ocr_trang_thai&quot;));
+        const ocrTenKh = toText(fd.get(&quot;ocr_ten_kh&quot;));
+        const ocrNgaySinh = toText(fd.get(&quot;ocr_ngay_sinh&quot;));
+        const ocrSoDoc = toText(fd.get(&quot;ocr_so_doc&quot;));
+        if (!/^\d{10}$/.test(soThueBao)) return err(&quot;So thue bao phai la 10 chu so&quot;, 422);
+        if (!tenThueBao) return err(&quot;Thieu ho ten thue bao&quot;, 422);
+        if (!KT_DOC_TYPES.includes(loaiGiayTo)) return err(&quot;Loai giay to khong hop le&quot;, 422);
+        if (!soGiayTo) return err(&quot;Thieu so CCCD/CC/ho chieu&quot;, 422);
+        if (!ngaySinh) return err(&quot;Thieu ngay thang nam sinh&quot;, 422);
+        if (!ghiChu) return err(&quot;Thieu ghi chu&quot;, 422);
+        if (ocrTrangThai !== &quot;OK&quot;) return err(&quot;Chua kiem tra OCR khop ho ten, ngay sinh, so giay to (can chay OCR tren anh giay to mat truoc truoc khi gui)&quot;, 422);
+        const fPhieu = fd.get(&quot;phieu&quot;);
+        const fCamKet = fd.get(&quot;cam_ket&quot;);
+        const fTruoc = fd.get(&quot;cccd_truoc&quot;);
+        const fSau = fd.get(&quot;cccd_sau&quot;);
+        const fChanDung = fd.get(&quot;chan_dung&quot;);
+        const fPhoiCu = fd.get(&quot;phoi_cu&quot;);
+        const fKhac = fd.getAll(&quot;khac&quot;).filter((f) =&gt; f &amp;&amp; f.size &gt; 0);
+        if (!fPhieu || !fPhieu.size) return err(&quot;Chua co anh phieu yeu cau cap nhat TTTB&quot;, 422);
+        if (!fCamKet || !fCamKet.size) return err(&quot;Chua co anh ban cam ket&quot;, 422);
+        if (!fTruoc || !fTruoc.size) return err(&quot;Chua co anh giay to mat truoc&quot;, 422);
+        if (loaiGiayTo === &quot;CCCD&quot; &amp;&amp; (!fSau || !fSau.size)) return err(&quot;Chua co anh CCCD mat sau&quot;, 422);
+        if (!fChanDung || !fChanDung.size) return err(&quot;Chua co anh chan dung&quot;, 422);
+        if (!fPhoiCu || !fPhoiCu.size) return err(&quot;Chua co anh phoi SIM goc&quot;, 422);
+        if (fKhac.length &gt; 10) return err(&quot;Giay to khac toi da 10 file&quot;, 422);
+        const fileChecks = [
+          [&quot;phieu yeu cau&quot;, fPhieu, false], [&quot;ban cam ket&quot;, fCamKet, false],
+          [&quot;giay to mat truoc&quot;, fTruoc, false], [&quot;giay to mat sau&quot;, fSau, false],
+          [&quot;anh chan dung&quot;, fChanDung, false], [&quot;phoi SIM goc&quot;, fPhoiCu, false],
+        ];
+        for (const [label, f, allowPdf] of fileChecks) {
+          const e = khSimFileError(label, f, allowPdf);
+          if (e) return err(e, 422);
+        }
+        for (let i = 0; i &lt; fKhac.length; i++) {
+          const e = khSimFileError(&quot;giay to khac &quot; + (i + 1), fKhac[i], true);
+          if (e) return err(e, 422);
+        }
+        const phieuKey = await putKhTttbFile(env, &quot;phieu&quot;, fPhieu, false);
+        const camKetKey = await putKhTttbFile(env, &quot;camket&quot;, fCamKet, false);
+        const truocKey = await putKhTttbFile(env, &quot;truoc&quot;, fTruoc, false);
+        const sauKey = (fSau &amp;&amp; fSau.size) ? await putKhTttbFile(env, &quot;sau&quot;, fSau, false) : null;
+        const chanDungKey = await putKhTttbFile(env, &quot;chandung&quot;, fChanDung, false);
+        const phoiCuKey = await putKhTttbFile(env, &quot;phoicu&quot;, fPhoiCu, false);
+        const khacKeys = [];
+        for (let i = 0; i &lt; fKhac.length; i++) khacKeys.push(await putKhTttbFile(env, &quot;khac&quot; + i, fKhac[i], true));
+        let donViTen = &quot;&quot;;
+        if (me.don_vi_id) {
+          const dv = await env.DB.prepare(&quot;SELECT ten_don_vi FROM don_vi WHERE id = ?&quot;).bind(me.don_vi_id).first();
+          if (dv) donViTen = dv.ten_don_vi || &quot;&quot;;
+        }
+        const r = await env.DB.prepare(
+          &quot;INSERT INTO kh_tttb_requests (so_thue_bao, ten_thue_bao, loai_giay_to, so_giay_to, ngay_sinh, phieu_key, cam_ket_key, cccd_truoc_key, cccd_sau_key, chan_dung_key, phoi_cu_key, khac_keys, ghi_chu, ocr_trang_thai, ocr_ten_kh, ocr_ngay_sinh, ocr_so_doc, trang_thai, created_by, created_by_ten, ma_hrm, don_vi_id, don_vi_ten, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)&quot;
+        ).bind(soThueBao, tenThueBao, loaiGiayTo, soGiayTo, ngaySinh, phieuKey, camKetKey, truocKey, sauKey, chanDungKey, phoiCuKey, JSON.stringify(khacKeys), ghiChu, ocrTrangThai, ocrTenKh, ocrNgaySinh, ocrSoDoc, &quot;CHO_DUYET&quot;, me.id, me.ho_ten, (me.ma_hrm || me.ma_nhan_vien || &quot;&quot;), me.don_vi_id || null, donViTen, saigonNow(), saigonNow()).run();
+        return json({ ok: true, id: r.meta.last_row_id });
+      }
+      if (path === &quot;/api/kh-tttb&quot; &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        await ensureKhTttbTable(env);
+        const thang = url.searchParams.get(&quot;thang&quot;) || saigonNow().slice(0, 7);
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(thang)) return err(&quot;Thang khong hop le (YYYY-MM)&quot;, 422);
+        const limit = Math.min(200, Number(url.searchParams.get(&quot;limit&quot;)) || 100);
+        let sql = &quot;SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ngay_sinh, k.ghi_chu, k.trang_thai, k.ly_do_huy, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at FROM kh_tttb_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)&quot;;
+        const where = [&quot;substr(k.created_at, 1, 7) = ?&quot;];
+        let binds = [thang];
+        if (!isPrivileged &amp;&amp; !isLeaderLike) {
+          where.push(&quot;k.created_by = ?&quot;);
+          binds.push(me.id);
+        } else if (!isPrivileged &amp;&amp; isLeaderLike) {
+          where.push(&quot;(k.don_vi_id IS NULL OR k.don_vi_id IN (SELECT id FROM subtree))&quot;);
+          binds.unshift(me.don_vi_id);
+          sql = unitSubtreeCTE() + &quot; &quot; + sql;
+        }
+        sql += &quot; WHERE &quot; + where.join(&quot; AND &quot;) + &quot; ORDER BY k.id DESC LIMIT ?&quot;;
+        binds.push(limit);
+        const res = await env.DB.prepare(sql).bind(...binds).all();
+        return json({ ok: true, rows: res.results || [], thang });
+      }
+      if (ktMatch &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        await ensureKhTttbTable(env);
+        const rec = await env.DB.prepare(KT_SELECT + &quot; WHERE k.id = ?&quot;).bind(Number(ktMatch[1])).first();
+        if (!rec) return err(&quot;Khong tim thay phieu&quot;, 404);
+        if (!(await ktCanView(rec))) return err(&quot;Phieu khong thuoc pham vi cua ban&quot;, 403);
+        return json({ ok: true, row: rec });
+      }
+      if (ktDuyetMatch &amp;&amp; method === &quot;POST&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        if (!isAdminLike &amp;&amp; !me.can_duyet_khoso) return err(&quot;Chi admin hoac tai khoan duoc duyet moi duoc duyet phieu&quot;, 403);
+        await ensureKhTttbTable(env);
+        const rec = await env.DB.prepare(KT_SELECT + &quot; WHERE k.id = ?&quot;).bind(Number(ktDuyetMatch[1])).first();
+        if (!rec) return err(&quot;Khong tim thay phieu&quot;, 404);
+        if (!(await ktCanView(rec))) return err(&quot;Phieu khong thuoc pham vi cua ban&quot;, 403);
+        if (rec.trang_thai !== &quot;CHO_DUYET&quot;) return err(&quot;Chi duyet duoc phieu dang cho duyet&quot;, 422);
+        await env.DB.prepare(&quot;UPDATE kh_tttb_requests SET trang_thai = &#x27;DA_DUYET&#x27;, updated_at = ? WHERE id = ?&quot;).bind(saigonNow(), rec.id).run();
+        return json({ ok: true });
+      }
+      if (ktHuyMatch &amp;&amp; method === &quot;POST&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        if (!isAdminLike &amp;&amp; !me.can_duyet_khoso) return err(&quot;Chi admin hoac tai khoan duoc duyet moi duoc huy duyet phieu&quot;, 403);
+        await ensureKhTttbTable(env);
+        const rec = await env.DB.prepare(KT_SELECT + &quot; WHERE k.id = ?&quot;).bind(Number(ktHuyMatch[1])).first();
+        if (!rec) return err(&quot;Khong tim thay phieu&quot;, 404);
+        if (!(await ktCanView(rec))) return err(&quot;Phieu khong thuoc pham vi cua ban&quot;, 403);
+        if (rec.trang_thai !== &quot;CHO_DUYET&quot;) return err(&quot;Chi huy duyet duoc phieu dang cho duyet&quot;, 422);
+        let body = {};
+        try { body = await request.json(); } catch (e) { /* bo qua */ }
+        const lyDo = toText(body.ly_do);
+        if (!lyDo) return err(&quot;Bat buoc nhap noi dung yeu cau nhan vien hoan thien / khac phuc&quot;, 422);
+        await env.DB.prepare(&quot;UPDATE kh_tttb_requests SET trang_thai = &#x27;HUY_DUYET&#x27;, ly_do_huy = ?, updated_at = ? WHERE id = ?&quot;).bind(lyDo, saigonNow(), rec.id).run();
+        return json({ ok: true });
+      }
+      if (ktMatch &amp;&amp; method === &quot;PUT&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen dung module Quan ly ho so KH&quot;, 403);
+        await ensureKhTttbTable(env);
+        const rec = await env.DB.prepare(KT_SELECT + &quot; WHERE k.id = ?&quot;).bind(Number(ktMatch[1])).first();
+        if (!rec) return err(&quot;Khong tim thay phieu&quot;, 404);
+        if (!isAdminLike &amp;&amp; rec.created_by !== me.id) return err(&quot;Chi nguoi gui phieu hoac admin moi duoc sua&quot;, 403);
+        if (rec.trang_thai !== &quot;HUY_DUYET&quot;) return err(&quot;Chi sua duoc phieu da bi huy duyet (chua hop le)&quot;, 422);
+        const ct2 = request.headers.get(&quot;content-type&quot;) || &quot;&quot;;
+        if (!ct2.includes(&quot;multipart/form-data&quot;)) return err(&quot;Du lieu gui len phai la multipart&quot;, 422);
+        const fd = await request.formData();
+        const soThueBao = toText(fd.get(&quot;so_thue_bao&quot;)).replace(/\D/g, &quot;&quot;);
+        const tenThueBao = toText(fd.get(&quot;ten_thue_bao&quot;));
+        const loaiGiayTo = toText(fd.get(&quot;loai_giay_to&quot;));
+        const soGiayTo = toText(fd.get(&quot;so_giay_to&quot;));
+        const ngaySinh = toText(fd.get(&quot;ngay_sinh&quot;));
+        const ghiChu = toText(fd.get(&quot;ghi_chu&quot;));
+        const ocrTrangThai = toText(fd.get(&quot;ocr_trang_thai&quot;));
+        const ocrTenKh = toText(fd.get(&quot;ocr_ten_kh&quot;));
+        const ocrNgaySinh = toText(fd.get(&quot;ocr_ngay_sinh&quot;));
+        const ocrSoDoc = toText(fd.get(&quot;ocr_so_doc&quot;));
+        if (!/^\d{10}$/.test(soThueBao)) return err(&quot;So thue bao phai la 10 chu so&quot;, 422);
+        if (!tenThueBao) return err(&quot;Thieu ho ten thue bao&quot;, 422);
+        if (!KT_DOC_TYPES.includes(loaiGiayTo)) return err(&quot;Loai giay to khong hop le&quot;, 422);
+        if (!soGiayTo) return err(&quot;Thieu so CCCD/CC/ho chieu&quot;, 422);
+        if (!ngaySinh) return err(&quot;Thieu ngay thang nam sinh&quot;, 422);
+        if (!ghiChu) return err(&quot;Thieu ghi chu&quot;, 422);
+        if (ocrTrangThai !== &quot;OK&quot;) return err(&quot;Chua kiem tra OCR khop ho ten, ngay sinh, so giay to (can chay OCR tren anh giay to mat truoc truoc khi gui)&quot;, 422);
+        const fPhieu = fd.get(&quot;phieu&quot;);
+        const fCamKet = fd.get(&quot;cam_ket&quot;);
+        const fTruoc = fd.get(&quot;cccd_truoc&quot;);
+        const fSau = fd.get(&quot;cccd_sau&quot;);
+        const fChanDung = fd.get(&quot;chan_dung&quot;);
+        const fPhoiCu = fd.get(&quot;phoi_cu&quot;);
+        const fKhac = fd.getAll(&quot;khac&quot;).filter((f) =&gt; f &amp;&amp; f.size &gt; 0);
+        const hasNew = (f) =&gt; !!(f &amp;&amp; f.size);
+        if (!hasNew(fPhieu) &amp;&amp; !rec.phieu_key) return err(&quot;Chua co anh phieu yeu cau cap nhat TTTB&quot;, 422);
+        if (!hasNew(fCamKet) &amp;&amp; !rec.cam_ket_key) return err(&quot;Chua co anh ban cam ket&quot;, 422);
+        if (!hasNew(fTruoc) &amp;&amp; !rec.cccd_truoc_key) return err(&quot;Chua co anh giay to mat truoc&quot;, 422);
+        if (loaiGiayTo === &quot;CCCD&quot; &amp;&amp; !hasNew(fSau) &amp;&amp; !rec.cccd_sau_key) return err(&quot;Chua co anh CCCD mat sau&quot;, 422);
+        if (!hasNew(fChanDung) &amp;&amp; !rec.chan_dung_key) return err(&quot;Chua co anh chan dung&quot;, 422);
+        if (!hasNew(fPhoiCu) &amp;&amp; !rec.phoi_cu_key) return err(&quot;Chua co anh phoi SIM goc&quot;, 422);
+        if (fKhac.length &gt; 10) return err(&quot;Giay to khac toi da 10 file&quot;, 422);
+        const fileChecks = [
+          [&quot;phieu yeu cau&quot;, fPhieu, false], [&quot;ban cam ket&quot;, fCamKet, false],
+          [&quot;giay to mat truoc&quot;, fTruoc, false], [&quot;giay to mat sau&quot;, fSau, false],
+          [&quot;anh chan dung&quot;, fChanDung, false], [&quot;phoi SIM goc&quot;, fPhoiCu, false],
+        ];
+        for (const [label, f, allowPdf] of fileChecks) {
+          const e = khSimFileError(label, f, allowPdf);
+          if (e) return err(e, 422);
+        }
+        for (let i = 0; i &lt; fKhac.length; i++) {
+          const e = khSimFileError(&quot;giay to khac &quot; + (i + 1), fKhac[i], true);
+          if (e) return err(e, 422);
+        }
+        const delOld = async (k) =&gt; { if (k &amp;&amp; env.ANH) { try { await env.ANH.delete(k); } catch (e) { /* bo qua */ } } };
+        const replaceKey = async (slot, f, oldKey, allowPdf) =&gt; {
+          if (!hasNew(f)) return oldKey;
+          const k = await putKhTttbFile(env, slot, f, allowPdf);
+          await delOld(oldKey);
+          return k;
+        };
+        const phieuKey = await replaceKey(&quot;phieu&quot;, fPhieu, rec.phieu_key, false);
+        const camKetKey = await replaceKey(&quot;camket&quot;, fCamKet, rec.cam_ket_key, false);
+        const truocKey = await replaceKey(&quot;truoc&quot;, fTruoc, rec.cccd_truoc_key, false);
+        const sauKey = await replaceKey(&quot;sau&quot;, fSau, rec.cccd_sau_key, false);
+        const chanDungKey = await replaceKey(&quot;chandung&quot;, fChanDung, rec.chan_dung_key, false);
+        const phoiCuKey = await replaceKey(&quot;phoicu&quot;, fPhoiCu, rec.phoi_cu_key, false);
+        let oldKhac = [];
+        try { oldKhac = JSON.parse(rec.khac_keys || &quot;[]&quot;); } catch (e) { oldKhac = []; }
+        let khacKeys = oldKhac;
+        if (fKhac.length) {
+          for (const k of oldKhac) await delOld(k);
+          khacKeys = [];
+          for (let i = 0; i &lt; fKhac.length; i++) khacKeys.push(await putKhTttbFile(env, &quot;khac&quot; + i, fKhac[i], true));
+        }
+        await env.DB.prepare(
+          &quot;UPDATE kh_tttb_requests SET so_thue_bao = ?, ten_thue_bao = ?, loai_giay_to = ?, so_giay_to = ?, ngay_sinh = ?, phieu_key = ?, cam_ket_key = ?, cccd_truoc_key = ?, cccd_sau_key = ?, chan_dung_key = ?, phoi_cu_key = ?, khac_keys = ?, ghi_chu = ?, ocr_trang_thai = ?, ocr_ten_kh = ?, ocr_ngay_sinh = ?, ocr_so_doc = ?, trang_thai = &#x27;CHO_DUYET&#x27;, ly_do_huy = NULL, updated_at = ? WHERE id = ?&quot;
+        ).bind(soThueBao, tenThueBao, loaiGiayTo, soGiayTo, ngaySinh, phieuKey, camKetKey, truocKey, sauKey, chanDungKey, phoiCuKey, JSON.stringify(khacKeys), ghiChu, ocrTrangThai, ocrTenKh, ocrNgaySinh, ocrSoDoc, saigonNow(), rec.id).run();
+        return json({ ok: true, id: rec.id });
+      }
+      if (ktFileMatch &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        await ensureKhTttbTable(env);
+        const rec = await env.DB.prepare(KT_SELECT + &quot; WHERE k.id = ?&quot;).bind(Number(ktFileMatch[1])).first();
+        if (!rec) return err(&quot;Khong tim thay phieu&quot;, 404);
+        if (!(await ktCanView(rec))) return err(&quot;Phieu khong thuoc pham vi cua ban&quot;, 403);
+        const slot = url.searchParams.get(&quot;slot&quot;) || &quot;&quot;;
+        const idx = Number(url.searchParams.get(&quot;idx&quot;) || 0);
+        let key = null;
+        if (slot === &quot;phieu&quot;) key = rec.phieu_key;
+        else if (slot === &quot;camket&quot;) key = rec.cam_ket_key;
+        else if (slot === &quot;truoc&quot;) key = rec.cccd_truoc_key;
+        else if (slot === &quot;sau&quot;) key = rec.cccd_sau_key;
+        else if (slot === &quot;chandung&quot;) key = rec.chan_dung_key;
+        else if (slot === &quot;phoicu&quot;) key = rec.phoi_cu_key;
+        else if (slot === &quot;khac&quot;) {
+          let arr = [];
+          try { arr = JSON.parse(rec.khac_keys || &quot;[]&quot;); } catch (e) { arr = []; }
+          key = arr[idx] || null;
+        }
+        if (!key) return err(&quot;Khong tim thay file&quot;, 404);
+        if (!env.ANH) return err(&quot;Chua cau hinh R2 Object Storage&quot;, 501);
+        const obj = await env.ANH.get(key);
+        if (!obj) return err(&quot;Khong tim thay file&quot;, 404);
+        const headers = new Headers();
+        obj.writeHttpMetadata(headers);
+        headers.set(&quot;Cache-Control&quot;, &quot;no-store&quot;);
+        headers.set(&quot;Access-Control-Allow-Origin&quot;, &quot;*&quot;);
+        return new Response(obj.body, { headers });
+      }
+      if (ktMauMatch &amp;&amp; method === &quot;POST&quot;) {
+        if (!isAdminLike) return err(&quot;Chi admin moi duoc upload mau phieu&quot;, 403);
+        if (!KT_MAU_LOAI.includes(ktMauMatch[1])) return err(&quot;Loai mau khong hop le&quot;, 422);
+        await ensureKhTttbMauTable(env);
+        const ct = request.headers.get(&quot;content-type&quot;) || &quot;&quot;;
+        if (!ct.includes(&quot;multipart/form-data&quot;)) return err(&quot;Du lieu gui len phai la multipart&quot;, 422);
+        const fd = await request.formData();
+        const f = fd.get(&quot;mau&quot;);
+        if (!f || !f.size) return err(&quot;Chua chon file mau&quot;, 422);
+        const key = await putKhTttbMau(env, ktMauMatch[1], f);
+        const old = await env.DB.prepare(&quot;SELECT r2_key FROM kh_tttb_templates WHERE loai = ?&quot;).bind(ktMauMatch[1]).first();
+        if (old &amp;&amp; old.r2_key &amp;&amp; old.r2_key !== key &amp;&amp; env.ANH) { try { await env.ANH.delete(old.r2_key); } catch (e) { /* bo qua */ } }
+        await env.DB.prepare(&quot;INSERT INTO kh_tttb_templates (loai, r2_key, ten_file, mime, updated_by, updated_at) VALUES (?,?,?,?,?,?) ON CONFLICT(loai) DO UPDATE SET r2_key = excluded.r2_key, ten_file = excluded.ten_file, mime = excluded.mime, updated_by = excluded.updated_by, updated_at = excluded.updated_at&quot;).bind(ktMauMatch[1], key, f.name || &quot;&quot;, f.type || &quot;&quot;, me.id, saigonNow()).run();
+        return json({ ok: true, ten_file: f.name || &quot;&quot; });
+      }
+      if (path === &quot;/api/kh-tttb/mau&quot; &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        await ensureKhTttbMauTable(env);
+        const res = await env.DB.prepare(&quot;SELECT loai, ten_file, updated_at FROM kh_tttb_templates&quot;).all();
+        const out = { phieu: null, camket: null };
+        for (const r of (res.results || [])) out[r.loai] = { ten_file: r.ten_file || &quot;&quot;, updated_at: r.updated_at || &quot;&quot; };
+        return json({ ok: true, mau: out });
+      }
+      if (ktMauMatch &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        if (!KT_MAU_LOAI.includes(ktMauMatch[1])) return err(&quot;Loai mau khong hop le&quot;, 422);
+        await ensureKhTttbMauTable(env);
+        const tpl = await env.DB.prepare(&quot;SELECT r2_key, ten_file, mime FROM kh_tttb_templates WHERE loai = ?&quot;).bind(ktMauMatch[1]).first();
+        if (!tpl || !tpl.r2_key) return err(&quot;Chua co mau phieu nay — vui long lien he admin de upload mau&quot;, 404);
+        if (!env.ANH) return err(&quot;Chua cau hinh R2 Object Storage&quot;, 501);
+        const obj = await env.ANH.get(tpl.r2_key);
+        if (!obj) return err(&quot;Khong tim thay file mau&quot;, 404);
+        const headers = new Headers();
+        obj.writeHttpMetadata(headers);
+        headers.set(&quot;Cache-Control&quot;, &quot;no-store&quot;);
+        headers.set(&quot;Access-Control-Allow-Origin&quot;, &quot;*&quot;);
+        headers.set(&quot;Content-Disposition&quot;, &#x27;attachment; filename=&quot;&#x27; + String(tpl.ten_file || &quot;mau&quot;).replace(/&quot;/g, &quot;&quot;) + &#x27;&quot;&#x27;);
+        return new Response(obj.body, { headers });
+      }
+      if (path === &quot;/api/kh-tttb/reports&quot; &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;reports&quot;)) return err(&quot;Tai khoan khong co quyen xem bao cao&quot;, 403);
+        await ensureKhTttbTable(env);
+        const thang = url.searchParams.get(&quot;thang&quot;) || saigonNow().slice(0, 7);
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(thang)) return err(&quot;Thang khong hop le (YYYY-MM)&quot;, 422);
+        const tt = url.searchParams.get(&quot;trang_thai&quot;) || &quot;&quot;;
+        if (tt &amp;&amp; ![&quot;CHO_DUYET&quot;, &quot;DA_DUYET&quot;, &quot;HUY_DUYET&quot;].includes(tt)) return err(&quot;Trang thai khong hop le&quot;, 422);
+        const dvId = Number(url.searchParams.get(&quot;don_vi_id&quot;) || 0);
+        const nvId = Number(url.searchParams.get(&quot;created_by&quot;) || 0);
+        const q = (url.searchParams.get(&quot;q&quot;) || &quot;&quot;).trim();
+        let sql = &quot;SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ngay_sinh, k.trang_thai, k.ly_do_huy, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at FROM kh_tttb_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)&quot;;
+        const where = [&quot;substr(k.created_at, 1, 7) = ?&quot;];
+        let binds = [thang];
+        if (!isPrivileged &amp;&amp; !isLeaderLike) {
+          where.push(&quot;k.created_by = ?&quot;);
+          binds.push(me.id);
+        } else if (!isPrivileged &amp;&amp; isLeaderLike) {
+          where.push(&quot;(k.don_vi_id IS NULL OR k.don_vi_id IN (SELECT id FROM subtree))&quot;);
+          binds.unshift(me.don_vi_id);
+          sql = unitSubtreeCTE() + &quot; &quot; + sql;
+        }
+        if (dvId) { where.push(&quot;COALESCE(k.don_vi_id, u.don_vi_id) = ?&quot;); binds.push(dvId); }
+        if (nvId) { where.push(&quot;k.created_by = ?&quot;); binds.push(nvId); }
+        if (tt) { where.push(&quot;k.trang_thai = ?&quot;); binds.push(tt); }
+        sql += &quot; WHERE &quot; + where.join(&quot; AND &quot;) + &quot; ORDER BY k.id DESC LIMIT 1000&quot;;
+        const res = await env.DB.prepare(sql).bind(...binds).all();
+        let rows = res.results || [];
+        if (q) {
+          const nq = q.toLowerCase();
+          rows = rows.filter((r) =&gt; String(r.so_thue_bao || &quot;&quot;).includes(q) || String(r.ten_thue_bao || &quot;&quot;).toLowerCase().includes(nq) || String(r.ma_hrm || &quot;&quot;).toLowerCase().includes(nq));
+        }
+        const agg = (list) =&gt; {
+          const tong = list.length;
+          const da = list.filter((r) =&gt; r.trang_thai === &quot;DA_DUYET&quot;).length;
+          const cho = list.filter((r) =&gt; r.trang_thai === &quot;CHO_DUYET&quot;).length;
+          const huy = list.filter((r) =&gt; r.trang_thai === &quot;HUY_DUYET&quot;).length;
+          return { tong, da_duyet: da, cho_duyet: cho, huy_duyet: huy, ty_le: tong ? Math.round(da / tong * 1000) / 10 : 0 };
+        };
+        const byUnitMap = new Map();
+        for (const r of rows) {
+          const k = r.don_vi_id || 0;
+          if (!byUnitMap.has(k)) byUnitMap.set(k, { don_vi_id: k, don_vi_ten: r.don_vi_ten || &quot;Chưa xác định đơn vị&quot;, list: [] });
+          byUnitMap.get(k).list.push(r);
+        }
+        const by_unit = [...byUnitMap.values()].map((g) =&gt; ({ don_vi_id: g.don_vi_id, don_vi_ten: g.don_vi_ten, ...agg(g.list) })).sort((a, b) =&gt; b.tong - a.tong);
+        const byStaffMap = new Map();
+        for (const r of rows) {
+          const k = r.created_by || 0;
+          if (!byStaffMap.has(k)) byStaffMap.set(k, { created_by: k, ten: r.created_by_ten || &quot;&quot;, ma_hrm: r.ma_hrm || &quot;&quot;, don_vi_ten: r.don_vi_ten || &quot;&quot;, list: [] });
+          byStaffMap.get(k).list.push(r);
+        }
+        const by_staff = [...byStaffMap.values()].map((g) =&gt; ({ created_by: g.created_by, ten: g.ten, ma_hrm: g.ma_hrm, don_vi_ten: g.don_vi_ten, ...agg(g.list) })).sort((a, b) =&gt; b.tong - a.tong);
+        return json({ ok: true, thang, ...agg(rows), by_unit, by_staff, rows });
+      }
       // ---- Bao cao cham soc diem ban (trong muc Bao cao thong ke) ----
       // Chi admin/subadmin/lanh dao don vi duoc xem (diem ban thuong khong duoc,
       // ke ca khi modules NULL) — pham vi: lanh dao chi thay cay don vi cua minh.
@@ -7941,6 +8337,26 @@ function normKbKey(s) {
           <div class="tbl-wrap"><table class="data"><thead id="careRepHead"><tr><th>Đợt chăm sóc</th><th>Số lượt</th><th>Số điểm</th></tr></thead><tbody id="careRepBody"><tr><td colspan="3">Chưa có dữ liệu — hãy chọn khoảng thời gian và bấm báo cáo.</td></tr></tbody></table></div>
         </section>
 
+        <section class="panel hidden" id="panel-report-tttb">
+          <h2>Báo cáo hồ sơ cập nhật TTTB</h2>
+          <p class="desc">Tổng hợp hồ sơ cập nhật TTTB theo đơn vị, theo nhân viên và chi tiết từng phiếu. Lãnh đạo đơn vị chỉ thấy số liệu trong cây đơn vị của mình; nhân viên khác chỉ thấy hồ sơ của mình.</p>
+          <div class="form-grid">
+            <div><label>Chọn tháng</label><input type="month" id="rtMonth" style="max-width:180px" /></div>
+            <div><label>Trạng thái phê duyệt</label><select id="rtStatus"><option value="">Tất cả</option><option value="CHO_DUYET">Chờ duyệt</option><option value="DA_DUYET">Đã duyệt (hợp lệ)</option><option value="HUY_DUYET">Hủy duyệt (chưa hợp lệ)</option></select></div>
+            <div><label>Đơn vị</label><select id="rtUnit"><option value="">Tất cả đơn vị</option></select></div>
+            <div><label>Nhân viên</label><select id="rtStaff"><option value="">Tất cả nhân viên</option></select></div>
+            <div style="grid-column:1/-1"><label>Tìm kiếm (SĐT, họ tên, mã HRM)</label><input id="rtSearch" placeholder="Nhập SĐT, họ tên hoặc mã HRM…" /></div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn blue" type="button" id="rtBtn">Xem báo cáo</button></div>
+          <div id="rtMsg"></div>
+          <div class="kpi-row"><div class="kpi"><b id="rtTotal">—</b><span>Tổng hồ sơ</span></div><div class="kpi"><b id="rtOk">—</b><span>Đã duyệt (hợp lệ)</span></div><div class="kpi"><b id="rtWait">—</b><span>Chờ duyệt</span></div><div class="kpi"><b id="rtBad">—</b><span>Hủy duyệt (chưa hợp lệ)</span></div></div>
+          <h3 style="margin:16px 0 8px;color:var(--blue-dark)">Tổng hợp theo đơn vị</h3>
+          <div class="tbl-wrap"><table class="data"><thead><tr><th>Đơn vị</th><th>Tổng hồ sơ</th><th>Đã duyệt</th><th>Chờ duyệt</th><th>Hủy duyệt</th><th>Tỷ lệ hợp lệ</th></tr></thead><tbody id="rtUnitBody"><tr><td colspan="6">Chưa có dữ liệu — hãy chọn tháng và bấm xem báo cáo.</td></tr></tbody></table></div>
+          <h3 style="margin:16px 0 8px;color:var(--blue-dark)">Tổng hợp theo nhân viên</h3>
+          <div class="tbl-wrap"><table class="data"><thead><tr><th>Nhân viên</th><th>Mã HRM</th><th>Đơn vị</th><th>Tổng hồ sơ</th><th>Đã duyệt</th><th>Chờ duyệt</th><th>Hủy duyệt</th></tr></thead><tbody id="rtStaffBody"><tr><td colspan="7">Chưa có dữ liệu — hãy chọn tháng và bấm xem báo cáo.</td></tr></tbody></table></div>
+          <h3 style="margin:16px 0 8px;color:var(--blue-dark)">Báo cáo chi tiết</h3>
+          <div class="tbl-wrap"><table class="data"><thead><tr><th>Số thuê bao</th><th>Họ tên KH</th><th>Đơn vị</th><th>Nhân viên</th><th>Ngày gửi</th><th>Trạng thái</th><th>Lý do hủy duyệt</th><th></th></tr></thead><tbody id="rtDetailBody"><tr><td colspan="8">Chưa có dữ liệu — hãy chọn tháng và bấm xem báo cáo.</td></tr></tbody></table></div>
+        </section>
 
         <!-- DANH MUC GOI CUOC -->
         <section class="panel hidden" id="panel-packages">
@@ -8071,7 +8487,40 @@ function normKbKey(s) {
 
         <section class="panel hidden" id="panel-kh-tttb">
           <h2>📝 Hồ sơ KH yêu cầu cập nhật TTTB</h2>
-          <p class="desc">Đang trong quá trình xây dựng.</p>
+          <p class="desc" style="color:var(--ok)">Đây là công cụ hỗ trợ các bạn NVKD/GDV lưu trữ hồ sơ khi thực hiện nghiệp vụ Cập nhật TTTB cho khách hàng trên Web CCBS hoặc trên OneBSS. Do vậy, để đảm bảo hồ sơ lưu trữ được hợp lệ, phục vụ cho công tác hậu kiểm và giải quyết khiếu nại (nếu có), yêu cầu NVKD/GDV phải thực hiện cập nhật thông tin chính xác và chịu trách nhiệm với toàn bộ hồ sơ upload lên hệ thống. Toàn bộ hồ sơ sẽ được hậu kiểm định kỳ hoặc đột xuất. Tất cả các trường hợp hồ sơ không hợp lệ sẽ có thông báo nhắc nhở bằng văn bản và yêu cầu hoàn thiện khắc phục.</p>
+          <form id="ktForm" class="form-grid" onsubmit="return false;">
+            <div><label>Số thuê bao (*)</label><input id="ktPhone" inputmode="tel" placeholder="Nhập đủ 10 chữ số — VD: 0912345678" required /></div>
+            <div><label>Họ tên thuê bao (*)</label><input id="ktName" placeholder="Họ tên khách hàng" required /></div>
+            <div><label>Loại giấy tờ (*)</label><select id="ktDocType" required><option value="">— Chọn loại giấy tờ —</option><option value="CCCD">CCCD/CC gắn chíp</option><option value="HO_CHIEU">Hộ chiếu</option><option value="VNEID">VNeID mức 2</option></select></div>
+            <div><label>Số giấy tờ (CCCD/CC/Hộ chiếu) (*)</label><input id="ktDocNo" placeholder="Nhập số giấy tờ" required /></div>
+            <div><label>Ngày tháng năm sinh (*)</label><input type="date" id="ktDob" required /></div>
+            <div><label>Ảnh phiếu yêu cầu cập nhật TTTB (*)</label><input type="file" id="ktPhieu" accept="image/*" capture="environment" required /><div class="desc" id="ktPhieuInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="ktMauPhieuBtn">📥 Tải mẫu phiếu</button><span class="desc" id="ktMauPhieuInfo">Chưa có mẫu phiếu.</span><span id="ktMauPhieuUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="ktMauPhieuInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="ktMauPhieuUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
+            <div><label>Ảnh bản cam kết của KH (*)</label><input type="file" id="ktCamKet" accept="image/*" capture="environment" required /><div class="desc" id="ktCamKetInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="ktMauCamKetBtn">📥 Tải mẫu bản cam kết</button><span class="desc" id="ktMauCamKetInfo">Chưa có mẫu bản cam kết.</span><span id="ktMauCamKetUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="ktMauCamKetInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="ktMauCamKetUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
+            <div><label>Ảnh mặt trước CCCD/CC/Hộ chiếu (*)</label><input type="file" id="ktTruoc" accept="image/*" capture="environment" required /><div class="desc" id="ktTruocInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div></div>
+            <div class="desc" id="ktOcrBox" style="grid-column:1/-1">Chưa kiểm tra OCR. Hãy tải ảnh mặt trước CCCD/CC/Hộ chiếu để hệ thống đọc và đối chiếu họ tên, ngày sinh, số giấy tờ.</div>
+            <div><button class="btn gray" type="button" id="ktOcrBtn">🔍 Chạy lại OCR</button></div>
+            <div><label>Ảnh mặt sau CCCD/CC <span id="ktSauReq"></span></label><input type="file" id="ktSau" accept="image/*" capture="environment" /><div class="desc" id="ktSauInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div></div>
+            <div><label>Ảnh chân dung của KH (*)</label><input type="file" id="ktChanDung" accept="image/*" capture="environment" required /><div class="desc" id="ktChanDungInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div></div>
+            <div><label>Ảnh phôi SIM gốc (*)</label><input type="file" id="ktPhoiCu" accept="image/*" capture="environment" required /><div class="desc" id="ktPhoiCuInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div></div>
+            <div><label>Các loại giấy tờ khác liên quan</label><input type="file" id="ktKhac" accept="image/*,.pdf" multiple /><div class="desc" id="ktKhacInfo">Không bắt buộc — tối đa 10 file (ảnh hoặc PDF). Ảnh sẽ được đóng dấu tọa độ + thời gian.</div></div>
+            <div style="grid-column:1/-1"><label>Ghi chú (*)</label><textarea id="ktNote" rows="2" placeholder="Nhập ghi chú…" required></textarea></div>
+            <div style="grid-column:1/-1"><label class="checkline"><input type="checkbox" id="ktConfirm" /><span style="flex:1;min-width:0">Tôi xác nhận các thông tin khai báo là chính xác và hoàn toàn chịu trách nhiệm trước pháp luật và Viễn thông Quảng Ninh nếu sai phạm. (*)</span></label></div>
+            <div style="grid-column:1/-1">
+              <div id="ktMissing" class="desc" style="margin-top:8px"></div>
+              <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+                <button class="btn blue" type="button" id="ktSubmitBtn">📤 Gửi phiếu</button>
+                <button class="btn gray hidden" type="button" id="ktCancelEdit">Hủy sửa</button>
+              </div>
+            </div>
+          </form>
+          <div id="ktMsg"></div>
+          <h3 style="margin:20px 0 8px;color:var(--blue-dark)">Phiếu hồ sơ đã gửi</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+            <input type="month" id="ktMonth" style="max-width:180px" />
+            <input id="ktSearch" placeholder="Tìm theo SĐT, họ tên, mã HRM…" style="flex:1;min-width:200px" />
+          </div>
+          <div class="desc" id="ktListCount" style="margin-bottom:8px"></div>
+          <div class="tbl-wrap"><table class="data"><thead><tr><th>Đơn vị</th><th>Mã HRM NV</th><th>Tên NV</th><th>Số thuê bao</th><th>Họ tên KH</th><th>Ngày gửi</th><th>Trạng thái phê duyệt</th><th></th></tr></thead><tbody id="ktListBody"><tr><td colspan="8">Chưa có phiếu.</td></tr></tbody></table></div>
         </section>
 
         <section class="panel hidden" id="panel-kh-caplai">
@@ -8264,6 +8713,22 @@ function normKbKey(s) {
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn blue" type="button" id="kcXuLySaveBtn">Lưu kết quả xử lý</button><button class="btn gray" type="button" id="kcXuLyCancelBtn">Hủy</button></div>
     </div>
     <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;justify-content:flex-end"><button class="btn danger hidden" type="button" id="kcDetailReqBtn">⚠ Yêu cầu cập nhật lại</button><button class="btn blue hidden" type="button" id="kcDetailXuLyBtn">✓ Xử lý phiếu</button><button class="btn gray" type="button" id="kcDetailCloseBtn">Đóng</button></div>
+  </div>
+</div>
+
+
+<div id="ktDetailBack" class="modal-back hidden">
+  <div class="modal" style="max-width:640px">
+    <h2>Phiếu hồ sơ cập nhật TTTB</h2>
+    <p class="sub" id="ktDetailSub"></p>
+    <div id="ktDetailBody"></div>
+    <div id="ktDetailMsg" style="margin-top:10px"></div>
+    <div id="ktDetailHuyBox" class="hidden" style="margin-top:10px">
+      <label>Nội dung yêu cầu nhân viên hoàn thiện / khắc phục (*)</label>
+      <textarea id="ktHuyNote" rows="3" placeholder="VD: Ảnh CCCD mặt sau bị mờ, đề nghị chụp lại rõ nét…"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn danger" type="button" id="ktHuySendBtn">Xác nhận hủy duyệt</button><button class="btn gray" type="button" id="ktHuyCancelBtn">Hủy</button></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="btn blue hidden" type="button" id="ktDetailDuyetBtn">✓ Duyệt</button><button class="btn danger hidden" type="button" id="ktDetailHuyBtn">✕ Hủy duyệt</button><button class="btn gray" type="button" id="ktDetailCloseBtn">Đóng</button></div>
   </div>
 </div>
 </div>
@@ -8576,7 +9041,7 @@ const MODULE_DEFS = [
 ];
 const PANEL_MODULES = {
   "panel-dashboard": "dashboard", "panel-salesdash": "salesdash", "panel-mobile": "mobiledash", "panel-units": "units", "panel-users": "users", "panel-staff": "staff", "panel-import": "import",
-  "panel-config": "config", "panel-reports": "reports", "panel-salesreport": "salesdash", "panel-salescare-nv": "salesdash", "panel-carereport": "reports", "panel-packages": "packages",
+  "panel-config": "config", "panel-reports": "reports", "panel-salesreport": "salesdash", "panel-salescare-nv": "salesdash", "panel-carereport": "reports", "panel-report-tttb": "reports", "panel-packages": "packages",
   "panel-import-sales": "import", "panel-import-kb": "import", "panel-import-cb": "import", "panel-import-plan": "import", "panel-import-types": "import", "panel-import-loaikenh": "import", "panel-import-ttcskh": "import", "panel-import-ttcskh-data": "import", "panel-import-cskbh": "import",
   "panel-gsheet": "gsheet",
   "panel-loginstats": "loginstats", "panel-care": "care", "panel-channelmap": "channelmap", "panel-settings": "settings",
@@ -8877,6 +9342,8 @@ function openPanel(panelId, btn) {
   if (panelId === "panel-channelmap") loadChannelMap();
   if (panelId === "panel-kh-sim") loadKhSimList();
   if (panelId === "panel-kh-caplai") loadKcList();
+  if (panelId === "panel-kh-tttb") { loadKtList(); loadKtMau(); }
+  if (panelId === "panel-report-tttb") { const pn = new Date(), pp2 = (x) => String(x).padStart(2, "0"); if (!$("rtMonth").value) $("rtMonth").value = pn.getFullYear() + "-" + pp2(pn.getMonth() + 1); loadRtReport(); }
   if (panelId === "panel-config") $("cfgApiUrl").value = apiBase;
 }
 document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => openPanel(b.dataset.panel, b)));
@@ -14508,6 +14975,497 @@ $("kcMonth").addEventListener("change", () => loadKcList());
 let kcSearchTimer = null;
 $("kcSearch").addEventListener("input", () => { clearTimeout(kcSearchTimer); kcSearchTimer = setTimeout(() => kcRenderList(), 300); });
 kcUpdateMissing();
+
+/* ---------------- Ho so KH yeu cau cap nhat TTTB ---------------- */
+let ktPhieu = null, ktCamKet = null, ktTruoc = null, ktSau = null, ktChanDung = null, ktPhoiCu = null, ktKhac = [];
+let ktEditId = null, ktEditKeys = null;
+let ktRows = [];
+let ktOcrStatus = "CHUA_KIEM_TRA", ktOcrText = "", ktOcrDetail = "";
+let ktEditOcr = { ten: "", dob: "", doc: "" };
+let ktEditFrontBlob = null;
+const KT_DOC_LABELS = { CCCD: "CCCD/CC gắn chíp", HO_CHIEU: "Hộ chiếu", VNEID: "VNeID mức 2" };
+function ktStatusPill(st) {
+  if (st === "DA_DUYET") return "<span class='pill ok'>✓ Đã duyệt</span>";
+  if (st === "HUY_DUYET") return "<span class='pill bad'>✕ Hủy duyệt</span>";
+  return "<span class='pill'>Chờ duyệt</span>";
+}
+function ktSetOcr(status, text) {
+  ktOcrStatus = status;
+  ktOcrDetail = text;
+  ktUpdateMissing();
+  const box = $("ktOcrBox");
+  if (!box) return;
+  const color = status === "OK" ? "var(--ok)" : status === "DANG_KIEM_TRA" ? "var(--blue-dark)" : status === "CHUA_KIEM_TRA" ? "inherit" : "var(--bad)";
+  box.innerHTML = "<b style='color:" + color + "'>" + esc(text) + "</b>";
+}
+async function ktFrontBlobForOcr() {
+  if (ktTruoc) return ktTruoc.blob;
+  if (ktEditId && ktEditKeys && ktEditKeys.truoc) {
+    if (!ktEditFrontBlob) {
+      const res = await fetch(apiBase + "/api/kh-tttb/" + ktEditId + "/file?slot=truoc", { headers: token ? { Authorization: "Bearer " + token } : {} });
+      if (!res.ok) throw new Error("Không tải được ảnh mặt trước đã gửi");
+      ktEditFrontBlob = await res.blob();
+    }
+    return ktEditFrontBlob;
+  }
+  return null;
+}
+// Doi chieu 3 thong tin voi van ban OCR (giong cap lai so): ten (bo dau,
+// khop ca cum), ngay sinh (chuoi 8 so DDMMYYYY trong dong so), so giay to.
+function ktCheckOcr(text) {
+  const flat = kcNormText(text);
+  const name = kcNormText($("ktName").value);
+  const nameOk = !!name && flat.includes(name);
+  const dob = $("ktDob").value || "";
+  const dobDigits = dob ? dob.slice(8, 10) + dob.slice(5, 7) + dob.slice(0, 4) : "";
+  const dobOk = !!dobDigits && String(text).replace(/\D/g, "").includes(dobDigits);
+  const docNo = khNormDoc($("ktDocNo").value);
+  const docOk = !!docNo && khNormDoc(text).includes(docNo);
+  return { nameOk, dobOk, docOk };
+}
+async function ktRunOcr() {
+  const name = $("ktName").value.trim();
+  const dob = $("ktDob").value;
+  const docNo = khNormDoc($("ktDocNo").value);
+  if (!name || !dob || !docNo) { ktSetOcr("CHUA_KIEM_TRA", "Hãy nhập đủ họ tên, ngày sinh và số giấy tờ trước khi chạy OCR."); return; }
+  ktSetOcr("DANG_KIEM_TRA", "Đang đọc OCR ảnh mặt trước CCCD/CC/Hộ chiếu…");
+  try {
+    const fb = await ktFrontBlobForOcr();
+    if (!fb) { ktSetOcr("CHUA_KIEM_TRA", "Chưa có ảnh mặt trước CCCD/CC/Hộ chiếu để đọc OCR."); return; }
+    const T = await khLoadTesseract();
+    const res = await T.recognize(fb, "vie+eng");
+    const text = (res && res.data && res.data.text) || "";
+    ktOcrText = text;
+    if (!kcNormText(text) && !khNormDoc(text)) { ktSetOcr("KHONG_DOC_DUOC", "Không đọc được chữ nào từ ảnh. Hãy chụp rõ hơn (đủ sáng, không lóa, giấy tờ nằm trong khung hình) rồi chạy lại OCR."); return; }
+    const c = ktCheckOcr(text);
+    if (c.nameOk && c.dobOk && c.docOk) {
+      ktSetOcr("OK", "✓ OCR khớp cả 3 thông tin: họ tên “" + name + "”, ngày sinh " + kcFmtDate(dob) + ", số giấy tờ “" + docNo + "”.");
+      return;
+    }
+    const bad = [];
+    if (!c.nameOk) bad.push("Họ và tên (đã nhập “" + name + "” — ảnh đọc được “" + (kcOcrCandName(text) || "?") + "”)");
+    if (!c.dobOk) bad.push("Ngày sinh (đã nhập " + kcFmtDate(dob) + (kcOcrCandDob(text) ? " — ảnh đọc được " + kcOcrCandDob(text) : " — ảnh không đọc được ngày sinh") + ")");
+    if (!c.docOk) bad.push("Số giấy tờ (đã nhập “" + docNo + "” — ảnh đọc được “" + kcOcrCandDoc(text) + "”)");
+    ktSetOcr("KHONG_KHOP", "✗ OCR không khớp: " + bad.join("; ") + ". Hãy nhập lại thông tin (hoặc chụp lại ảnh rõ hơn) rồi chạy lại OCR — phiếu chưa gửi được khi OCR chưa khớp.");
+  } catch (e) {
+    ktSetOcr("LOI", "Không chạy được OCR: " + e.message + ". Hãy kiểm tra mạng rồi chạy lại.");
+  }
+}
+function ktHasPhieu() { return !!ktPhieu || !!(ktEditKeys && ktEditKeys.phieu); }
+function ktHasCamKet() { return !!ktCamKet || !!(ktEditKeys && ktEditKeys.camket); }
+function ktHasTruoc() { return !!ktTruoc || !!(ktEditKeys && ktEditKeys.truoc); }
+function ktHasSau() { return !!ktSau || !!(ktEditKeys && ktEditKeys.sau); }
+function ktHasChanDung() { return !!ktChanDung || !!(ktEditKeys && ktEditKeys.chandung); }
+function ktHasPhoiCu() { return !!ktPhoiCu || !!(ktEditKeys && ktEditKeys.phoicu); }
+// Anh mat sau chi bat buoc khi loai giay to la CCCD (ho chieu / VNeID thi
+// khong can); dong (*) tren nhan tu dong theo loai giay to.
+function ktIsCccd() { return $("ktDocType").value === "CCCD"; }
+function ktSyncDocType() {
+  const cccd = ktIsCccd();
+  $("ktSau").required = cccd;
+  $("ktSauReq").innerHTML = cccd ? "<span style=\"color:#dc2626;font-weight:700\">(*)</span>" : "";
+  ktUpdateMissing();
+}
+function ktMissingItems() {
+  const items = [];
+  if (!/^\d{10}$/.test($("ktPhone").value.replace(/\D/g, ""))) items.push("Số thuê bao (10 số)");
+  if (!$("ktName").value.trim()) items.push("Họ tên thuê bao");
+  if (!$("ktDocType").value) items.push("Loại giấy tờ");
+  if (!$("ktDocNo").value.trim()) items.push("Số giấy tờ (CCCD/CC/Hộ chiếu)");
+  if (!$("ktDob").value) items.push("Ngày tháng năm sinh");
+  if (!ktHasPhieu()) items.push("Ảnh phiếu yêu cầu cập nhật TTTB");
+  if (!ktHasCamKet()) items.push("Ảnh bản cam kết của KH");
+  if (!ktHasTruoc()) items.push("Ảnh mặt trước CCCD/CC/Hộ chiếu");
+  if (ktOcrStatus !== "OK") items.push("Kiểm tra OCR khớp họ tên, ngày sinh, số giấy tờ");
+  if (ktIsCccd() && !ktHasSau()) items.push("Ảnh mặt sau CCCD/CC");
+  if (!ktHasChanDung()) items.push("Ảnh chân dung của KH");
+  if (!ktHasPhoiCu()) items.push("Ảnh phôi SIM gốc");
+  if (!$("ktNote").value.trim()) items.push("Ghi chú");
+  if (!$("ktConfirm").checked) items.push("Ô tích xác nhận thông tin chính xác");
+  return items;
+}
+function ktUpdateMissing() {
+  const box = $("ktMissing");
+  if (!box) return;
+  const items = ktMissingItems();
+  if (!items.length) { box.innerHTML = "<b style='color:var(--ok)'>✓ Đã đủ thông tin bắt buộc — có thể gửi phiếu.</b>"; return; }
+  box.innerHTML = "Còn thiếu <b style='color:var(--bad)'>" + items.length + " mục bắt buộc</b>: " + esc(items.join(", ")) + ".";
+}
+function ktResetForm() {
+  ["ktPhone", "ktName", "ktDocNo", "ktDob", "ktNote"].forEach((id) => { $(id).value = ""; });
+  $("ktDocType").value = "";
+  $("ktConfirm").checked = false;
+  ["ktPhieu", "ktCamKet", "ktTruoc", "ktSau", "ktChanDung", "ktPhoiCu", "ktKhac"].forEach((id) => { $(id).value = ""; });
+  $("ktPhieuInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
+  $("ktCamKetInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
+  $("ktTruocInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
+  $("ktSauInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
+  $("ktChanDungInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
+  $("ktPhoiCuInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
+  $("ktKhacInfo").textContent = "Không bắt buộc — tối đa 10 file (ảnh hoặc PDF). Ảnh sẽ được đóng dấu tọa độ + thời gian.";
+  ktPhieu = ktCamKet = ktTruoc = ktSau = ktChanDung = ktPhoiCu = null;
+  ktKhac = [];
+  ktEditId = null; ktEditKeys = null;
+  ktEditFrontBlob = null; ktEditOcr = { ten: "", dob: "", doc: "" };
+  ktOcrText = "";
+  ktSetOcr("CHUA_KIEM_TRA", "Chưa kiểm tra OCR. Hãy tải ảnh mặt trước CCCD/CC/Hộ chiếu để hệ thống đọc và đối chiếu họ tên, ngày sinh, số giấy tờ.");
+  $("ktSubmitBtn").textContent = "📤 Gửi phiếu";
+  $("ktCancelEdit").classList.add("hidden");
+  ktSyncDocType();
+}
+$("ktPhieu").addEventListener("change", async () => { ktPhieu = await khPickStamped($("ktPhieu"), $("ktPhieuInfo")); ktUpdateMissing(); });
+$("ktCamKet").addEventListener("change", async () => { ktCamKet = await khPickStamped($("ktCamKet"), $("ktCamKetInfo")); ktUpdateMissing(); });
+$("ktTruoc").addEventListener("change", async () => {
+  ktTruoc = await khPickStamped($("ktTruoc"), $("ktTruocInfo"));
+  if (ktTruoc) ktRunOcr();
+  else ktSetOcr("CHUA_KIEM_TRA", "Chưa có ảnh mặt trước CCCD/CC/Hộ chiếu để đọc OCR.");
+  ktUpdateMissing();
+});
+$("ktSau").addEventListener("change", async () => { ktSau = await khPickStamped($("ktSau"), $("ktSauInfo")); ktUpdateMissing(); });
+$("ktChanDung").addEventListener("change", async () => { ktChanDung = await khPickStamped($("ktChanDung"), $("ktChanDungInfo")); ktUpdateMissing(); });
+$("ktPhoiCu").addEventListener("change", async () => { ktPhoiCu = await khPickStamped($("ktPhoiCu"), $("ktPhoiCuInfo")); ktUpdateMissing(); });
+$("ktKhac").addEventListener("change", async () => { ktKhac = await khPickMulti($("ktKhac"), $("ktKhacInfo"), { stampImages: true, allowPdf: true, max: 10 }); ktUpdateMissing(); });
+// Đổi 1 trong 3 thông tin đối chiếu thì chạy lại OCR (nếu đã có ảnh mặt
+// trước); chưa có ảnh mà đang sửa phiếu cũ thì nhắc chạy lại sau.
+[["ktName", "ten"], ["ktDob", "dob"], ["ktDocNo", "doc"]].forEach(([id, key]) => {
+  $(id).addEventListener("change", () => {
+    ktUpdateMissing();
+    if (ktTruoc) ktRunOcr();
+    else if (ktEditId && ktEditOcr[key] && $(id).value !== ktEditOcr[key]) ktSetOcr("CHUA_KIEM_TRA", "Đã đổi thông tin — hãy bấm “Chạy lại OCR” để đọc lại từ ảnh mặt trước đã gửi.");
+  });
+});
+$("ktDocType").addEventListener("change", () => ktSyncDocType());
+$("ktOcrBtn").addEventListener("click", () => ktRunOcr());
+$("ktSubmitBtn").addEventListener("click", async () => {
+  const phone = $("ktPhone").value.replace(/\D/g, "");
+  const name = $("ktName").value.trim();
+  const docType = $("ktDocType").value;
+  const docNo = $("ktDocNo").value.trim();
+  const dob = $("ktDob").value;
+  const note = $("ktNote").value.trim();
+  if (!/^\d{10}$/.test(phone)) { setMsg($("ktMsg"), "Số thuê bao phải đủ 10 chữ số (VD: 0912345678).", false); return; }
+  if (!name) { setMsg($("ktMsg"), "Hãy nhập họ tên thuê bao.", false); return; }
+  if (!docType) { setMsg($("ktMsg"), "Hãy chọn loại giấy tờ.", false); return; }
+  if (!docNo) { setMsg($("ktMsg"), "Hãy nhập số CCCD/CC/Hộ chiếu.", false); return; }
+  if (!dob) { setMsg($("ktMsg"), "Hãy chọn ngày tháng năm sinh.", false); return; }
+  if (!ktHasPhieu()) { setMsg($("ktMsg"), "Hãy tải ảnh phiếu yêu cầu cập nhật TTTB.", false); return; }
+  if (!ktHasCamKet()) { setMsg($("ktMsg"), "Hãy tải ảnh bản cam kết của KH.", false); return; }
+  if (!ktHasTruoc()) { setMsg($("ktMsg"), "Hãy tải ảnh mặt trước CCCD/CC/Hộ chiếu.", false); return; }
+  if (docType === "CCCD" && !ktHasSau()) { setMsg($("ktMsg"), "Hãy tải ảnh mặt sau CCCD/CC.", false); return; }
+  if (!ktHasChanDung()) { setMsg($("ktMsg"), "Hãy tải ảnh chân dung của KH.", false); return; }
+  if (!ktHasPhoiCu()) { setMsg($("ktMsg"), "Hãy tải ảnh phôi SIM gốc.", false); return; }
+  if (ktKhac.length > 10) { setMsg($("ktMsg"), "Giấy tờ khác tối đa 10 file.", false); return; }
+  if (!note) { setMsg($("ktMsg"), "Hãy nhập ghi chú.", false); return; }
+  if (!$("ktConfirm").checked) { setMsg($("ktMsg"), "Hãy tích vào ô xác nhận thông tin chính xác thì mới gửi được phiếu.", false); return; }
+  if (ktOcrStatus !== "OK") { setMsg($("ktMsg"), "Chưa gửi được phiếu: " + ktOcrDetail, false); return; }
+  $("ktSubmitBtn").disabled = true;
+  try {
+    const fd = new FormData();
+    fd.append("so_thue_bao", phone);
+    fd.append("ten_thue_bao", name);
+    fd.append("loai_giay_to", docType);
+    fd.append("so_giay_to", docNo);
+    fd.append("ngay_sinh", dob);
+    fd.append("ghi_chu", note);
+    fd.append("ocr_trang_thai", ktOcrStatus);
+    fd.append("ocr_ten_kh", kcNormText(name));
+    fd.append("ocr_ngay_sinh", dob);
+    fd.append("ocr_so_doc", khNormDoc(docNo));
+    if (ktPhieu) fd.append("phieu", ktPhieu.blob, "phieu.jpg");
+    if (ktCamKet) fd.append("cam_ket", ktCamKet.blob, "camket.jpg");
+    if (ktTruoc) fd.append("cccd_truoc", ktTruoc.blob, "truoc.jpg");
+    if (ktSau) fd.append("cccd_sau", ktSau.blob, "sau.jpg");
+    if (ktChanDung) fd.append("chan_dung", ktChanDung.blob, "chandung.jpg");
+    if (ktPhoiCu) fd.append("phoi_cu", ktPhoiCu.blob, "phoicu.jpg");
+    ktKhac.forEach((o) => fd.append("khac", o.blob, o.isPdf ? o.name : "khac.jpg"));
+    const res = await fetch(apiBase + (ktEditId ? "/api/kh-tttb/" + ktEditId : "/api/kh-tttb"), { method: ktEditId ? "PUT" : "POST", headers: token ? { Authorization: "Bearer " + token } : {}, body: fd });
+    let data = {};
+    try { data = await res.json(); } catch (e) { /* bo qua */ }
+    if (!res.ok) throw new Error((data && data.error) || ("Gửi phiếu thất bại (" + res.status + ")"));
+    setMsg($("ktMsg"), ktEditId ? ("Đã lưu thay đổi phiếu #" + data.id + ". Phiếu trở về trạng thái chờ duyệt.") : ("Đã gửi phiếu hồ sơ cập nhật TTTB cho " + phone + " (mã phiếu #" + data.id + ")."), true);
+    ktResetForm();
+    loadKtList();
+  } catch (e) { setMsg($("ktMsg"), e.message, false); }
+  $("ktSubmitBtn").disabled = false;
+});
+function ktCurrentMonth() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+}
+async function loadKtList() {
+  try {
+    const thang = $("ktMonth").value || ktCurrentMonth();
+    const d = await api("/api/kh-tttb?thang=" + encodeURIComponent(thang) + "&limit=100");
+    ktRows = d.rows || [];
+    ktRenderList();
+  } catch (e) { setMsg($("ktMsg"), "Không tải được danh sách phiếu: " + e.message, false); }
+}
+function ktRenderList() {
+  const q = khNormSearch(($("ktSearch").value || "").trim());
+  const rows = ktRows.filter((r) => !q || khNormSearch(r.so_thue_bao + " " + (r.ten_thue_bao || "") + " " + (r.ma_hrm || "") + " " + (r.created_by_ten || "")).includes(q));
+  $("ktListCount").textContent = "Hiển thị " + rows.length + " phiếu trong tháng " + ($("ktMonth").value || ktCurrentMonth()) + ".";
+  $("ktListBody").innerHTML = rows.map((r) =>
+    "<tr><td>" + esc(r.don_vi_ten || "—") + "</td><td>" + esc(r.ma_hrm || "—") + "</td><td>" + esc(r.created_by_ten || "") + "</td><td><b>" + esc(r.so_thue_bao) + "</b></td><td>" + esc(r.ten_thue_bao || "") + "</td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td>" + ktStatusPill(r.trang_thai) + "</td><td>" + "<button class='btn sm blue' data-kt-view='" + r.id + "'>Xem</button>" + ((r.trang_thai === "HUY_DUYET" && (r.created_by === me.id || khIsAdminLike())) ? " <button class='btn sm blue' data-kt-edit='" + r.id + "'>Sửa</button>" : "") + "</td></tr>").join("") ||
+    "<tr><td colspan='8'>Chưa có phiếu trong tháng này.</td></tr>";
+  $("ktListBody").querySelectorAll("[data-kt-view]").forEach((b) => b.addEventListener("click", () => ktOpenDetail(Number(b.dataset.ktView))));
+  $("ktListBody").querySelectorAll("[data-kt-edit]").forEach((b) => b.addEventListener("click", () => ktOpenEdit(Number(b.dataset.ktEdit))));
+}
+async function ktOpenDetail(id) {
+  try {
+    const d = await api("/api/kh-tttb/" + id);
+    const r = d.row;
+    $("ktDetailSub").textContent = "Số thuê bao " + r.so_thue_bao + " — " + r.ten_thue_bao + " — gửi " + (r.updated_at || r.created_at || "") + " bởi " + (r.created_by_ten || "");
+    const slotBtn = (slot, label, idx) => "<button class='btn sm blue' type='button' data-ktfile='" + slot + "'" + (idx != null ? " data-ktidx='" + idx + "'" : "") + ">" + esc(label) + "</button>";
+    let khacHtml = "—";
+    try { const ks = JSON.parse(r.khac_keys || "[]"); if (ks.length) khacHtml = ks.map((k, i) => slotBtn("khac", "Hồ sơ khác " + (i + 1) + (String(k).endsWith(".pdf") ? " (PDF)" : ""), i)).join(" "); } catch (e) { /* giu — */ }
+    $("ktDetailBody").innerHTML =
+      "<table class='data'><tbody>" +
+      "<tr><td><b>Số thuê bao</b></td><td>" + esc(r.so_thue_bao) + "</td></tr>" +
+      "<tr><td><b>Họ tên thuê bao</b></td><td>" + esc(r.ten_thue_bao) + "</td></tr>" +
+      "<tr><td><b>Loại giấy tờ</b></td><td>" + esc(KT_DOC_LABELS[r.loai_giay_to] || r.loai_giay_to || "") + "</td></tr>" +
+      "<tr><td><b>Số giấy tờ</b></td><td>" + esc(r.so_giay_to) + "</td></tr>" +
+      "<tr><td><b>Ngày tháng năm sinh</b></td><td>" + esc(kcFmtDate(r.ngay_sinh)) + "</td></tr>" +
+      "<tr><td><b>Ghi chú</b></td><td>" + esc(r.ghi_chu || "") + "</td></tr>" +
+      "<tr><td><b>Đơn vị</b></td><td>" + esc(r.don_vi_ten || "—") + "</td></tr>" +
+      "<tr><td><b>Mã HRM NV</b></td><td>" + esc(r.ma_hrm || "—") + "</td></tr>" +
+      "<tr><td><b>Tên NV</b></td><td>" + esc(r.created_by_ten || "") + "</td></tr>" +
+      "<tr><td><b>Trạng thái phê duyệt</b></td><td>" + ktStatusPill(r.trang_thai) + "</td></tr>" +
+      (r.ocr_trang_thai ? "<tr><td><b>OCR mặt trước</b></td><td>" + (r.ocr_trang_thai === "OK" ? "<span class='pill ok'>✓ OK</span>" : esc(r.ocr_trang_thai)) + (r.ocr_ten_kh ? " — họ tên “" + esc(r.ocr_ten_kh) + "”" : "") + (r.ocr_ngay_sinh ? ", sinh " + esc(kcFmtDate(r.ocr_ngay_sinh)) : "") + (r.ocr_so_doc ? ", số “" + esc(r.ocr_so_doc) + "”" : "") + "</td></tr>" : "") +
+      (r.ly_do_huy ? "<tr><td><b>Lý do hủy duyệt</b></td><td>" + esc(r.ly_do_huy) + "</td></tr>" : "") +
+      "<tr><td><b>Phiếu yêu cầu</b></td><td>" + (r.phieu_key ? slotBtn("phieu", "Xem ảnh") : "—") + "</td></tr>" +
+      "<tr><td><b>Bản cam kết</b></td><td>" + (r.cam_ket_key ? slotBtn("camket", "Xem ảnh") : "—") + "</td></tr>" +
+      "<tr><td><b>Giấy tờ mặt trước</b></td><td>" + (r.cccd_truoc_key ? slotBtn("truoc", "Xem ảnh") : "—") + "</td></tr>" +
+      "<tr><td><b>Giấy tờ mặt sau</b></td><td>" + (r.cccd_sau_key ? slotBtn("sau", "Xem ảnh") : "—") + "</td></tr>" +
+      "<tr><td><b>Ảnh chân dung</b></td><td>" + (r.chan_dung_key ? slotBtn("chandung", "Xem ảnh") : "—") + "</td></tr>" +
+      "<tr><td><b>Phôi SIM gốc</b></td><td>" + (r.phoi_cu_key ? slotBtn("phoicu", "Xem ảnh") : "—") + "</td></tr>" +
+      "<tr><td><b>Giấy tờ khác</b></td><td>" + khacHtml + "</td></tr>" +
+      "</tbody></table>" +
+      "<div id='ktDetailFileBox' style='margin-top:10px'></div>";
+    $("ktDetailBody").querySelectorAll("[data-ktfile]").forEach((b) => b.addEventListener("click", () => ktOpenFile(id, b.dataset.ktfile, b.dataset.ktidx != null ? Number(b.dataset.ktidx) : 0)));
+    ktDetailState(r);
+    $("ktDetailBack").classList.remove("hidden");
+  } catch (e) { setMsg($("ktMsg"), "Không mở được phiếu: " + e.message, false); }
+}
+async function ktOpenFile(id, slot, idx) {
+  try {
+    let url = apiBase + "/api/kh-tttb/" + id + "/file?slot=" + encodeURIComponent(slot) + "&_=" + Date.now();
+    if (slot === "khac") url += "&idx=" + (idx || 0);
+    const res = await fetch(url, { headers: token ? { Authorization: "Bearer " + token } : {} });
+    if (!res.ok) {
+      let m = "Không tải được file";
+      try { const j = await res.json(); if (j && j.error) m = j.error; } catch (e) { /* bo qua */ }
+      throw new Error(m);
+    }
+    const blob = await res.blob();
+    const box = $("ktDetailFileBox");
+    const u = URL.createObjectURL(blob);
+    if (blob.type === "application/pdf") {
+      box.innerHTML = "<div>File PDF — <a href='" + u + "' target='_blank' rel='noopener'>bấm để mở / tải file PDF</a>.</div>";
+      return;
+    }
+    box.innerHTML = "<img src='" + u + "' style='max-width:100%;max-height:65vh;border-radius:12px;cursor:pointer' title='Bấm để mở ảnh gốc' alt='File đính kèm' /><div style='font-size:12px;color:#64748b;margin-top:6px'>Bấm vào ảnh để mở ảnh gốc.</div>";
+    box.querySelector("img").addEventListener("click", () => {
+      const w = window.open(u, "_blank");
+      if (!w) {
+        const a = document.createElement("a");
+        a.href = u; a.download = "anh-phieu-" + id + "-" + slot + ".jpg";
+        document.body.appendChild(a); a.click(); a.remove();
+        alert("Trình duyệt đã chặn mở tab mới nên ảnh được tải xuống thay thế — hãy mở file vừa tải để xem, hoặc cho phép trang này mở cửa sổ bật lên rồi bấm lại.");
+      }
+    });
+  } catch (e) { setMsg($("ktMsg"), e.message, false); }
+}
+$("ktDetailCloseBtn").addEventListener("click", () => $("ktDetailBack").classList.add("hidden"));
+// Trang thai nut phe duyet trong popup chi tiet: chi hien khi phieu dang
+// cho duyet va nguoi xem co quyen duyet (admin/subadmin hoac duoc tick
+// "Duyet muc Quan ly ho so KH").
+function ktDetailState(r) {
+  const dyBtn = $("ktDetailDuyetBtn"), huyBtn = $("ktDetailHuyBtn"), msg = $("ktDetailMsg");
+  if (!dyBtn || !huyBtn || !msg) return;
+  dyBtn.dataset.ktDuyetId = r.id;
+  huyBtn.dataset.ktHuyId = r.id;
+  $("ktDetailHuyBox").classList.add("hidden");
+  if (r.trang_thai === "DA_DUYET") {
+    dyBtn.classList.add("hidden"); huyBtn.classList.add("hidden");
+    msg.innerHTML = "<div class='desc' style='color:var(--ok);font-weight:700'>✓ Phiếu đã được duyệt (hợp lệ).</div>";
+  } else if (r.trang_thai === "HUY_DUYET") {
+    dyBtn.classList.add("hidden"); huyBtn.classList.add("hidden");
+    msg.innerHTML = "<div class='desc' style='color:#dc2626;font-weight:700'>✕ Phiếu đã bị hủy duyệt — chưa hợp lệ, cần hoàn thiện.</div>";
+  } else if (khCanDuyet()) {
+    dyBtn.classList.remove("hidden"); huyBtn.classList.remove("hidden");
+    msg.innerHTML = "";
+  } else {
+    dyBtn.classList.add("hidden"); huyBtn.classList.add("hidden");
+    msg.innerHTML = "";
+  }
+}
+$("ktDetailDuyetBtn").addEventListener("click", async () => {
+  const id = Number($("ktDetailDuyetBtn").dataset.ktDuyetId || 0);
+  if (!id) return;
+  if (!confirm("Duyệt phiếu này (xác nhận hồ sơ hợp lệ)?")) return;
+  try {
+    await api("/api/kh-tttb/" + id + "/duyet", { method: "POST" });
+    $("ktDetailMsg").innerHTML = "<div class='desc' style='color:var(--ok);font-weight:700'>✓ Đã duyệt phiếu (hợp lệ).</div>";
+    $("ktDetailDuyetBtn").classList.add("hidden");
+    $("ktDetailHuyBtn").classList.add("hidden");
+    loadKtList();
+  } catch (e) { setMsg($("ktMsg"), e.message, false); }
+});
+$("ktDetailHuyBtn").addEventListener("click", () => {
+  $("ktDetailHuyBox").classList.remove("hidden");
+  $("ktDetailHuyBtn").classList.add("hidden");
+  $("ktHuyNote").focus();
+});
+$("ktHuyCancelBtn").addEventListener("click", () => {
+  $("ktDetailHuyBox").classList.add("hidden");
+  $("ktDetailHuyBtn").classList.remove("hidden");
+});
+$("ktHuySendBtn").addEventListener("click", async () => {
+  const id = Number($("ktDetailHuyBtn").dataset.ktHuyId || 0);
+  const note = $("ktHuyNote").value.trim();
+  if (!id) return;
+  if (!note) { alert("Hãy nhập nội dung yêu cầu nhân viên hoàn thiện / khắc phục."); $("ktHuyNote").focus(); return; }
+  try {
+    await api("/api/kh-tttb/" + id + "/huy-duyet", { method: "POST", body: JSON.stringify({ ly_do: note }) });
+    $("ktDetailMsg").innerHTML = "<div class='desc' style='color:#dc2626;font-weight:700'>✕ Đã hủy duyệt phiếu này — nhân viên sẽ thấy lý do và hoàn thiện lại.</div>";
+    $("ktDetailHuyBox").classList.add("hidden");
+    $("ktDetailDuyetBtn").classList.add("hidden");
+    loadKtList();
+  } catch (e) { setMsg($("ktMsg"), e.message, false); }
+});
+// Mo form sua phieu da bi huy duyet: dien san du lieu cu; anh nao khong
+// chon lai thi giu nguyen; sua xong phieu tro ve trang thai cho duyet.
+async function ktOpenEdit(id) {
+  try {
+    const d = await api("/api/kh-tttb/" + id);
+    const r = d.row;
+    ktResetForm();
+    ktEditId = r.id;
+    ktEditKeys = { phieu: r.phieu_key || null, camket: r.cam_ket_key || null, truoc: r.cccd_truoc_key || null, sau: r.cccd_sau_key || null, chandung: r.chan_dung_key || null, phoicu: r.phoi_cu_key || null };
+    $("ktPhone").value = r.so_thue_bao || "";
+    $("ktName").value = r.ten_thue_bao || "";
+    $("ktDocType").value = r.loai_giay_to || "";
+    $("ktDocNo").value = r.so_giay_to || "";
+    $("ktDob").value = (r.ngay_sinh || "").slice(0, 10);
+    $("ktNote").value = r.ghi_chu || "";
+    $("ktConfirm").checked = true;
+    const kept = (key) => key ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh.";
+    $("ktPhieuInfo").textContent = ktEditKeys.phieu ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
+    $("ktCamKetInfo").textContent = ktEditKeys.camket ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
+    $("ktTruocInfo").textContent = ktEditKeys.truoc ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
+    $("ktSauInfo").textContent = ktEditKeys.sau ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
+    $("ktChanDungInfo").textContent = ktEditKeys.chandung ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
+    $("ktPhoiCuInfo").textContent = ktEditKeys.phoicu ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
+    let khacN = 0;
+    try { khacN = (JSON.parse(r.khac_keys || "[]") || []).length; } catch (e) { khacN = 0; }
+    $("ktKhacInfo").textContent = khacN ? ("Đã có " + khacN + " file — chọn lại để thay toàn bộ.") : "Không bắt buộc — tối đa 10 file (ảnh hoặc PDF). Ảnh sẽ được đóng dấu tọa độ + thời gian.";
+    ktEditOcr = { ten: r.ten_thue_bao || "", dob: (r.ngay_sinh || "").slice(0, 10), doc: r.so_giay_to || "" };
+    ktEditFrontBlob = null;
+    if (r.ocr_trang_thai === "OK") ktSetOcr("OK", "✓ OCR khớp (theo phiếu đã gửi): họ tên “" + (r.ten_thue_bao || "") + "”, ngày sinh " + kcFmtDate(r.ngay_sinh) + ", số giấy tờ “" + khNormDoc(r.so_giay_to) + "”.");
+    else ktSetOcr("CHUA_KIEM_TRA", "Phiếu cũ chưa có OCR khớp — hãy tải ảnh mặt trước rồi chạy lại OCR.");
+    $("ktSubmitBtn").textContent = "💾 Lưu thay đổi";
+    $("ktCancelEdit").classList.remove("hidden");
+    ktSyncDocType();
+    setMsg($("ktMsg"), "Đang sửa phiếu #" + r.id + " (đã bị hủy duyệt). Ảnh nào không chọn lại sẽ được giữ nguyên.", true);
+    $("ktForm").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) { setMsg($("ktMsg"), "Không mở được phiếu để sửa: " + e.message, false); }
+}
+$("ktCancelEdit").addEventListener("click", () => { ktResetForm(); setMsg($("ktMsg"), "Đã hủy sửa — form trở về chế độ gửi phiếu mới.", true); });
+// Mau phieu / mau cam ket: admin upload (PDF/Docx), moi nguoi co module
+// khoso deu tai duoc.
+async function loadKtMau() {
+  try {
+    const d = await api("/api/kh-tttb/mau");
+    const m = d.mau || {};
+    $("ktMauPhieuInfo").textContent = m.phieu ? ("Đã có mẫu: " + m.phieu.ten_file) : "Chưa có mẫu phiếu.";
+    $("ktMauCamKetInfo").textContent = m.camket ? ("Đã có mẫu: " + m.camket.ten_file) : "Chưa có mẫu bản cam kết.";
+  } catch (e) { /* giu nguyen */ }
+  const admin = khIsAdminLike();
+  $("ktMauPhieuUp").classList.toggle("hidden", !admin);
+  $("ktMauCamKetUp").classList.toggle("hidden", !admin);
+}
+async function ktDownloadMau(loai) {
+  try {
+    const res = await fetch(apiBase + "/api/kh-tttb/mau/" + loai, { headers: token ? { Authorization: "Bearer " + token } : {} });
+    if (!res.ok) {
+      let m = "Chưa có mẫu này";
+      try { const j = await res.json(); if (j && j.error) m = j.error; } catch (e) { /* bo qua */ }
+      throw new Error(m);
+    }
+    const blob = await res.blob();
+    const cd = res.headers.get("Content-Disposition") || "";
+    const mm = cd.match(/filename="([^"]+)"/);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = mm ? mm[1] : ("mau-" + loai);
+    document.body.appendChild(a); a.click(); a.remove();
+  } catch (e) { setMsg($("ktMsg"), e.message, false); }
+}
+async function ktUploadMau(loai) {
+  const inp = loai === "phieu" ? $("ktMauPhieuInput") : $("ktMauCamKetInput");
+  const f = inp.files && inp.files[0];
+  if (!f) { alert("Hãy chọn file mẫu (PDF hoặc Docx) trước khi upload."); return; }
+  try {
+    const fd = new FormData();
+    fd.append("mau", f);
+    const res = await fetch(apiBase + "/api/kh-tttb/mau/" + loai, { method: "POST", headers: token ? { Authorization: "Bearer " + token } : {}, body: fd });
+    let data = {};
+    try { data = await res.json(); } catch (e) { /* bo qua */ }
+    if (!res.ok) throw new Error((data && data.error) || ("Upload mẫu thất bại (" + res.status + ")"));
+    setMsg($("ktMsg"), "Đã upload mẫu " + (loai === "phieu" ? "phiếu yêu cầu" : "bản cam kết") + ": " + (data.ten_file || f.name) + ".", true);
+    inp.value = "";
+    loadKtMau();
+  } catch (e) { setMsg($("ktMsg"), e.message, false); }
+}
+$("ktMauPhieuBtn").addEventListener("click", () => ktDownloadMau("phieu"));
+$("ktMauCamKetBtn").addEventListener("click", () => ktDownloadMau("camket"));
+$("ktMauPhieuUpBtn").addEventListener("click", () => ktUploadMau("phieu"));
+$("ktMauCamKetUpBtn").addEventListener("click", () => ktUploadMau("camket"));
+// Dau (*) do cho cac muc bat buoc + dong "Con thieu ..." cap nhat theo tung
+// lan go/chon (khong doi den luc bam Gui moi bao thieu).
+document.querySelectorAll("#ktForm label").forEach((l) => {
+  if (l.textContent.includes("(*)")) l.innerHTML = l.innerHTML.replace("(*)", "<span style=\"color:#dc2626;font-weight:700\">(*)</span>");
+});
+$("ktForm").addEventListener("input", () => ktUpdateMissing());
+$("ktMonth").value = ktCurrentMonth();
+$("ktMonth").addEventListener("change", () => loadKtList());
+let ktSearchTimer = null;
+$("ktSearch").addEventListener("input", () => { clearTimeout(ktSearchTimer); ktSearchTimer = setTimeout(() => ktRenderList(), 300); });
+ktSyncDocType();
+ktUpdateMissing();
+
+/* ---------------- Bao cao ho so cap nhat TTTB (4.4) ---------------- */
+async function loadRtReport() {
+  const thang = $("rtMonth").value || ktCurrentMonth();
+  const qs = new URLSearchParams({ thang });
+  const st = $("rtStatus").value; if (st) qs.set("trang_thai", st);
+  const dv = $("rtUnit").value; if (dv) qs.set("don_vi_id", dv);
+  const nv = $("rtStaff").value; if (nv) qs.set("created_by", nv);
+  const q = ($("rtSearch").value || "").trim(); if (q) qs.set("q", q);
+  try {
+    const d = await api("/api/kh-tttb/reports?" + qs.toString());
+    $("rtTotal").textContent = d.tong;
+    $("rtOk").textContent = d.da_duyet;
+    $("rtWait").textContent = d.cho_duyet;
+    $("rtBad").textContent = d.huy_duyet;
+    $("rtUnitBody").innerHTML = (d.by_unit || []).map((u) => "<tr><td>" + esc(u.don_vi_ten) + "</td><td><b>" + u.tong + "</b></td><td>" + u.da_duyet + "</td><td>" + u.cho_duyet + "</td><td>" + u.huy_duyet + "</td><td><b>" + u.ty_le + "%</b></td></tr>").join("") || "<tr><td colspan='6'>Chưa có hồ sơ trong tháng này.</td></tr>";
+    $("rtStaffBody").innerHTML = (d.by_staff || []).map((s) => "<tr><td>" + esc(s.ten || "—") + "</td><td>" + esc(s.ma_hrm || "—") + "</td><td>" + esc(s.don_vi_ten || "—") + "</td><td><b>" + s.tong + "</b></td><td>" + s.da_duyet + "</td><td>" + s.cho_duyet + "</td><td>" + s.huy_duyet + "</td></tr>").join("") || "<tr><td colspan='7'>Chưa có hồ sơ trong tháng này.</td></tr>";
+    $("rtDetailBody").innerHTML = (d.rows || []).map((r) => "<tr><td><b>" + esc(r.so_thue_bao) + "</b></td><td>" + esc(r.ten_thue_bao) + "</td><td>" + esc(r.don_vi_ten || "—") + "</td><td>" + esc(r.created_by_ten || "") + "</td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td>" + ktStatusPill(r.trang_thai) + "</td><td>" + esc(r.ly_do_huy || "") + "</td><td><button class='btn sm blue' data-rt-view='" + r.id + "'>Xem</button></td></tr>").join("") || "<tr><td colspan='8'>Chưa có phiếu phù hợp với bộ lọc.</td></tr>";
+    $("rtDetailBody").querySelectorAll("[data-rt-view]").forEach((b) => b.addEventListener("click", () => ktOpenDetail(Number(b.dataset.rtView))));
+    const curDv = $("rtUnit").value;
+    $("rtUnit").innerHTML = "<option value=''>Tất cả đơn vị</option>" + (d.by_unit || []).map((u) => "<option value='" + u.don_vi_id + "'>" + esc(u.don_vi_ten) + "</option>").join("");
+    $("rtUnit").value = curDv;
+    const curNv = $("rtStaff").value;
+    $("rtStaff").innerHTML = "<option value=''>Tất cả nhân viên</option>" + (d.by_staff || []).map((s) => "<option value='" + s.created_by + "'>" + esc((s.ten || "") + (s.ma_hrm ? " (" + s.ma_hrm + ")" : "")) + "</option>").join("");
+    $("rtStaff").value = curNv;
+    setMsg($("rtMsg"), "Báo cáo tháng " + thang + ": " + d.tong + " hồ sơ — " + d.da_duyet + " hợp lệ, " + d.cho_duyet + " chờ duyệt, " + d.huy_duyet + " chưa hợp lệ.", true);
+  } catch (e) { setMsg($("rtMsg"), "Không tải được báo cáo: " + e.message, false); }
+}
+$("rtBtn").addEventListener("click", () => loadRtReport());
+["rtStatus", "rtUnit", "rtStaff"].forEach((id) => $(id).addEventListener("change", () => loadRtReport()));
+let rtSearchTimer = null;
+$("rtSearch").addEventListener("input", () => { clearTimeout(rtSearchTimer); rtSearchTimer = setTimeout(() => loadRtReport(), 300); });
+
 
 $("khDocBack").required = true;
 $("khSimForm").addEventListener("input", () => khUpdateMissing());

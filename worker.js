@@ -935,6 +935,52 @@ function khSimFileError(slot, file, allowPdf) {
   return null;
 }
 
+
+// ---- Ho so KH yeu cau cap nhat TTTB (28/11/2026) ----
+// 1 phieu = 1 lan gui form cap nhat TTTB kem anh. Anh luu R2 prefix kh-tttb/.
+// Trang thai phe duyet: CHO_DUYET (moi gui) -> DA_DUYET (duyet hop le) /
+// HUY_DUYET (huy duyet = khong hop le, kem ly do; nguoi gui sua xong tro
+// ve CHO_DUYET). Mau phieu / mau cam ket do admin upload, luu R2 prefix
+// kh-tttb/mau/ + bang kh_tttb_templates.
+const KT_DOC_TYPES = ["CCCD", "HO_CHIEU", "VNEID"];
+const KT_MAU_LOAI = ["phieu", "camket"];
+async function ensureKhTttbTable(env) {
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS kh_tttb_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, so_thue_bao TEXT NOT NULL, ten_thue_bao TEXT NOT NULL, loai_giay_to TEXT NOT NULL, so_giay_to TEXT NOT NULL, ngay_sinh TEXT NOT NULL, phieu_key TEXT, cam_ket_key TEXT, cccd_truoc_key TEXT, cccd_sau_key TEXT, chan_dung_key TEXT, phoi_cu_key TEXT, khac_keys TEXT, ghi_chu TEXT NOT NULL, ocr_trang_thai TEXT, ocr_ten_kh TEXT, ocr_ngay_sinh TEXT, ocr_so_doc TEXT, trang_thai TEXT NOT NULL DEFAULT 'CHO_DUYET', ly_do_huy TEXT, created_by INTEGER, created_by_ten TEXT, ma_hrm TEXT, don_vi_id INTEGER, don_vi_ten TEXT, created_at TEXT, updated_at TEXT)"
+  ).run();
+}
+async function ensureKhTttbMauTable(env) {
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS kh_tttb_templates (loai TEXT PRIMARY KEY, r2_key TEXT, ten_file TEXT, mime TEXT, updated_by INTEGER, updated_at TEXT)"
+  ).run();
+}
+async function putKhTttbFile(env, slot, file, allowPdf) {
+  if (!env.ANH) throw new Error("Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker)");
+  const mime = file.type || "";
+  const isImg = mime.startsWith("image/");
+  const isPdf = mime === "application/pdf";
+  if (!isImg && !(allowPdf && isPdf)) throw new Error("File " + slot + " phai la anh" + (allowPdf ? " hoac PDF" : ""));
+  if (file.size > 5 * 1024 * 1024) throw new Error("File " + slot + " vuot qua 5MB");
+  const ext = mime === "image/jpeg" ? "jpg" : mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : mime === "image/gif" ? "gif" : mime === "application/pdf" ? "pdf" : "";
+  if (!ext) throw new Error("Dinh dang file " + slot + " khong duoc ho tro (chi nhan jpg, png, webp, gif" + (allowPdf ? ", pdf" : "") + ")");
+  const key = "kh-tttb/" + slot + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+  await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime } });
+  return key;
+}
+async function putKhTttbMau(env, loai, file) {
+  if (!env.ANH) throw new Error("Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker)");
+  const mime = file.type || "";
+  const name = file.name || "";
+  const ext0 = name.split(".").pop().toLowerCase();
+  const okMime = mime === "application/pdf" || mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || mime === "application/msword" || ext0 === "pdf" || ext0 === "docx" || ext0 === "doc";
+  if (!okMime) throw new Error("Mau phieu chi nhan file PDF hoac Docx");
+  if (file.size > 10 * 1024 * 1024) throw new Error("File mau vuot qua 10MB");
+  const ext = (mime === "application/pdf" || ext0 === "pdf") ? "pdf" : "docx";
+  const key = "kh-tttb/mau/" + loai + "-" + Date.now() + "." + ext;
+  await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime || (ext === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document") } });
+  return key;
+}
+
 // ---- Dong bo du lieu tu Google Sheet (module 5.10) ----
 // Bang cau hinh dong bo: 1 dong / 1 mon du lieu (SMCS, TNTTTB + 9 loai
 // TTCSKH). Moi mon luu link sheet cong khai + vung lay du lieu + map cot.
@@ -5296,6 +5342,358 @@ function normKbKey(s) {
         headers.set("Cache-Control", "no-store");
         headers.set("Access-Control-Allow-Origin", "*");
         return new Response(obj.body, { headers });
+      }
+
+      // ---- Ho so KH yeu cau cap nhat TTTB ----
+      const ktMatch = path.match(/^\/api\/kh-tttb\/(\d+)$/);
+      const ktDuyetMatch = path.match(/^\/api\/kh-tttb\/(\d+)\/duyet$/);
+      const ktHuyMatch = path.match(/^\/api\/kh-tttb\/(\d+)\/huy-duyet$/);
+      const ktFileMatch = path.match(/^\/api\/kh-tttb\/(\d+)\/file$/);
+      const ktMauMatch = path.match(/^\/api\/kh-tttb\/mau\/([a-z]+)$/);
+      const KT_SELECT = "SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ngay_sinh, k.phieu_key, k.cam_ket_key, k.cccd_truoc_key, k.cccd_sau_key, k.chan_dung_key, k.phoi_cu_key, k.khac_keys, k.ghi_chu, k.ocr_trang_thai, k.ocr_ten_kh, k.ocr_ngay_sinh, k.ocr_so_doc, k.trang_thai, k.ly_do_huy, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten, k.created_at, k.updated_at FROM kh_tttb_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)";
+      // Pham vi xem ho so TTTB (giong thay SIM / cap lai so): admin/subadmin
+      // xem het; lanh dao xem cay don vi minh (ke ca ho so admin tao,
+      // don_vi NULL); nhan su khac chi xem ho so minh gui.
+      async function ktCanView(rec) {
+        if (isPrivileged) return true;
+        if (rec.created_by === me.id) return true;
+        if (isLeaderLike && me.don_vi_id) {
+          const ok = await env.DB.prepare(unitSubtreeCTE() + " SELECT 1 FROM kh_tttb_requests WHERE id = ? AND (don_vi_id IS NULL OR don_vi_id IN (SELECT id FROM subtree))").bind(me.don_vi_id, rec.id).first();
+          return !!ok;
+        }
+        return false;
+      }
+      if (path === "/api/kh-tttb" && method === "POST") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen dung module Quan ly ho so KH", 403);
+        await ensureKhTttbTable(env);
+        const ct = request.headers.get("content-type") || "";
+        if (!ct.includes("multipart/form-data")) return err("Du lieu gui len phai la multipart", 422);
+        const fd = await request.formData();
+        const soThueBao = toText(fd.get("so_thue_bao")).replace(/\D/g, "");
+        const tenThueBao = toText(fd.get("ten_thue_bao"));
+        const loaiGiayTo = toText(fd.get("loai_giay_to"));
+        const soGiayTo = toText(fd.get("so_giay_to"));
+        const ngaySinh = toText(fd.get("ngay_sinh"));
+        const ghiChu = toText(fd.get("ghi_chu"));
+        const ocrTrangThai = toText(fd.get("ocr_trang_thai"));
+        const ocrTenKh = toText(fd.get("ocr_ten_kh"));
+        const ocrNgaySinh = toText(fd.get("ocr_ngay_sinh"));
+        const ocrSoDoc = toText(fd.get("ocr_so_doc"));
+        if (!/^\d{10}$/.test(soThueBao)) return err("So thue bao phai la 10 chu so", 422);
+        if (!tenThueBao) return err("Thieu ho ten thue bao", 422);
+        if (!KT_DOC_TYPES.includes(loaiGiayTo)) return err("Loai giay to khong hop le", 422);
+        if (!soGiayTo) return err("Thieu so CCCD/CC/ho chieu", 422);
+        if (!ngaySinh) return err("Thieu ngay thang nam sinh", 422);
+        if (!ghiChu) return err("Thieu ghi chu", 422);
+        if (ocrTrangThai !== "OK") return err("Chua kiem tra OCR khop ho ten, ngay sinh, so giay to (can chay OCR tren anh giay to mat truoc truoc khi gui)", 422);
+        const fPhieu = fd.get("phieu");
+        const fCamKet = fd.get("cam_ket");
+        const fTruoc = fd.get("cccd_truoc");
+        const fSau = fd.get("cccd_sau");
+        const fChanDung = fd.get("chan_dung");
+        const fPhoiCu = fd.get("phoi_cu");
+        const fKhac = fd.getAll("khac").filter((f) => f && f.size > 0);
+        if (!fPhieu || !fPhieu.size) return err("Chua co anh phieu yeu cau cap nhat TTTB", 422);
+        if (!fCamKet || !fCamKet.size) return err("Chua co anh ban cam ket", 422);
+        if (!fTruoc || !fTruoc.size) return err("Chua co anh giay to mat truoc", 422);
+        if (loaiGiayTo === "CCCD" && (!fSau || !fSau.size)) return err("Chua co anh CCCD mat sau", 422);
+        if (!fChanDung || !fChanDung.size) return err("Chua co anh chan dung", 422);
+        if (!fPhoiCu || !fPhoiCu.size) return err("Chua co anh phoi SIM goc", 422);
+        if (fKhac.length > 10) return err("Giay to khac toi da 10 file", 422);
+        const fileChecks = [
+          ["phieu yeu cau", fPhieu, false], ["ban cam ket", fCamKet, false],
+          ["giay to mat truoc", fTruoc, false], ["giay to mat sau", fSau, false],
+          ["anh chan dung", fChanDung, false], ["phoi SIM goc", fPhoiCu, false],
+        ];
+        for (const [label, f, allowPdf] of fileChecks) {
+          const e = khSimFileError(label, f, allowPdf);
+          if (e) return err(e, 422);
+        }
+        for (let i = 0; i < fKhac.length; i++) {
+          const e = khSimFileError("giay to khac " + (i + 1), fKhac[i], true);
+          if (e) return err(e, 422);
+        }
+        const phieuKey = await putKhTttbFile(env, "phieu", fPhieu, false);
+        const camKetKey = await putKhTttbFile(env, "camket", fCamKet, false);
+        const truocKey = await putKhTttbFile(env, "truoc", fTruoc, false);
+        const sauKey = (fSau && fSau.size) ? await putKhTttbFile(env, "sau", fSau, false) : null;
+        const chanDungKey = await putKhTttbFile(env, "chandung", fChanDung, false);
+        const phoiCuKey = await putKhTttbFile(env, "phoicu", fPhoiCu, false);
+        const khacKeys = [];
+        for (let i = 0; i < fKhac.length; i++) khacKeys.push(await putKhTttbFile(env, "khac" + i, fKhac[i], true));
+        let donViTen = "";
+        if (me.don_vi_id) {
+          const dv = await env.DB.prepare("SELECT ten_don_vi FROM don_vi WHERE id = ?").bind(me.don_vi_id).first();
+          if (dv) donViTen = dv.ten_don_vi || "";
+        }
+        const r = await env.DB.prepare(
+          "INSERT INTO kh_tttb_requests (so_thue_bao, ten_thue_bao, loai_giay_to, so_giay_to, ngay_sinh, phieu_key, cam_ket_key, cccd_truoc_key, cccd_sau_key, chan_dung_key, phoi_cu_key, khac_keys, ghi_chu, ocr_trang_thai, ocr_ten_kh, ocr_ngay_sinh, ocr_so_doc, trang_thai, created_by, created_by_ten, ma_hrm, don_vi_id, don_vi_ten, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+        ).bind(soThueBao, tenThueBao, loaiGiayTo, soGiayTo, ngaySinh, phieuKey, camKetKey, truocKey, sauKey, chanDungKey, phoiCuKey, JSON.stringify(khacKeys), ghiChu, ocrTrangThai, ocrTenKh, ocrNgaySinh, ocrSoDoc, "CHO_DUYET", me.id, me.ho_ten, (me.ma_hrm || me.ma_nhan_vien || ""), me.don_vi_id || null, donViTen, saigonNow(), saigonNow()).run();
+        return json({ ok: true, id: r.meta.last_row_id });
+      }
+      if (path === "/api/kh-tttb" && method === "GET") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
+        await ensureKhTttbTable(env);
+        const thang = url.searchParams.get("thang") || saigonNow().slice(0, 7);
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(thang)) return err("Thang khong hop le (YYYY-MM)", 422);
+        const limit = Math.min(200, Number(url.searchParams.get("limit")) || 100);
+        let sql = "SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ngay_sinh, k.ghi_chu, k.trang_thai, k.ly_do_huy, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten, k.created_at, k.updated_at FROM kh_tttb_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)";
+        const where = ["substr(k.created_at, 1, 7) = ?"];
+        let binds = [thang];
+        if (!isPrivileged && !isLeaderLike) {
+          where.push("k.created_by = ?");
+          binds.push(me.id);
+        } else if (!isPrivileged && isLeaderLike) {
+          where.push("(k.don_vi_id IS NULL OR k.don_vi_id IN (SELECT id FROM subtree))");
+          binds.unshift(me.don_vi_id);
+          sql = unitSubtreeCTE() + " " + sql;
+        }
+        sql += " WHERE " + where.join(" AND ") + " ORDER BY k.id DESC LIMIT ?";
+        binds.push(limit);
+        const res = await env.DB.prepare(sql).bind(...binds).all();
+        return json({ ok: true, rows: res.results || [], thang });
+      }
+      if (ktMatch && method === "GET") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
+        await ensureKhTttbTable(env);
+        const rec = await env.DB.prepare(KT_SELECT + " WHERE k.id = ?").bind(Number(ktMatch[1])).first();
+        if (!rec) return err("Khong tim thay phieu", 404);
+        if (!(await ktCanView(rec))) return err("Phieu khong thuoc pham vi cua ban", 403);
+        return json({ ok: true, row: rec });
+      }
+      if (ktDuyetMatch && method === "POST") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
+        if (!isAdminLike && !me.can_duyet_khoso) return err("Chi admin hoac tai khoan duoc duyet moi duoc duyet phieu", 403);
+        await ensureKhTttbTable(env);
+        const rec = await env.DB.prepare(KT_SELECT + " WHERE k.id = ?").bind(Number(ktDuyetMatch[1])).first();
+        if (!rec) return err("Khong tim thay phieu", 404);
+        if (!(await ktCanView(rec))) return err("Phieu khong thuoc pham vi cua ban", 403);
+        if (rec.trang_thai !== "CHO_DUYET") return err("Chi duyet duoc phieu dang cho duyet", 422);
+        await env.DB.prepare("UPDATE kh_tttb_requests SET trang_thai = 'DA_DUYET', updated_at = ? WHERE id = ?").bind(saigonNow(), rec.id).run();
+        return json({ ok: true });
+      }
+      if (ktHuyMatch && method === "POST") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
+        if (!isAdminLike && !me.can_duyet_khoso) return err("Chi admin hoac tai khoan duoc duyet moi duoc huy duyet phieu", 403);
+        await ensureKhTttbTable(env);
+        const rec = await env.DB.prepare(KT_SELECT + " WHERE k.id = ?").bind(Number(ktHuyMatch[1])).first();
+        if (!rec) return err("Khong tim thay phieu", 404);
+        if (!(await ktCanView(rec))) return err("Phieu khong thuoc pham vi cua ban", 403);
+        if (rec.trang_thai !== "CHO_DUYET") return err("Chi huy duyet duoc phieu dang cho duyet", 422);
+        let body = {};
+        try { body = await request.json(); } catch (e) { /* bo qua */ }
+        const lyDo = toText(body.ly_do);
+        if (!lyDo) return err("Bat buoc nhap noi dung yeu cau nhan vien hoan thien / khac phuc", 422);
+        await env.DB.prepare("UPDATE kh_tttb_requests SET trang_thai = 'HUY_DUYET', ly_do_huy = ?, updated_at = ? WHERE id = ?").bind(lyDo, saigonNow(), rec.id).run();
+        return json({ ok: true });
+      }
+      if (ktMatch && method === "PUT") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen dung module Quan ly ho so KH", 403);
+        await ensureKhTttbTable(env);
+        const rec = await env.DB.prepare(KT_SELECT + " WHERE k.id = ?").bind(Number(ktMatch[1])).first();
+        if (!rec) return err("Khong tim thay phieu", 404);
+        if (!isAdminLike && rec.created_by !== me.id) return err("Chi nguoi gui phieu hoac admin moi duoc sua", 403);
+        if (rec.trang_thai !== "HUY_DUYET") return err("Chi sua duoc phieu da bi huy duyet (chua hop le)", 422);
+        const ct2 = request.headers.get("content-type") || "";
+        if (!ct2.includes("multipart/form-data")) return err("Du lieu gui len phai la multipart", 422);
+        const fd = await request.formData();
+        const soThueBao = toText(fd.get("so_thue_bao")).replace(/\D/g, "");
+        const tenThueBao = toText(fd.get("ten_thue_bao"));
+        const loaiGiayTo = toText(fd.get("loai_giay_to"));
+        const soGiayTo = toText(fd.get("so_giay_to"));
+        const ngaySinh = toText(fd.get("ngay_sinh"));
+        const ghiChu = toText(fd.get("ghi_chu"));
+        const ocrTrangThai = toText(fd.get("ocr_trang_thai"));
+        const ocrTenKh = toText(fd.get("ocr_ten_kh"));
+        const ocrNgaySinh = toText(fd.get("ocr_ngay_sinh"));
+        const ocrSoDoc = toText(fd.get("ocr_so_doc"));
+        if (!/^\d{10}$/.test(soThueBao)) return err("So thue bao phai la 10 chu so", 422);
+        if (!tenThueBao) return err("Thieu ho ten thue bao", 422);
+        if (!KT_DOC_TYPES.includes(loaiGiayTo)) return err("Loai giay to khong hop le", 422);
+        if (!soGiayTo) return err("Thieu so CCCD/CC/ho chieu", 422);
+        if (!ngaySinh) return err("Thieu ngay thang nam sinh", 422);
+        if (!ghiChu) return err("Thieu ghi chu", 422);
+        if (ocrTrangThai !== "OK") return err("Chua kiem tra OCR khop ho ten, ngay sinh, so giay to (can chay OCR tren anh giay to mat truoc truoc khi gui)", 422);
+        const fPhieu = fd.get("phieu");
+        const fCamKet = fd.get("cam_ket");
+        const fTruoc = fd.get("cccd_truoc");
+        const fSau = fd.get("cccd_sau");
+        const fChanDung = fd.get("chan_dung");
+        const fPhoiCu = fd.get("phoi_cu");
+        const fKhac = fd.getAll("khac").filter((f) => f && f.size > 0);
+        const hasNew = (f) => !!(f && f.size);
+        if (!hasNew(fPhieu) && !rec.phieu_key) return err("Chua co anh phieu yeu cau cap nhat TTTB", 422);
+        if (!hasNew(fCamKet) && !rec.cam_ket_key) return err("Chua co anh ban cam ket", 422);
+        if (!hasNew(fTruoc) && !rec.cccd_truoc_key) return err("Chua co anh giay to mat truoc", 422);
+        if (loaiGiayTo === "CCCD" && !hasNew(fSau) && !rec.cccd_sau_key) return err("Chua co anh CCCD mat sau", 422);
+        if (!hasNew(fChanDung) && !rec.chan_dung_key) return err("Chua co anh chan dung", 422);
+        if (!hasNew(fPhoiCu) && !rec.phoi_cu_key) return err("Chua co anh phoi SIM goc", 422);
+        if (fKhac.length > 10) return err("Giay to khac toi da 10 file", 422);
+        const fileChecks = [
+          ["phieu yeu cau", fPhieu, false], ["ban cam ket", fCamKet, false],
+          ["giay to mat truoc", fTruoc, false], ["giay to mat sau", fSau, false],
+          ["anh chan dung", fChanDung, false], ["phoi SIM goc", fPhoiCu, false],
+        ];
+        for (const [label, f, allowPdf] of fileChecks) {
+          const e = khSimFileError(label, f, allowPdf);
+          if (e) return err(e, 422);
+        }
+        for (let i = 0; i < fKhac.length; i++) {
+          const e = khSimFileError("giay to khac " + (i + 1), fKhac[i], true);
+          if (e) return err(e, 422);
+        }
+        const delOld = async (k) => { if (k && env.ANH) { try { await env.ANH.delete(k); } catch (e) { /* bo qua */ } } };
+        const replaceKey = async (slot, f, oldKey, allowPdf) => {
+          if (!hasNew(f)) return oldKey;
+          const k = await putKhTttbFile(env, slot, f, allowPdf);
+          await delOld(oldKey);
+          return k;
+        };
+        const phieuKey = await replaceKey("phieu", fPhieu, rec.phieu_key, false);
+        const camKetKey = await replaceKey("camket", fCamKet, rec.cam_ket_key, false);
+        const truocKey = await replaceKey("truoc", fTruoc, rec.cccd_truoc_key, false);
+        const sauKey = await replaceKey("sau", fSau, rec.cccd_sau_key, false);
+        const chanDungKey = await replaceKey("chandung", fChanDung, rec.chan_dung_key, false);
+        const phoiCuKey = await replaceKey("phoicu", fPhoiCu, rec.phoi_cu_key, false);
+        let oldKhac = [];
+        try { oldKhac = JSON.parse(rec.khac_keys || "[]"); } catch (e) { oldKhac = []; }
+        let khacKeys = oldKhac;
+        if (fKhac.length) {
+          for (const k of oldKhac) await delOld(k);
+          khacKeys = [];
+          for (let i = 0; i < fKhac.length; i++) khacKeys.push(await putKhTttbFile(env, "khac" + i, fKhac[i], true));
+        }
+        await env.DB.prepare(
+          "UPDATE kh_tttb_requests SET so_thue_bao = ?, ten_thue_bao = ?, loai_giay_to = ?, so_giay_to = ?, ngay_sinh = ?, phieu_key = ?, cam_ket_key = ?, cccd_truoc_key = ?, cccd_sau_key = ?, chan_dung_key = ?, phoi_cu_key = ?, khac_keys = ?, ghi_chu = ?, ocr_trang_thai = ?, ocr_ten_kh = ?, ocr_ngay_sinh = ?, ocr_so_doc = ?, trang_thai = 'CHO_DUYET', ly_do_huy = NULL, updated_at = ? WHERE id = ?"
+        ).bind(soThueBao, tenThueBao, loaiGiayTo, soGiayTo, ngaySinh, phieuKey, camKetKey, truocKey, sauKey, chanDungKey, phoiCuKey, JSON.stringify(khacKeys), ghiChu, ocrTrangThai, ocrTenKh, ocrNgaySinh, ocrSoDoc, saigonNow(), rec.id).run();
+        return json({ ok: true, id: rec.id });
+      }
+      if (ktFileMatch && method === "GET") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
+        await ensureKhTttbTable(env);
+        const rec = await env.DB.prepare(KT_SELECT + " WHERE k.id = ?").bind(Number(ktFileMatch[1])).first();
+        if (!rec) return err("Khong tim thay phieu", 404);
+        if (!(await ktCanView(rec))) return err("Phieu khong thuoc pham vi cua ban", 403);
+        const slot = url.searchParams.get("slot") || "";
+        const idx = Number(url.searchParams.get("idx") || 0);
+        let key = null;
+        if (slot === "phieu") key = rec.phieu_key;
+        else if (slot === "camket") key = rec.cam_ket_key;
+        else if (slot === "truoc") key = rec.cccd_truoc_key;
+        else if (slot === "sau") key = rec.cccd_sau_key;
+        else if (slot === "chandung") key = rec.chan_dung_key;
+        else if (slot === "phoicu") key = rec.phoi_cu_key;
+        else if (slot === "khac") {
+          let arr = [];
+          try { arr = JSON.parse(rec.khac_keys || "[]"); } catch (e) { arr = []; }
+          key = arr[idx] || null;
+        }
+        if (!key) return err("Khong tim thay file", 404);
+        if (!env.ANH) return err("Chua cau hinh R2 Object Storage", 501);
+        const obj = await env.ANH.get(key);
+        if (!obj) return err("Khong tim thay file", 404);
+        const headers = new Headers();
+        obj.writeHttpMetadata(headers);
+        headers.set("Cache-Control", "no-store");
+        headers.set("Access-Control-Allow-Origin", "*");
+        return new Response(obj.body, { headers });
+      }
+      if (ktMauMatch && method === "POST") {
+        if (!isAdminLike) return err("Chi admin moi duoc upload mau phieu", 403);
+        if (!KT_MAU_LOAI.includes(ktMauMatch[1])) return err("Loai mau khong hop le", 422);
+        await ensureKhTttbMauTable(env);
+        const ct = request.headers.get("content-type") || "";
+        if (!ct.includes("multipart/form-data")) return err("Du lieu gui len phai la multipart", 422);
+        const fd = await request.formData();
+        const f = fd.get("mau");
+        if (!f || !f.size) return err("Chua chon file mau", 422);
+        const mExt = String(f.name || "").split(".").pop().toLowerCase();
+        const mOk = f.type === "application/pdf" || f.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || f.type === "application/msword" || mExt === "pdf" || mExt === "docx" || mExt === "doc";
+        if (!mOk) return err("Mau phieu chi nhan file PDF hoac Docx", 422);
+        if (f.size > 10 * 1024 * 1024) return err("File mau vuot qua 10MB", 422);
+        const key = await putKhTttbMau(env, ktMauMatch[1], f);
+        const old = await env.DB.prepare("SELECT r2_key FROM kh_tttb_templates WHERE loai = ?").bind(ktMauMatch[1]).first();
+        if (old && old.r2_key && old.r2_key !== key && env.ANH) { try { await env.ANH.delete(old.r2_key); } catch (e) { /* bo qua */ } }
+        await env.DB.prepare("INSERT INTO kh_tttb_templates (loai, r2_key, ten_file, mime, updated_by, updated_at) VALUES (?,?,?,?,?,?) ON CONFLICT(loai) DO UPDATE SET r2_key = excluded.r2_key, ten_file = excluded.ten_file, mime = excluded.mime, updated_by = excluded.updated_by, updated_at = excluded.updated_at").bind(ktMauMatch[1], key, f.name || "", f.type || "", me.id, saigonNow()).run();
+        return json({ ok: true, ten_file: f.name || "" });
+      }
+      if (path === "/api/kh-tttb/mau" && method === "GET") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
+        await ensureKhTttbMauTable(env);
+        const res = await env.DB.prepare("SELECT loai, ten_file, updated_at FROM kh_tttb_templates").all();
+        const out = { phieu: null, camket: null };
+        for (const r of (res.results || [])) out[r.loai] = { ten_file: r.ten_file || "", updated_at: r.updated_at || "" };
+        return json({ ok: true, mau: out });
+      }
+      if (ktMauMatch && method === "GET") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
+        if (!KT_MAU_LOAI.includes(ktMauMatch[1])) return err("Loai mau khong hop le", 422);
+        await ensureKhTttbMauTable(env);
+        const tpl = await env.DB.prepare("SELECT r2_key, ten_file, mime FROM kh_tttb_templates WHERE loai = ?").bind(ktMauMatch[1]).first();
+        if (!tpl || !tpl.r2_key) return err("Chua co mau phieu nay — vui long lien he admin de upload mau", 404);
+        if (!env.ANH) return err("Chua cau hinh R2 Object Storage", 501);
+        const obj = await env.ANH.get(tpl.r2_key);
+        if (!obj) return err("Khong tim thay file mau", 404);
+        const headers = new Headers();
+        obj.writeHttpMetadata(headers);
+        headers.set("Cache-Control", "no-store");
+        headers.set("Access-Control-Allow-Origin", "*");
+        headers.set("Content-Disposition", 'attachment; filename="' + String(tpl.ten_file || "mau").replace(/"/g, "") + '"');
+        return new Response(obj.body, { headers });
+      }
+      if (path === "/api/kh-tttb/reports" && method === "GET") {
+        if (!hasModule(me, "reports")) return err("Tai khoan khong co quyen xem bao cao", 403);
+        await ensureKhTttbTable(env);
+        const thang = url.searchParams.get("thang") || saigonNow().slice(0, 7);
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(thang)) return err("Thang khong hop le (YYYY-MM)", 422);
+        const tt = url.searchParams.get("trang_thai") || "";
+        if (tt && !["CHO_DUYET", "DA_DUYET", "HUY_DUYET"].includes(tt)) return err("Trang thai khong hop le", 422);
+        const dvId = Number(url.searchParams.get("don_vi_id") || 0);
+        const nvId = Number(url.searchParams.get("created_by") || 0);
+        const q = (url.searchParams.get("q") || "").trim();
+        let sql = "SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ngay_sinh, k.trang_thai, k.ly_do_huy, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten, k.created_at, k.updated_at FROM kh_tttb_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)";
+        const where = ["substr(k.created_at, 1, 7) = ?"];
+        let binds = [thang];
+        if (!isPrivileged && !isLeaderLike) {
+          where.push("k.created_by = ?");
+          binds.push(me.id);
+        } else if (!isPrivileged && isLeaderLike) {
+          where.push("(k.don_vi_id IS NULL OR k.don_vi_id IN (SELECT id FROM subtree))");
+          binds.unshift(me.don_vi_id);
+          sql = unitSubtreeCTE() + " " + sql;
+        }
+        if (dvId) { where.push("COALESCE(k.don_vi_id, u.don_vi_id) = ?"); binds.push(dvId); }
+        if (nvId) { where.push("k.created_by = ?"); binds.push(nvId); }
+        if (tt) { where.push("k.trang_thai = ?"); binds.push(tt); }
+        sql += " WHERE " + where.join(" AND ") + " ORDER BY k.id DESC LIMIT 1000";
+        const res = await env.DB.prepare(sql).bind(...binds).all();
+        let rows = res.results || [];
+        if (q) {
+          const nq = q.toLowerCase();
+          rows = rows.filter((r) => String(r.so_thue_bao || "").includes(q) || String(r.ten_thue_bao || "").toLowerCase().includes(nq) || String(r.ma_hrm || "").toLowerCase().includes(nq));
+        }
+        const agg = (list) => {
+          const tong = list.length;
+          const da = list.filter((r) => r.trang_thai === "DA_DUYET").length;
+          const cho = list.filter((r) => r.trang_thai === "CHO_DUYET").length;
+          const huy = list.filter((r) => r.trang_thai === "HUY_DUYET").length;
+          return { tong, da_duyet: da, cho_duyet: cho, huy_duyet: huy, ty_le: tong ? Math.round(da / tong * 1000) / 10 : 0 };
+        };
+        const byUnitMap = new Map();
+        for (const r of rows) {
+          const k = r.don_vi_id || 0;
+          if (!byUnitMap.has(k)) byUnitMap.set(k, { don_vi_id: k, don_vi_ten: r.don_vi_ten || "Chưa xác định đơn vị", list: [] });
+          byUnitMap.get(k).list.push(r);
+        }
+        const by_unit = [...byUnitMap.values()].map((g) => ({ don_vi_id: g.don_vi_id, don_vi_ten: g.don_vi_ten, ...agg(g.list) })).sort((a, b) => b.tong - a.tong);
+        const byStaffMap = new Map();
+        for (const r of rows) {
+          const k = r.created_by || 0;
+          if (!byStaffMap.has(k)) byStaffMap.set(k, { created_by: k, ten: r.created_by_ten || "", ma_hrm: r.ma_hrm || "", don_vi_ten: r.don_vi_ten || "", list: [] });
+          byStaffMap.get(k).list.push(r);
+        }
+        const by_staff = [...byStaffMap.values()].map((g) => ({ created_by: g.created_by, ten: g.ten, ma_hrm: g.ma_hrm, don_vi_ten: g.don_vi_ten, ...agg(g.list) })).sort((a, b) => b.tong - a.tong);
+        return json({ ok: true, thang, ...agg(rows), by_unit, by_staff, rows });
       }
       // ---- Bao cao cham soc diem ban (trong muc Bao cao thong ke) ----
       // Chi admin/subadmin/lanh dao don vi duoc xem (diem ban thuong khong duoc,
