@@ -3347,7 +3347,7 @@ async function ensureCareTables(env) {
 // chi luu key trong bang; khac_keys/loi_keys la JSON array cac key.
 async function ensureKhSimTable(env) {
   await env.DB.prepare(
-    &quot;CREATE TABLE IF NOT EXISTS kh_sim_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, so_thue_bao TEXT NOT NULL, ten_thue_bao TEXT NOT NULL, loai_giay_to TEXT NOT NULL, so_giay_to TEXT NOT NULL, ghi_chu TEXT NOT NULL, phieu_key TEXT, cccd_truoc_key TEXT, cccd_sau_key TEXT, chan_dung_key TEXT, cam_ket_key TEXT, khac_keys TEXT, loi_keys TEXT, ocr_trang_thai TEXT, ocr_so_doc TEXT, lat REAL, lng REAL, created_by INTEGER, created_by_ten TEXT, don_vi_id INTEGER, ma_hrm TEXT, don_vi_ten TEXT, created_at TEXT, updated_at TEXT, seri_sim_cu TEXT, seri_sim_moi TEXT, phoi_cu_key TEXT, phoi_moi_key TEXT, xac_nhan INTEGER NOT NULL DEFAULT 0, needs_update INTEGER NOT NULL DEFAULT 0, esim INTEGER NOT NULL DEFAULT 0)&quot;
+    &quot;CREATE TABLE IF NOT EXISTS kh_sim_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, so_thue_bao TEXT NOT NULL, ten_thue_bao TEXT NOT NULL, loai_giay_to TEXT NOT NULL, so_giay_to TEXT NOT NULL, ghi_chu TEXT NOT NULL, phieu_key TEXT, cccd_truoc_key TEXT, cccd_sau_key TEXT, chan_dung_key TEXT, cam_ket_key TEXT, khac_keys TEXT, loi_keys TEXT, ocr_trang_thai TEXT, ocr_so_doc TEXT, lat REAL, lng REAL, created_by INTEGER, created_by_ten TEXT, don_vi_id INTEGER, ma_hrm TEXT, don_vi_ten TEXT, created_at TEXT, updated_at TEXT, seri_sim_cu TEXT, seri_sim_moi TEXT, phoi_cu_key TEXT, phoi_moi_key TEXT, xac_nhan INTEGER NOT NULL DEFAULT 0, needs_update INTEGER NOT NULL DEFAULT 0, esim INTEGER NOT NULL DEFAULT 0, trang_thai TEXT NOT NULL DEFAULT &#x27;CHO_XU_LY&#x27;, ket_qua_xu_ly TEXT, yeu_cau_ghi_chu TEXT, qr_esim_key TEXT)&quot;
   ).run();
   // Migration: bang cu (truoc 28/11/2026) chua co cot seri/phoi/xac nhan
   const cols = await env.DB.prepare(&quot;PRAGMA table_info(kh_sim_requests)&quot;).all();
@@ -3362,6 +3362,10 @@ async function ensureKhSimTable(env) {
   if (!names.has(&quot;needs_update&quot;)) await env.DB.prepare(&quot;ALTER TABLE kh_sim_requests ADD COLUMN needs_update INTEGER NOT NULL DEFAULT 0&quot;).run();
   if (!names.has(&quot;esim&quot;)) await env.DB.prepare(&quot;ALTER TABLE kh_sim_requests ADD COLUMN esim INTEGER NOT NULL DEFAULT 0&quot;).run();
   if (!names.has(&quot;updated_at&quot;)) await env.DB.prepare(&quot;ALTER TABLE kh_sim_requests ADD COLUMN updated_at TEXT&quot;).run();
+  if (!names.has(&quot;trang_thai&quot;)) await env.DB.prepare(&quot;ALTER TABLE kh_sim_requests ADD COLUMN trang_thai TEXT NOT NULL DEFAULT &#x27;CHO_XU_LY&#x27;&quot;).run();
+  if (!names.has(&quot;ket_qua_xu_ly&quot;)) await env.DB.prepare(&quot;ALTER TABLE kh_sim_requests ADD COLUMN ket_qua_xu_ly TEXT&quot;).run();
+  if (!names.has(&quot;yeu_cau_ghi_chu&quot;)) await env.DB.prepare(&quot;ALTER TABLE kh_sim_requests ADD COLUMN yeu_cau_ghi_chu TEXT&quot;).run();
+  if (!names.has(&quot;qr_esim_key&quot;)) await env.DB.prepare(&quot;ALTER TABLE kh_sim_requests ADD COLUMN qr_esim_key TEXT&quot;).run();
 }
 
 // ---- Quan ly ho so KH - yeu cau cap lai so di dong (28/11/2026) ----
@@ -7300,7 +7304,7 @@ function normKbKey(s) {
         if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
         await ensureKhSimTable(env);
         const limit = Math.min(200, Number(url.searchParams.get(&quot;limit&quot;)) || 100);
-        let sql = &quot;SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ghi_chu, k.ocr_trang_thai, k.ocr_so_doc, k.seri_sim_cu, k.seri_sim_moi, k.xac_nhan, k.created_by, k.created_by_ten, k.don_vi_id, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at, k.needs_update FROM kh_sim_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)&quot;;
+        let sql = &quot;SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ghi_chu, k.ocr_trang_thai, k.ocr_so_doc, k.seri_sim_cu, k.seri_sim_moi, k.xac_nhan, k.created_by, k.created_by_ten, k.don_vi_id, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at, k.needs_update, k.trang_thai, k.ket_qua_xu_ly, k.yeu_cau_ghi_chu, k.qr_esim_key FROM kh_sim_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)&quot;;
         let binds = [];
         if (!isPrivileged &amp;&amp; !isLeaderLike) {
           sql += &quot; WHERE k.created_by = ?&quot;;
@@ -7320,7 +7324,7 @@ function normKbKey(s) {
       if (khSimMatch &amp;&amp; method === &quot;GET&quot;) {
         if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
         await ensureKhSimTable(env);
-        const rec = await env.DB.prepare(&quot;SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ghi_chu, k.phieu_key, k.cccd_truoc_key, k.cccd_sau_key, k.chan_dung_key, k.cam_ket_key, k.khac_keys, k.loi_keys, k.ocr_trang_thai, k.ocr_so_doc, k.lat, k.lng, k.created_by, k.created_by_ten, k.don_vi_id, k.created_at, k.updated_at, k.seri_sim_cu, k.seri_sim_moi, k.phoi_cu_key, k.phoi_moi_key, k.xac_nhan, k.needs_update, k.esim, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten FROM kh_sim_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?&quot;).bind(Number(khSimMatch[1])).first();
+        const rec = await env.DB.prepare(&quot;SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ghi_chu, k.phieu_key, k.cccd_truoc_key, k.cccd_sau_key, k.chan_dung_key, k.cam_ket_key, k.khac_keys, k.loi_keys, k.ocr_trang_thai, k.ocr_so_doc, k.lat, k.lng, k.created_by, k.created_by_ten, k.don_vi_id, k.created_at, k.updated_at, k.seri_sim_cu, k.seri_sim_moi, k.phoi_cu_key, k.phoi_moi_key, k.xac_nhan, k.needs_update, k.esim, k.trang_thai, k.ket_qua_xu_ly, k.yeu_cau_ghi_chu, k.qr_esim_key, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten FROM kh_sim_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?&quot;).bind(Number(khSimMatch[1])).first();
         if (!rec) return err(&quot;Khong tim thay ho so&quot;, 404);
         if (!isPrivileged) {
           let allowed = rec.created_by === me.id;
@@ -7339,7 +7343,7 @@ function normKbKey(s) {
         if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen dung module Quan ly ho so KH&quot;, 403);
         if (!isAdminLike &amp;&amp; !me.can_duyet_khoso) return err(&quot;Chi admin hoac tai khoan duoc duyet moi duoc yeu cau cap nhat ho so&quot;, 403);
         await ensureKhSimTable(env);
-        const rec = await env.DB.prepare(&quot;SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ghi_chu, k.phieu_key, k.cccd_truoc_key, k.cccd_sau_key, k.chan_dung_key, k.cam_ket_key, k.khac_keys, k.loi_keys, k.ocr_trang_thai, k.ocr_so_doc, k.lat, k.lng, k.created_by, k.created_by_ten, k.don_vi_id, k.created_at, k.updated_at, k.seri_sim_cu, k.seri_sim_moi, k.phoi_cu_key, k.phoi_moi_key, k.xac_nhan, k.needs_update, k.esim, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten FROM kh_sim_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?&quot;).bind(Number(khSimReqMatch[1])).first();
+        const rec = await env.DB.prepare(&quot;SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ghi_chu, k.phieu_key, k.cccd_truoc_key, k.cccd_sau_key, k.chan_dung_key, k.cam_ket_key, k.khac_keys, k.loi_keys, k.ocr_trang_thai, k.ocr_so_doc, k.lat, k.lng, k.created_by, k.created_by_ten, k.don_vi_id, k.created_at, k.updated_at, k.seri_sim_cu, k.seri_sim_moi, k.phoi_cu_key, k.phoi_moi_key, k.xac_nhan, k.needs_update, k.esim, k.trang_thai, k.ket_qua_xu_ly, k.yeu_cau_ghi_chu, k.qr_esim_key, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten FROM kh_sim_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?&quot;).bind(Number(khSimReqMatch[1])).first();
         if (!rec) return err(&quot;Khong tim thay ho so&quot;, 404);
         if (!isPrivileged) {
           let allowed = rec.created_by === me.id;
@@ -7349,7 +7353,55 @@ function normKbKey(s) {
           }
           if (!allowed) return err(&quot;Ho so khong thuoc pham vi cua ban&quot;, 403);
         }
-        await env.DB.prepare(&quot;UPDATE kh_sim_requests SET needs_update = 1 WHERE id = ?&quot;).bind(rec.id).run();
+        if (rec.trang_thai === &quot;DA_XU_LY&quot;) return err(&quot;Ho so da duoc xu ly, khong the yeu cau cap nhat lai&quot;, 422);
+        let body = {};
+        try { body = await request.json(); } catch (e) { /* bo qua */ }
+        const ghiChu = toText(body.ghi_chu);
+        if (!ghiChu) return err(&quot;Bat buoc nhap noi dung yeu cau cap nhat lai ho so&quot;, 422);
+        await env.DB.prepare(&quot;UPDATE kh_sim_requests SET needs_update = 1, yeu_cau_ghi_chu = ?, updated_at = ? WHERE id = ?&quot;).bind(ghiChu, saigonNow(), rec.id).run();
+        return json({ ok: true });
+      }
+      // Xu ly ho so thay SIM (giong cap lai so): chi admin/subadmin hoac
+      // tai khoan duoc tick &quot;Duyet muc Quan ly ho so KH&quot;; bat buoc nhap
+      // ket qua; chi xu ly duoc ho so dang cho xu ly (chua bi yeu cau
+      // cap nhat, chua xu ly xong).
+      const khSimXuLyMatch = path.match(/^\/api\/kh-sim\/(\d+)\/xu-ly$/);
+      if (khSimXuLyMatch &amp;&amp; method === &quot;POST&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        if (!isAdminLike &amp;&amp; !me.can_duyet_khoso) return err(&quot;Chi admin hoac tai khoan duoc duyet moi duoc xu ly ho so&quot;, 403);
+        await ensureKhSimTable(env);
+        const rec = await env.DB.prepare(&quot;SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ghi_chu, k.phieu_key, k.cccd_truoc_key, k.cccd_sau_key, k.chan_dung_key, k.cam_ket_key, k.khac_keys, k.loi_keys, k.ocr_trang_thai, k.ocr_so_doc, k.lat, k.lng, k.created_by, k.created_by_ten, k.don_vi_id, k.created_at, k.updated_at, k.seri_sim_cu, k.seri_sim_moi, k.phoi_cu_key, k.phoi_moi_key, k.xac_nhan, k.needs_update, k.esim, k.trang_thai, k.ket_qua_xu_ly, k.yeu_cau_ghi_chu, k.qr_esim_key, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten FROM kh_sim_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?&quot;).bind(Number(khSimXuLyMatch[1])).first();
+        if (!rec) return err(&quot;Khong tim thay ho so&quot;, 404);
+        if (!isPrivileged) {
+          let allowed = rec.created_by === me.id;
+          if (!allowed &amp;&amp; isLeaderLike &amp;&amp; me.don_vi_id) {
+            const ok = await env.DB.prepare(unitSubtreeCTE() + &quot; SELECT 1 FROM kh_sim_requests WHERE id = ? AND (don_vi_id IS NULL OR don_vi_id IN (SELECT id FROM subtree))&quot;).bind(me.don_vi_id, rec.id).first();
+            allowed = !!ok;
+          }
+          if (!allowed) return err(&quot;Ho so khong thuoc pham vi cua ban&quot;, 403);
+        }
+        if (rec.trang_thai !== &quot;CHO_XU_LY&quot; || rec.needs_update) return err(&quot;Chi xu ly duoc ho so dang cho xu ly&quot;, 422);
+        const ct = request.headers.get(&quot;content-type&quot;) || &quot;&quot;;
+        let ketQua = &quot;&quot;, fQr = null;
+        if (ct.includes(&quot;multipart/form-data&quot;)) {
+          const fd = await request.formData();
+          ketQua = toText(fd.get(&quot;ket_qua&quot;));
+          const f = fd.get(&quot;qr_esim&quot;);
+          if (f &amp;&amp; typeof f === &quot;object&quot; &amp;&amp; f.size &gt; 0) fQr = f;
+        } else {
+          let body = {};
+          try { body = await request.json(); } catch (e) { /* bo qua */ }
+          ketQua = toText(body.ket_qua);
+        }
+        if (!ketQua) return err(&quot;Bat buoc nhap noi dung ket qua da xu ly&quot;, 422);
+        if (rec.esim &amp;&amp; !fQr) return err(&quot;Ho so ESIM bat buoc phai co anh ma QR Code ESIM&quot;, 422);
+        if (fQr) {
+          const qerr = khSimFileError(&quot;qr_esim&quot;, fQr);
+          if (qerr) return err(qerr, 422);
+        }
+        let qrKey = null;
+        if (fQr) qrKey = await putKhSimFile(env, &quot;qr_esim&quot;, fQr);
+        await env.DB.prepare(&quot;UPDATE kh_sim_requests SET trang_thai = &#x27;DA_XU_LY&#x27;, ket_qua_xu_ly = ?, qr_esim_key = ?, updated_at = ? WHERE id = ?&quot;).bind(ketQua, qrKey, saigonNow(), rec.id).run();
         return json({ ok: true });
       }
       // Sua ho so da duoc yeu cau cap nhat lai: chi nguoi gui hoac admin/
@@ -7358,7 +7410,7 @@ function normKbKey(s) {
       if (khSimMatch &amp;&amp; method === &quot;PUT&quot;) {
         if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen dung module Quan ly ho so KH&quot;, 403);
         await ensureKhSimTable(env);
-        const rec = await env.DB.prepare(&quot;SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ghi_chu, k.phieu_key, k.cccd_truoc_key, k.cccd_sau_key, k.chan_dung_key, k.cam_ket_key, k.khac_keys, k.loi_keys, k.ocr_trang_thai, k.ocr_so_doc, k.lat, k.lng, k.created_by, k.created_by_ten, k.don_vi_id, k.created_at, k.updated_at, k.seri_sim_cu, k.seri_sim_moi, k.phoi_cu_key, k.phoi_moi_key, k.xac_nhan, k.needs_update, k.esim, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten FROM kh_sim_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?&quot;).bind(Number(khSimMatch[1])).first();
+        const rec = await env.DB.prepare(&quot;SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ghi_chu, k.phieu_key, k.cccd_truoc_key, k.cccd_sau_key, k.chan_dung_key, k.cam_ket_key, k.khac_keys, k.loi_keys, k.ocr_trang_thai, k.ocr_so_doc, k.lat, k.lng, k.created_by, k.created_by_ten, k.don_vi_id, k.created_at, k.updated_at, k.seri_sim_cu, k.seri_sim_moi, k.phoi_cu_key, k.phoi_moi_key, k.xac_nhan, k.needs_update, k.esim, k.trang_thai, k.ket_qua_xu_ly, k.yeu_cau_ghi_chu, k.qr_esim_key, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten FROM kh_sim_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?&quot;).bind(Number(khSimMatch[1])).first();
         if (!rec) return err(&quot;Khong tim thay ho so&quot;, 404);
         if (!isAdminLike &amp;&amp; rec.created_by !== me.id) return err(&quot;Chi nguoi gui ho so hoac admin moi duoc sua&quot;, 403);
         if (!rec.needs_update) return err(&quot;Ho so chua duoc yeu cau cap nhat lai&quot;, 422);
@@ -7441,7 +7493,7 @@ function normKbKey(s) {
         if (fKhac.length) { for (const k of oldKhac) await delOld(k); khacKeys = []; for (let i = 0; i &lt; fKhac.length; i++) khacKeys.push(await putKhSimFile(env, &quot;khac&quot; + i, fKhac[i], true)); }
         if (fLoi.length) { for (const k of oldLoi) await delOld(k); loiKeys = []; for (let i = 0; i &lt; fLoi.length; i++) loiKeys.push(await putKhSimFile(env, &quot;loi&quot; + i, fLoi[i], false)); }
         await env.DB.prepare(
-          &quot;UPDATE kh_sim_requests SET so_thue_bao = ?, ten_thue_bao = ?, loai_giay_to = ?, so_giay_to = ?, ghi_chu = ?, phieu_key = ?, cccd_truoc_key = ?, cccd_sau_key = ?, chan_dung_key = ?, cam_ket_key = ?, khac_keys = ?, loi_keys = ?, ocr_trang_thai = ?, ocr_so_doc = ?, lat = ?, lng = ?, seri_sim_cu = ?, seri_sim_moi = ?, phoi_cu_key = ?, phoi_moi_key = ?, updated_at = ?, xac_nhan = 1, needs_update = 0, esim = ? WHERE id = ?&quot;
+          &quot;UPDATE kh_sim_requests SET so_thue_bao = ?, ten_thue_bao = ?, loai_giay_to = ?, so_giay_to = ?, ghi_chu = ?, phieu_key = ?, cccd_truoc_key = ?, cccd_sau_key = ?, chan_dung_key = ?, cam_ket_key = ?, khac_keys = ?, loi_keys = ?, ocr_trang_thai = ?, ocr_so_doc = ?, lat = ?, lng = ?, seri_sim_cu = ?, seri_sim_moi = ?, phoi_cu_key = ?, phoi_moi_key = ?, updated_at = ?, xac_nhan = 1, needs_update = 0, yeu_cau_ghi_chu = NULL, esim = ? WHERE id = ?&quot;
         ).bind(soThueBao, tenThueBao, loaiGiayTo, soGiayTo, ghiChu, phieuKey, truocKey, sauKey, chanDungKey, camKetKey, JSON.stringify(khacKeys), JSON.stringify(loiKeys), ocrTrangThai, ocrSoDoc, isFinite(lat) ? lat : rec.lat, isFinite(lng) ? lng : rec.lng, seriSimCu, seriSimMoi, phoiCuKey, phoiMoiKey, saigonNow(), esim, rec.id).run();
         return json({ ok: true, id: rec.id });
       }
@@ -7450,7 +7502,7 @@ function normKbKey(s) {
       if (khSimFileMatch &amp;&amp; method === &quot;GET&quot;) {
         if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
         await ensureKhSimTable(env);
-        const rec = await env.DB.prepare(&quot;SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ghi_chu, k.phieu_key, k.cccd_truoc_key, k.cccd_sau_key, k.chan_dung_key, k.cam_ket_key, k.khac_keys, k.loi_keys, k.ocr_trang_thai, k.ocr_so_doc, k.lat, k.lng, k.created_by, k.created_by_ten, k.don_vi_id, k.created_at, k.updated_at, k.seri_sim_cu, k.seri_sim_moi, k.phoi_cu_key, k.phoi_moi_key, k.xac_nhan, k.needs_update, k.esim, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten FROM kh_sim_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?&quot;).bind(Number(khSimFileMatch[1])).first();
+        const rec = await env.DB.prepare(&quot;SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ghi_chu, k.phieu_key, k.cccd_truoc_key, k.cccd_sau_key, k.chan_dung_key, k.cam_ket_key, k.khac_keys, k.loi_keys, k.ocr_trang_thai, k.ocr_so_doc, k.lat, k.lng, k.created_by, k.created_by_ten, k.don_vi_id, k.created_at, k.updated_at, k.seri_sim_cu, k.seri_sim_moi, k.phoi_cu_key, k.phoi_moi_key, k.xac_nhan, k.needs_update, k.esim, k.trang_thai, k.ket_qua_xu_ly, k.yeu_cau_ghi_chu, k.qr_esim_key, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten FROM kh_sim_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?&quot;).bind(Number(khSimFileMatch[1])).first();
         if (!rec) return err(&quot;Khong tim thay ho so&quot;, 404);
         if (!isPrivileged) {
           let allowed = rec.created_by === me.id;
@@ -7470,6 +7522,7 @@ function normKbKey(s) {
         else if (slot === &quot;camket&quot;) key = rec.cam_ket_key;
         else if (slot === &quot;phoi_cu&quot;) key = rec.phoi_cu_key;
         else if (slot === &quot;phoi_moi&quot;) key = rec.phoi_moi_key;
+        else if (slot === &quot;qr_esim&quot;) key = rec.qr_esim_key;
         else if (slot === &quot;khac&quot;) { try { key = (JSON.parse(rec.khac_keys || &quot;[]&quot;))[idx] || null; } catch (e) { key = null; } }
         else if (slot === &quot;loi&quot;) { try { key = (JSON.parse(rec.loi_keys || &quot;[]&quot;))[idx] || null; } catch (e) { key = null; } }
         if (!key) return err(&quot;Khong tim thay file&quot;, 404);
@@ -8013,7 +8066,7 @@ function normKbKey(s) {
           <h3 style="margin:20px 0 8px;color:var(--blue-dark)">Hồ sơ đã gửi</h3>
           <input id="khSimSearch" placeholder="Tìm theo SĐT, số giấy tờ hoặc tên khách hàng…" style="margin-bottom:6px" />
           <div class="desc" id="khSimListCount" style="margin-bottom:8px"></div>
-          <div class="tbl-wrap"><table class="data"><thead><tr><th>Số thuê bao</th><th>Tên thuê bao</th><th>Loại giấy tờ</th><th>Số giấy tờ</th><th>OCR</th><th>Người gửi</th><th>Tên đơn vị</th><th>Mã HRM NV</th><th>Ngày gửi</th><th></th></tr></thead><tbody id="khSimListBody"><tr><td colspan="10">Chưa có hồ sơ.</td></tr></tbody></table></div>
+          <div class="tbl-wrap"><table class="data"><thead><tr><th>Số thuê bao</th><th>Tên thuê bao</th><th>Loại giấy tờ</th><th>Số giấy tờ</th><th>OCR</th><th>Người gửi</th><th>Tên đơn vị</th><th>Mã HRM NV</th><th>Ngày gửi</th><th>Trạng thái xử lý</th><th></th></tr></thead><tbody id="khSimListBody"><tr><td colspan="11">Chưa có hồ sơ.</td></tr></tbody></table></div>
         </section>
 
         <section class="panel hidden" id="panel-kh-tttb">
@@ -8174,7 +8227,23 @@ function normKbKey(s) {
     <p class="sub" id="khDetailSub"></p>
     <div id="khDetailBody"></div>
     <div id="khDetailReqMsg" style="margin-top:10px"></div>
-    <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="btn danger hidden" type="button" id="khDetailRequestBtn">⚠ Yêu cầu cập nhật lại</button><button class="btn gray" type="button" id="khDetailCloseBtn">Đóng</button></div>
+    <div id="khDetailReqBox" class="hidden" style="margin-top:10px">
+      <label>Nội dung yêu cầu nhân viên tạo phiếu sửa / bổ sung (*)</label>
+      <textarea id="khReqNote" rows="3" placeholder="VD: Bổ sung ảnh CCCD mặt sau còn mờ, ghi rõ lý do đề nghị…"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn danger" type="button" id="khReqSendBtn">Gửi yêu cầu cập nhật lại</button><button class="btn gray" type="button" id="khReqCancelBtn">Hủy</button></div>
+    </div>
+    <div id="khDetailXuLyBox" class="hidden" style="margin-top:10px">
+      <label>Nội dung kết quả đã xử lý (*)</label>
+      <textarea id="khXuLyText" rows="3" placeholder="VD: Đã thay SIM mới cho KH, kích hoạt thành công ngày…"></textarea>
+      <div id="khQrWrap" class="hidden" style="margin-top:10px">
+        <label>Mã QR Code ESIM (*)</label>
+        <div id="khQrPaste" tabindex="0" style="border:2px dashed #94a3b8;border-radius:10px;padding:14px;text-align:center;color:#64748b;cursor:pointer">Bấm để chọn ảnh hoặc dán (Ctrl+V) hình mã QR ESIM vào đây</div>
+        <input type="file" id="khQrInput" accept="image/*" class="hidden">
+        <div id="khQrPreview" style="margin-top:8px"></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn blue" type="button" id="khXuLySaveBtn">Lưu kết quả xử lý</button><button class="btn gray" type="button" id="khXuLyCancelBtn">Hủy</button></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="btn danger hidden" type="button" id="khDetailRequestBtn">⚠ Yêu cầu cập nhật lại</button><button class="btn blue hidden" type="button" id="khDetailXuLyBtn">✓ Xử lý phiếu</button><button class="btn gray" type="button" id="khDetailCloseBtn">Đóng</button></div>
   </div>
 </div>
 
@@ -13754,13 +13823,20 @@ $("khSubmitBtn").addEventListener("click", async () => {
 });
 let khSimRows = [];
 function khNormSearch(s) { return (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/Đ/g, "D").replace(/đ/g, "d").toLowerCase(); }
+// Trang thai xu ly ho so thay SIM (giong cap lai so): uu tien hien
+// "Can cap nhat" khi dang bi yeu cau (needs_update), roi "Da xu ly".
+function khStatusPill(r) {
+  if (r.needs_update) return "<span class='pill bad'>⚠ Cần cập nhật</span>";
+  if (r.trang_thai === "DA_XU_LY") return "<span class='pill ok'>✓ Đã xử lý</span>";
+  return "<span class='pill'>Chờ xử lý</span>";
+}
 function khRenderSimList() {
   const q = khNormSearch(($("khSimSearch").value || "").trim());
   const rows = khSimRows.filter((r) => !q || khNormSearch(r.so_thue_bao).includes(q) || khNormSearch(r.so_giay_to).includes(q) || khNormSearch(r.ten_thue_bao).includes(q) || khNormSearch(r.don_vi_ten || "").includes(q) || khNormSearch(r.ma_hrm || "").includes(q));
   const shown = rows.slice(0, 10);
   $("khSimListBody").innerHTML = shown.map((r) =>
-    "<tr><td><b>" + esc(r.so_thue_bao) + "</b></td><td>" + esc(r.ten_thue_bao) + "</td><td>" + esc(KH_DOC_LABELS[r.loai_giay_to] || r.loai_giay_to) + "</td><td>" + esc(r.so_giay_to) + "</td><td>" + (r.ocr_trang_thai === "OK" ? "<span class='pill ok'>✓ OK</span>" : esc(r.ocr_trang_thai || "")) + "</td><td>" + esc(r.created_by_ten || "") + "</td><td>" + esc(r.don_vi_ten || "—") + "</td><td>" + esc(r.ma_hrm || "—") + "</td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td>" + (r.needs_update ? "<span class='pill bad'>⚠ Cần cập nhật</span> " : "") + "<button class='btn sm blue' data-kh-view='" + r.id + "'>Xem</button>" + ((r.needs_update && (r.created_by === me.id || khIsAdminLike())) ? " <button class='btn sm blue' data-kh-edit='" + r.id + "'>Sửa</button>" : "") + "</td></tr>").join("") ||
-    (khSimRows.length ? "<tr><td colspan='10'>Không tìm thấy hồ sơ phù hợp.</td></tr>" : "<tr><td colspan='10'>Chưa có hồ sơ.</td></tr>");
+    "<tr><td><b>" + esc(r.so_thue_bao) + "</b></td><td>" + esc(r.ten_thue_bao) + "</td><td>" + esc(KH_DOC_LABELS[r.loai_giay_to] || r.loai_giay_to) + "</td><td>" + esc(r.so_giay_to) + "</td><td>" + (r.ocr_trang_thai === "OK" ? "<span class='pill ok'>✓ OK</span>" : esc(r.ocr_trang_thai || "")) + "</td><td>" + esc(r.created_by_ten || "") + "</td><td>" + esc(r.don_vi_ten || "—") + "</td><td>" + esc(r.ma_hrm || "—") + "</td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td>" + khStatusPill(r) + "</td><td><button class='btn sm blue' data-kh-view='" + r.id + "'>Xem</button>" + ((r.needs_update && (r.created_by === me.id || khIsAdminLike())) ? " <button class='btn sm blue' data-kh-edit='" + r.id + "'>Sửa</button>" : "") + "</td></tr>").join("") ||
+    (khSimRows.length ? "<tr><td colspan='11'>Không tìm thấy hồ sơ phù hợp.</td></tr>" : "<tr><td colspan='11'>Chưa có hồ sơ.</td></tr>");
   $("khSimListBody").querySelectorAll("[data-kh-view]").forEach((b) => b.addEventListener("click", () => khOpenDetail(Number(b.dataset.khView))));
   $("khSimListBody").querySelectorAll("[data-kh-edit]").forEach((b) => b.addEventListener("click", () => khOpenEdit(Number(b.dataset.khEdit))));
   $("khSimListCount").textContent = q ? ("Tìm thấy " + rows.length + " hồ sơ — hiển thị " + shown.length + " hồ sơ gần nhất.") : ("Hiển thị " + shown.length + " / " + khSimRows.length + " hồ sơ gần nhất.");
@@ -13771,7 +13847,7 @@ async function loadKhSimList() {
     khSimRows = d.rows || [];
     khRenderSimList();
   } catch (e) {
-    $("khSimListBody").innerHTML = "<tr><td colspan='10'>Không tải được danh sách: " + esc(e.message) + "</td></tr>";
+    $("khSimListBody").innerHTML = "<tr><td colspan='11'>Không tải được danh sách: " + esc(e.message) + "</td></tr>";
   }
 }
 async function khOpenDetail(id) {
@@ -13796,6 +13872,9 @@ async function khOpenDetail(id) {
       "<tr><td><b>OCR</b></td><td>" + (r.ocr_trang_thai === "OK" ? "<span class='pill ok'>✓ OK</span>" : esc(r.ocr_trang_thai || "")) + (r.ocr_so_doc ? " — đã đọc: " + esc(r.ocr_so_doc) : "") + "</td></tr>" +
       "<tr><td><b>Đơn vị</b></td><td>" + esc(r.don_vi_ten || "—") + "</td></tr>" +
       "<tr><td><b>Mã HRM NV</b></td><td>" + esc(r.ma_hrm || "—") + "</td></tr>" +
+      "<tr><td><b>Trạng thái xử lý</b></td><td>" + khStatusPill(r) + "</td></tr>" +
+      (r.yeu_cau_ghi_chu ? "<tr><td><b>Yêu cầu cập nhật</b></td><td>" + esc(r.yeu_cau_ghi_chu) + "</td></tr>" : "") +
+      (r.ket_qua_xu_ly ? "<tr><td><b>Kết quả xử lý</b></td><td>" + esc(r.ket_qua_xu_ly) + "</td></tr>" : "") +
       "<tr><td><b>Ghi chú</b></td><td>" + esc(r.ghi_chu || "") + "</td></tr>" +
       "<tr><td><b>Phiếu yêu cầu</b></td><td>" + (r.phieu_key ? slotBtn("phieu", "Xem ảnh phiếu") : "—") + "</td></tr>" +
       "<tr><td><b>Giấy tờ mặt trước</b></td><td>" + (r.cccd_truoc_key ? slotBtn("truoc", "Xem ảnh") : "—") + "</td></tr>" +
@@ -13804,6 +13883,7 @@ async function khOpenDetail(id) {
       "<tr><td><b>Bản cam kết</b></td><td>" + (r.cam_ket_key ? slotBtn("camket", "Xem ảnh") : "—") + "</td></tr>" +
       "<tr><td><b>Phôi SIM gốc</b></td><td>" + (r.phoi_cu_key ? slotBtn("phoi_cu", "Xem ảnh") : "—") + "</td></tr>" +
       "<tr><td><b>Phôi SIM mới</b></td><td>" + (r.phoi_moi_key ? slotBtn("phoi_moi", "Xem ảnh") : (r.esim ? "— (ESIM)" : "—")) + "</td></tr>" +
+      (r.esim ? "<tr><td><b>Mã QR Code ESIM</b></td><td>" + (r.qr_esim_key ? slotBtn("qr_esim", "Xem ảnh") : "—") + "</td></tr>" : "") +
       "<tr><td><b>Hồ sơ khác</b></td><td>" + khacHtml + "</td></tr>" +
       "<tr><td><b>Ảnh lỗi hệ thống</b></td><td>" + loiHtml + "</td></tr>" +
       "</tbody></table>" +
@@ -13850,28 +13930,97 @@ $("khDetailCloseBtn").addEventListener("click", () => $("khDetailBack").classLis
 // Trang thai nut "Yeu cau cap nhat lai" trong popup chi tiet: chi hien
 // khi ho so chua bi yeu cau va nguoi xem co quyen duyet (admin/subadmin
 // hoac duoc tick "Duyet muc Quan ly ho so KH").
+// Trang thai 2 nut duyet trong popup chi tiet (giong cap lai so): chi
+// hien khi ho so dang cho xu ly va nguoi xem co quyen duyet
+// (admin/subadmin hoac duoc tick "Duyet muc Quan ly ho so KH").
 function khDetailReqState(r) {
-  const btn = $("khDetailRequestBtn"), msg = $("khDetailReqMsg");
+  const btn = $("khDetailRequestBtn"), xuLyBtn = $("khDetailXuLyBtn"), msg = $("khDetailReqMsg");
   if (!btn || !msg) return;
   btn.dataset.khReqId = r.id;
-  if (r.needs_update) {
-    btn.classList.add("hidden");
+  xuLyBtn.dataset.khXuLyId = r.id;
+  $("khDetailReqBox").classList.add("hidden");
+  $("khDetailXuLyBox").classList.add("hidden");
+  khQrFile = null; $("khQrPreview").innerHTML = ""; $("khQrInput").value = "";
+  khXuLyEsim = !!r.esim;
+  $("khQrWrap").classList.toggle("hidden", !r.esim);
+  if (r.trang_thai === "DA_XU_LY") {
+    btn.classList.add("hidden"); xuLyBtn.classList.add("hidden");
+    msg.innerHTML = "<span class='pill ok'>✓ Hồ sơ đã được xử lý.</span>";
+  } else if (r.needs_update) {
+    btn.classList.add("hidden"); xuLyBtn.classList.add("hidden");
     msg.innerHTML = "<span class='pill bad'>⚠ Đã yêu cầu người gửi cập nhật lại hồ sơ này.</span>";
   } else if (khCanDuyet()) {
-    btn.classList.remove("hidden");
+    btn.classList.remove("hidden"); xuLyBtn.classList.remove("hidden");
     msg.innerHTML = "";
   } else {
-    btn.classList.add("hidden");
+    btn.classList.add("hidden"); xuLyBtn.classList.add("hidden");
     msg.innerHTML = "";
   }
 }
-$("khDetailRequestBtn").addEventListener("click", async () => {
+$("khDetailRequestBtn").addEventListener("click", () => {
+  $("khDetailReqBox").classList.remove("hidden");
+  $("khDetailRequestBtn").classList.add("hidden");
+  $("khReqNote").focus();
+});
+$("khReqCancelBtn").addEventListener("click", () => {
+  $("khDetailReqBox").classList.add("hidden");
+  $("khDetailRequestBtn").classList.remove("hidden");
+});
+$("khReqSendBtn").addEventListener("click", async () => {
   const id = Number($("khDetailRequestBtn").dataset.khReqId || 0);
+  const note = $("khReqNote").value.trim();
   if (!id) return;
-  if (!confirm("Yêu cầu người gửi cập nhật lại hồ sơ này? Người gửi sẽ thấy nút “Sửa” bên cạnh nút “Xem”.")) return;
+  if (!note) { alert("Hãy nhập nội dung yêu cầu nhân viên tạo phiếu sửa / bổ sung."); $("khReqNote").focus(); return; }
   try {
-    await api("/api/kh-sim/" + id + "/yeu-cau-cap-nhat", { method: "POST" });
+    await api("/api/kh-sim/" + id + "/yeu-cau-cap-nhat", { method: "POST", body: JSON.stringify({ ghi_chu: note }) });
     $("khDetailReqMsg").innerHTML = "<span class='pill bad'>⚠ Đã yêu cầu người gửi cập nhật lại hồ sơ này.</span>";
+    $("khDetailReqBox").classList.add("hidden");
+    $("khDetailXuLyBtn").classList.add("hidden");
+    loadKhSimList();
+  } catch (e) { setMsg($("khSimMsg"), e.message, false); }
+});
+$("khDetailXuLyBtn").addEventListener("click", () => {
+  $("khDetailXuLyBox").classList.remove("hidden");
+  $("khDetailXuLyBtn").classList.add("hidden");
+  $("khXuLyText").focus();
+});
+$("khXuLyCancelBtn").addEventListener("click", () => {
+  $("khDetailXuLyBox").classList.add("hidden");
+  $("khDetailXuLyBtn").classList.remove("hidden");
+});
+// Ma QR Code ESIM: chi bat buoc khi ho so danh dau "La ESIM".
+// Nguoi duyet dan (Ctrl+V) anh QR vao o tren hoac bam de chon file anh.
+let khQrFile = null, khXuLyEsim = false;
+function khSetQrFile(f) {
+  if (!f) return;
+  if (!String(f.type || "").startsWith("image/")) { alert("Mã QR phải là file ảnh."); return; }
+  khQrFile = f;
+  const u = URL.createObjectURL(f);
+  $("khQrPreview").innerHTML = "<img src='" + u + "' style='max-width:220px;max-height:220px;border-radius:8px' alt='Mã QR Code ESIM' /><div style='font-size:12px;color:#64748b;margin-top:4px'>" + esc(f.name || "Ảnh mã QR") + " — <a href='javascript:void(0)' id='khQrClear'>Xóa</a></div>";
+  $("khQrClear").addEventListener("click", (e) => { e.preventDefault(); khQrFile = null; $("khQrPreview").innerHTML = ""; $("khQrInput").value = ""; });
+}
+$("khQrPaste").addEventListener("paste", (e) => {
+  const items = (e.clipboardData || {}).items || [];
+  for (const it of items) {
+    if (it.type && it.type.startsWith("image/")) { e.preventDefault(); khSetQrFile(it.getAsFile()); return; }
+  }
+});
+$("khQrPaste").addEventListener("click", () => $("khQrInput").click());
+$("khQrInput").addEventListener("change", () => khSetQrFile($("khQrInput").files && $("khQrInput").files[0]));
+$("khXuLySaveBtn").addEventListener("click", async () => {
+  const id = Number($("khDetailXuLyBtn").dataset.khXuLyId || 0);
+  const text = $("khXuLyText").value.trim();
+  if (!id) return;
+  if (!text) { alert("Hãy nhập nội dung kết quả đã xử lý."); $("khXuLyText").focus(); return; }
+  if (khXuLyEsim && !khQrFile) { alert("Hồ sơ ESIM bắt buộc phải có ảnh mã QR Code ESIM — hãy dán (Ctrl+V) hoặc bấm để chọn ảnh mã QR."); $("khQrPaste").focus(); return; }
+  try {
+    const fd = new FormData();
+    fd.append("ket_qua", text);
+    if (khQrFile) fd.append("qr_esim", khQrFile);
+    const res = await fetch(apiBase + "/api/kh-sim/" + id + "/xu-ly", { method: "POST", headers: token ? { Authorization: "Bearer " + token } : {}, body: fd });
+    if (!res.ok) { let m = "Không lưu được kết quả xử lý"; try { const j = await res.json(); if (j && j.error) m = j.error; } catch (e) { /* bo qua */ } throw new Error(m); }
+    $("khDetailReqMsg").innerHTML = "<span class='pill ok'>✓ Đã lưu kết quả xử lý.</span>";
+    $("khDetailXuLyBox").classList.add("hidden");
     $("khDetailRequestBtn").classList.add("hidden");
     loadKhSimList();
   } catch (e) { setMsg($("khSimMsg"), e.message, false); }

@@ -859,7 +859,7 @@ async function ensureCareTables(env) {
 // chi luu key trong bang; khac_keys/loi_keys la JSON array cac key.
 async function ensureKhSimTable(env) {
   await env.DB.prepare(
-    "CREATE TABLE IF NOT EXISTS kh_sim_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, so_thue_bao TEXT NOT NULL, ten_thue_bao TEXT NOT NULL, loai_giay_to TEXT NOT NULL, so_giay_to TEXT NOT NULL, ghi_chu TEXT NOT NULL, phieu_key TEXT, cccd_truoc_key TEXT, cccd_sau_key TEXT, chan_dung_key TEXT, cam_ket_key TEXT, khac_keys TEXT, loi_keys TEXT, ocr_trang_thai TEXT, ocr_so_doc TEXT, lat REAL, lng REAL, created_by INTEGER, created_by_ten TEXT, don_vi_id INTEGER, ma_hrm TEXT, don_vi_ten TEXT, created_at TEXT, updated_at TEXT, seri_sim_cu TEXT, seri_sim_moi TEXT, phoi_cu_key TEXT, phoi_moi_key TEXT, xac_nhan INTEGER NOT NULL DEFAULT 0, needs_update INTEGER NOT NULL DEFAULT 0, esim INTEGER NOT NULL DEFAULT 0)"
+    "CREATE TABLE IF NOT EXISTS kh_sim_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, so_thue_bao TEXT NOT NULL, ten_thue_bao TEXT NOT NULL, loai_giay_to TEXT NOT NULL, so_giay_to TEXT NOT NULL, ghi_chu TEXT NOT NULL, phieu_key TEXT, cccd_truoc_key TEXT, cccd_sau_key TEXT, chan_dung_key TEXT, cam_ket_key TEXT, khac_keys TEXT, loi_keys TEXT, ocr_trang_thai TEXT, ocr_so_doc TEXT, lat REAL, lng REAL, created_by INTEGER, created_by_ten TEXT, don_vi_id INTEGER, ma_hrm TEXT, don_vi_ten TEXT, created_at TEXT, updated_at TEXT, seri_sim_cu TEXT, seri_sim_moi TEXT, phoi_cu_key TEXT, phoi_moi_key TEXT, xac_nhan INTEGER NOT NULL DEFAULT 0, needs_update INTEGER NOT NULL DEFAULT 0, esim INTEGER NOT NULL DEFAULT 0, trang_thai TEXT NOT NULL DEFAULT 'CHO_XU_LY', ket_qua_xu_ly TEXT, yeu_cau_ghi_chu TEXT, qr_esim_key TEXT)"
   ).run();
   // Migration: bang cu (truoc 28/11/2026) chua co cot seri/phoi/xac nhan
   const cols = await env.DB.prepare("PRAGMA table_info(kh_sim_requests)").all();
@@ -874,6 +874,10 @@ async function ensureKhSimTable(env) {
   if (!names.has("needs_update")) await env.DB.prepare("ALTER TABLE kh_sim_requests ADD COLUMN needs_update INTEGER NOT NULL DEFAULT 0").run();
   if (!names.has("esim")) await env.DB.prepare("ALTER TABLE kh_sim_requests ADD COLUMN esim INTEGER NOT NULL DEFAULT 0").run();
   if (!names.has("updated_at")) await env.DB.prepare("ALTER TABLE kh_sim_requests ADD COLUMN updated_at TEXT").run();
+  if (!names.has("trang_thai")) await env.DB.prepare("ALTER TABLE kh_sim_requests ADD COLUMN trang_thai TEXT NOT NULL DEFAULT 'CHO_XU_LY'").run();
+  if (!names.has("ket_qua_xu_ly")) await env.DB.prepare("ALTER TABLE kh_sim_requests ADD COLUMN ket_qua_xu_ly TEXT").run();
+  if (!names.has("yeu_cau_ghi_chu")) await env.DB.prepare("ALTER TABLE kh_sim_requests ADD COLUMN yeu_cau_ghi_chu TEXT").run();
+  if (!names.has("qr_esim_key")) await env.DB.prepare("ALTER TABLE kh_sim_requests ADD COLUMN qr_esim_key TEXT").run();
 }
 
 // ---- Quan ly ho so KH - yeu cau cap lai so di dong (28/11/2026) ----
@@ -4812,7 +4816,7 @@ function normKbKey(s) {
         if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
         await ensureKhSimTable(env);
         const limit = Math.min(200, Number(url.searchParams.get("limit")) || 100);
-        let sql = "SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ghi_chu, k.ocr_trang_thai, k.ocr_so_doc, k.seri_sim_cu, k.seri_sim_moi, k.xac_nhan, k.created_by, k.created_by_ten, k.don_vi_id, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten, k.created_at, k.updated_at, k.needs_update FROM kh_sim_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)";
+        let sql = "SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ghi_chu, k.ocr_trang_thai, k.ocr_so_doc, k.seri_sim_cu, k.seri_sim_moi, k.xac_nhan, k.created_by, k.created_by_ten, k.don_vi_id, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten, k.created_at, k.updated_at, k.needs_update, k.trang_thai, k.ket_qua_xu_ly, k.yeu_cau_ghi_chu, k.qr_esim_key FROM kh_sim_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)";
         let binds = [];
         if (!isPrivileged && !isLeaderLike) {
           sql += " WHERE k.created_by = ?";
@@ -4832,7 +4836,7 @@ function normKbKey(s) {
       if (khSimMatch && method === "GET") {
         if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
         await ensureKhSimTable(env);
-        const rec = await env.DB.prepare("SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ghi_chu, k.phieu_key, k.cccd_truoc_key, k.cccd_sau_key, k.chan_dung_key, k.cam_ket_key, k.khac_keys, k.loi_keys, k.ocr_trang_thai, k.ocr_so_doc, k.lat, k.lng, k.created_by, k.created_by_ten, k.don_vi_id, k.created_at, k.updated_at, k.seri_sim_cu, k.seri_sim_moi, k.phoi_cu_key, k.phoi_moi_key, k.xac_nhan, k.needs_update, k.esim, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten FROM kh_sim_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?").bind(Number(khSimMatch[1])).first();
+        const rec = await env.DB.prepare("SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ghi_chu, k.phieu_key, k.cccd_truoc_key, k.cccd_sau_key, k.chan_dung_key, k.cam_ket_key, k.khac_keys, k.loi_keys, k.ocr_trang_thai, k.ocr_so_doc, k.lat, k.lng, k.created_by, k.created_by_ten, k.don_vi_id, k.created_at, k.updated_at, k.seri_sim_cu, k.seri_sim_moi, k.phoi_cu_key, k.phoi_moi_key, k.xac_nhan, k.needs_update, k.esim, k.trang_thai, k.ket_qua_xu_ly, k.yeu_cau_ghi_chu, k.qr_esim_key, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten FROM kh_sim_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?").bind(Number(khSimMatch[1])).first();
         if (!rec) return err("Khong tim thay ho so", 404);
         if (!isPrivileged) {
           let allowed = rec.created_by === me.id;
@@ -4851,7 +4855,7 @@ function normKbKey(s) {
         if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen dung module Quan ly ho so KH", 403);
         if (!isAdminLike && !me.can_duyet_khoso) return err("Chi admin hoac tai khoan duoc duyet moi duoc yeu cau cap nhat ho so", 403);
         await ensureKhSimTable(env);
-        const rec = await env.DB.prepare("SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ghi_chu, k.phieu_key, k.cccd_truoc_key, k.cccd_sau_key, k.chan_dung_key, k.cam_ket_key, k.khac_keys, k.loi_keys, k.ocr_trang_thai, k.ocr_so_doc, k.lat, k.lng, k.created_by, k.created_by_ten, k.don_vi_id, k.created_at, k.updated_at, k.seri_sim_cu, k.seri_sim_moi, k.phoi_cu_key, k.phoi_moi_key, k.xac_nhan, k.needs_update, k.esim, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten FROM kh_sim_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?").bind(Number(khSimReqMatch[1])).first();
+        const rec = await env.DB.prepare("SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ghi_chu, k.phieu_key, k.cccd_truoc_key, k.cccd_sau_key, k.chan_dung_key, k.cam_ket_key, k.khac_keys, k.loi_keys, k.ocr_trang_thai, k.ocr_so_doc, k.lat, k.lng, k.created_by, k.created_by_ten, k.don_vi_id, k.created_at, k.updated_at, k.seri_sim_cu, k.seri_sim_moi, k.phoi_cu_key, k.phoi_moi_key, k.xac_nhan, k.needs_update, k.esim, k.trang_thai, k.ket_qua_xu_ly, k.yeu_cau_ghi_chu, k.qr_esim_key, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten FROM kh_sim_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?").bind(Number(khSimReqMatch[1])).first();
         if (!rec) return err("Khong tim thay ho so", 404);
         if (!isPrivileged) {
           let allowed = rec.created_by === me.id;
@@ -4861,7 +4865,55 @@ function normKbKey(s) {
           }
           if (!allowed) return err("Ho so khong thuoc pham vi cua ban", 403);
         }
-        await env.DB.prepare("UPDATE kh_sim_requests SET needs_update = 1 WHERE id = ?").bind(rec.id).run();
+        if (rec.trang_thai === "DA_XU_LY") return err("Ho so da duoc xu ly, khong the yeu cau cap nhat lai", 422);
+        let body = {};
+        try { body = await request.json(); } catch (e) { /* bo qua */ }
+        const ghiChu = toText(body.ghi_chu);
+        if (!ghiChu) return err("Bat buoc nhap noi dung yeu cau cap nhat lai ho so", 422);
+        await env.DB.prepare("UPDATE kh_sim_requests SET needs_update = 1, yeu_cau_ghi_chu = ?, updated_at = ? WHERE id = ?").bind(ghiChu, saigonNow(), rec.id).run();
+        return json({ ok: true });
+      }
+      // Xu ly ho so thay SIM (giong cap lai so): chi admin/subadmin hoac
+      // tai khoan duoc tick "Duyet muc Quan ly ho so KH"; bat buoc nhap
+      // ket qua; chi xu ly duoc ho so dang cho xu ly (chua bi yeu cau
+      // cap nhat, chua xu ly xong).
+      const khSimXuLyMatch = path.match(/^\/api\/kh-sim\/(\d+)\/xu-ly$/);
+      if (khSimXuLyMatch && method === "POST") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
+        if (!isAdminLike && !me.can_duyet_khoso) return err("Chi admin hoac tai khoan duoc duyet moi duoc xu ly ho so", 403);
+        await ensureKhSimTable(env);
+        const rec = await env.DB.prepare("SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ghi_chu, k.phieu_key, k.cccd_truoc_key, k.cccd_sau_key, k.chan_dung_key, k.cam_ket_key, k.khac_keys, k.loi_keys, k.ocr_trang_thai, k.ocr_so_doc, k.lat, k.lng, k.created_by, k.created_by_ten, k.don_vi_id, k.created_at, k.updated_at, k.seri_sim_cu, k.seri_sim_moi, k.phoi_cu_key, k.phoi_moi_key, k.xac_nhan, k.needs_update, k.esim, k.trang_thai, k.ket_qua_xu_ly, k.yeu_cau_ghi_chu, k.qr_esim_key, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten FROM kh_sim_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?").bind(Number(khSimXuLyMatch[1])).first();
+        if (!rec) return err("Khong tim thay ho so", 404);
+        if (!isPrivileged) {
+          let allowed = rec.created_by === me.id;
+          if (!allowed && isLeaderLike && me.don_vi_id) {
+            const ok = await env.DB.prepare(unitSubtreeCTE() + " SELECT 1 FROM kh_sim_requests WHERE id = ? AND (don_vi_id IS NULL OR don_vi_id IN (SELECT id FROM subtree))").bind(me.don_vi_id, rec.id).first();
+            allowed = !!ok;
+          }
+          if (!allowed) return err("Ho so khong thuoc pham vi cua ban", 403);
+        }
+        if (rec.trang_thai !== "CHO_XU_LY" || rec.needs_update) return err("Chi xu ly duoc ho so dang cho xu ly", 422);
+        const ct = request.headers.get("content-type") || "";
+        let ketQua = "", fQr = null;
+        if (ct.includes("multipart/form-data")) {
+          const fd = await request.formData();
+          ketQua = toText(fd.get("ket_qua"));
+          const f = fd.get("qr_esim");
+          if (f && typeof f === "object" && f.size > 0) fQr = f;
+        } else {
+          let body = {};
+          try { body = await request.json(); } catch (e) { /* bo qua */ }
+          ketQua = toText(body.ket_qua);
+        }
+        if (!ketQua) return err("Bat buoc nhap noi dung ket qua da xu ly", 422);
+        if (rec.esim && !fQr) return err("Ho so ESIM bat buoc phai co anh ma QR Code ESIM", 422);
+        if (fQr) {
+          const qerr = khSimFileError("qr_esim", fQr);
+          if (qerr) return err(qerr, 422);
+        }
+        let qrKey = null;
+        if (fQr) qrKey = await putKhSimFile(env, "qr_esim", fQr);
+        await env.DB.prepare("UPDATE kh_sim_requests SET trang_thai = 'DA_XU_LY', ket_qua_xu_ly = ?, qr_esim_key = ?, updated_at = ? WHERE id = ?").bind(ketQua, qrKey, saigonNow(), rec.id).run();
         return json({ ok: true });
       }
       // Sua ho so da duoc yeu cau cap nhat lai: chi nguoi gui hoac admin/
@@ -4870,7 +4922,7 @@ function normKbKey(s) {
       if (khSimMatch && method === "PUT") {
         if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen dung module Quan ly ho so KH", 403);
         await ensureKhSimTable(env);
-        const rec = await env.DB.prepare("SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ghi_chu, k.phieu_key, k.cccd_truoc_key, k.cccd_sau_key, k.chan_dung_key, k.cam_ket_key, k.khac_keys, k.loi_keys, k.ocr_trang_thai, k.ocr_so_doc, k.lat, k.lng, k.created_by, k.created_by_ten, k.don_vi_id, k.created_at, k.updated_at, k.seri_sim_cu, k.seri_sim_moi, k.phoi_cu_key, k.phoi_moi_key, k.xac_nhan, k.needs_update, k.esim, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten FROM kh_sim_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?").bind(Number(khSimMatch[1])).first();
+        const rec = await env.DB.prepare("SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ghi_chu, k.phieu_key, k.cccd_truoc_key, k.cccd_sau_key, k.chan_dung_key, k.cam_ket_key, k.khac_keys, k.loi_keys, k.ocr_trang_thai, k.ocr_so_doc, k.lat, k.lng, k.created_by, k.created_by_ten, k.don_vi_id, k.created_at, k.updated_at, k.seri_sim_cu, k.seri_sim_moi, k.phoi_cu_key, k.phoi_moi_key, k.xac_nhan, k.needs_update, k.esim, k.trang_thai, k.ket_qua_xu_ly, k.yeu_cau_ghi_chu, k.qr_esim_key, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten FROM kh_sim_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?").bind(Number(khSimMatch[1])).first();
         if (!rec) return err("Khong tim thay ho so", 404);
         if (!isAdminLike && rec.created_by !== me.id) return err("Chi nguoi gui ho so hoac admin moi duoc sua", 403);
         if (!rec.needs_update) return err("Ho so chua duoc yeu cau cap nhat lai", 422);
@@ -4953,7 +5005,7 @@ function normKbKey(s) {
         if (fKhac.length) { for (const k of oldKhac) await delOld(k); khacKeys = []; for (let i = 0; i < fKhac.length; i++) khacKeys.push(await putKhSimFile(env, "khac" + i, fKhac[i], true)); }
         if (fLoi.length) { for (const k of oldLoi) await delOld(k); loiKeys = []; for (let i = 0; i < fLoi.length; i++) loiKeys.push(await putKhSimFile(env, "loi" + i, fLoi[i], false)); }
         await env.DB.prepare(
-          "UPDATE kh_sim_requests SET so_thue_bao = ?, ten_thue_bao = ?, loai_giay_to = ?, so_giay_to = ?, ghi_chu = ?, phieu_key = ?, cccd_truoc_key = ?, cccd_sau_key = ?, chan_dung_key = ?, cam_ket_key = ?, khac_keys = ?, loi_keys = ?, ocr_trang_thai = ?, ocr_so_doc = ?, lat = ?, lng = ?, seri_sim_cu = ?, seri_sim_moi = ?, phoi_cu_key = ?, phoi_moi_key = ?, updated_at = ?, xac_nhan = 1, needs_update = 0, esim = ? WHERE id = ?"
+          "UPDATE kh_sim_requests SET so_thue_bao = ?, ten_thue_bao = ?, loai_giay_to = ?, so_giay_to = ?, ghi_chu = ?, phieu_key = ?, cccd_truoc_key = ?, cccd_sau_key = ?, chan_dung_key = ?, cam_ket_key = ?, khac_keys = ?, loi_keys = ?, ocr_trang_thai = ?, ocr_so_doc = ?, lat = ?, lng = ?, seri_sim_cu = ?, seri_sim_moi = ?, phoi_cu_key = ?, phoi_moi_key = ?, updated_at = ?, xac_nhan = 1, needs_update = 0, yeu_cau_ghi_chu = NULL, esim = ? WHERE id = ?"
         ).bind(soThueBao, tenThueBao, loaiGiayTo, soGiayTo, ghiChu, phieuKey, truocKey, sauKey, chanDungKey, camKetKey, JSON.stringify(khacKeys), JSON.stringify(loiKeys), ocrTrangThai, ocrSoDoc, isFinite(lat) ? lat : rec.lat, isFinite(lng) ? lng : rec.lng, seriSimCu, seriSimMoi, phoiCuKey, phoiMoiKey, saigonNow(), esim, rec.id).run();
         return json({ ok: true, id: rec.id });
       }
@@ -4962,7 +5014,7 @@ function normKbKey(s) {
       if (khSimFileMatch && method === "GET") {
         if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
         await ensureKhSimTable(env);
-        const rec = await env.DB.prepare("SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ghi_chu, k.phieu_key, k.cccd_truoc_key, k.cccd_sau_key, k.chan_dung_key, k.cam_ket_key, k.khac_keys, k.loi_keys, k.ocr_trang_thai, k.ocr_so_doc, k.lat, k.lng, k.created_by, k.created_by_ten, k.don_vi_id, k.created_at, k.updated_at, k.seri_sim_cu, k.seri_sim_moi, k.phoi_cu_key, k.phoi_moi_key, k.xac_nhan, k.needs_update, k.esim, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten FROM kh_sim_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?").bind(Number(khSimFileMatch[1])).first();
+        const rec = await env.DB.prepare("SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.loai_giay_to, k.so_giay_to, k.ghi_chu, k.phieu_key, k.cccd_truoc_key, k.cccd_sau_key, k.chan_dung_key, k.cam_ket_key, k.khac_keys, k.loi_keys, k.ocr_trang_thai, k.ocr_so_doc, k.lat, k.lng, k.created_by, k.created_by_ten, k.don_vi_id, k.created_at, k.updated_at, k.seri_sim_cu, k.seri_sim_moi, k.phoi_cu_key, k.phoi_moi_key, k.xac_nhan, k.needs_update, k.esim, k.trang_thai, k.ket_qua_xu_ly, k.yeu_cau_ghi_chu, k.qr_esim_key, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten FROM kh_sim_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?").bind(Number(khSimFileMatch[1])).first();
         if (!rec) return err("Khong tim thay ho so", 404);
         if (!isPrivileged) {
           let allowed = rec.created_by === me.id;
@@ -4982,6 +5034,7 @@ function normKbKey(s) {
         else if (slot === "camket") key = rec.cam_ket_key;
         else if (slot === "phoi_cu") key = rec.phoi_cu_key;
         else if (slot === "phoi_moi") key = rec.phoi_moi_key;
+        else if (slot === "qr_esim") key = rec.qr_esim_key;
         else if (slot === "khac") { try { key = (JSON.parse(rec.khac_keys || "[]"))[idx] || null; } catch (e) { key = null; } }
         else if (slot === "loi") { try { key = (JSON.parse(rec.loi_keys || "[]"))[idx] || null; } catch (e) { key = null; } }
         if (!key) return err("Khong tim thay file", 404);
