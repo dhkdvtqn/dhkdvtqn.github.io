@@ -2399,6 +2399,118 @@ export default {
 
       // ---- Tong hop cham soc kenh ban cua NVQL kenh ----
       // Dung cho: bang diem tin NVQL tren Dashboard KBH + muc "Tong hop CS KBH
+      // ---- So lieu di dong PTM (module 5.12 "Import so lieu di dong PTM") ----
+      // 3 bieu BRIS, moi thang 1 bang BRIS_Pxx_MMYYYY. Map cot THEO TEN
+      // (chuan hoa bo dau, GIU phan trong ngoac — P04 co 2 cot "Loai thue bao
+      // (thang)" / "(Nam)" phan biet nho ngoac; P03 co "Ma don vi (DTCP)").
+      // Dong thieu So TB/Thue bao bi bo qua (VD: dong chu ky cuoi file).
+      // P01 co 2 cot trung nghia "Chu ky goi" (cot 25) va "CHU_KY_GOI" (cot 62):
+      // lay cot dau, cot sau roi vao skipped_headers (file mau: 2 cot cung gia tri).
+      // Day la NGUON DUY NHAT cho Dashboard di dong PTM (anh Tuan chot 29/11/2026);
+      // quy tac tong hop SL/DT tu 3 bang nay se mo ta sau — hien dashboard van doc
+      // SMCS + TNTTTB tam thoi.
+      const BRIS_TYPES = [
+        { code: "BRIS_P01", name: "Số liệu biểu di động trả trước PTM (BRIS P01)", prefix: "BRIS_P01", phone: "so_tb", columns: [["stt", "TEXT", "STT"], ["ma_don_vi", "TEXT", "Mã đơn vị"], ["don_vi", "TEXT", "Đơn vị"], ["phong_bh", "TEXT", "Phòng BH"], ["to_ban_hang", "TEXT", "Tổ bán hàng"], ["so_tb", "TEXT", "Số TB"], ["hinh_thuc_hoa_mang", "TEXT", "Hình thức hòa mạng"], ["loai_sim", "TEXT", "Loại SIM"], ["acc_name", "TEXT", "ACC NAME"], ["ngay_kich_hoat", "TEXT", "Ngày kích hoạt"], ["user_eload_dk_tttb", "TEXT", "User/ Eload ĐK TTTB"], ["cong_cu_dktttb", "TEXT", "Công cụ ĐKTTTB"], ["loai_kenh_nguoi_phat_trien_tb_dtcp", "TEXT", "Loại kênh người phát triển TB (DTCP)"], ["thanh_vien_kenh_cua_nguoi_phat_trien_tb_dtcp", "TEXT", "Thành viên kênh của người phát triển TB (DTCP)"], ["loai_kenh_cua_user_dang_ky_thong_tin_tb", "TEXT", "Loại kênh của User đăng ký thông tin TB"], ["thanh_vien_kenh_cua_user_dang_ky_tttb", "TEXT", "Thành viên kênh của user đăng ký TTTB"], ["ma_hrm_user_quan_ly_user_dang_ky_tttb", "TEXT", "Mã hrm user quản lý/user đăng ký TTTB"], ["ho_ten_user_quan_ly_user_dang_ky_tttb", "TEXT", "Họ tên user quản lý/user đăng ký TTTB"], ["diem_cham_tiep_thi_tb", "TEXT", "Điểm chạm tiếp thị TB"], ["ngay_tao_don_hang", "TEXT", "Ngày tạo đơn hàng"], ["ngay_hoan_thanh_don_hang", "TEXT", "Ngày hoàn thành đơn hàng"], ["doanh_thu_hoa_mang", "TEXT", "Doanh thu hòa mạng"], ["doanh_thu_goi", "TEXT", "Doanh thu gói"], ["ten_goi_cuoc", "TEXT", "Tên gói cước"], ["chu_ky_goi", "TEXT", "Chu kỳ gói"], ["user_dang_ky_goi_ma_hrm_quan_ly_user_dang_ky_goi", "TEXT", "User đăng ký gói/Mã HRM quản lý user đăng ký gói"], ["tinh_user_dang_ky_goi", "TEXT", "Tỉnh user đăng ký gói"], ["thu_lao_ban_goi_tam_tinh", "TEXT", "Thù lao bán gói (tạm tính)"], ["dt_tkc", "TEXT", "DT TKC"], ["ma_cua_user_tiep_thi_tb", "TEXT", "Mã của user tiếp thị TB"], ["so_dt_user_tiep_thi", "TEXT", "Số ĐT user tiếp thị"], ["loai_kenh_cua_user_tiep_thi", "TEXT", "Loại kênh của User tiếp thị"], ["thanh_vien_kenh_cua_user_tiep_thi", "TEXT", "Thành viên kênh của user tiếp thị"], ["ho_ten_nhan_vien_quan_ly_user_tiep_thi_tb", "TEXT", "Họ tên nhân viên quản lý user tiếp thị TB"], ["ma_hrm_cua_nhan_vien_quan_ly_user_tiep_thi_tb", "TEXT", "Mã HRM của nhân viên quản lý user tiếp thị TB"], ["to_bh_tiep_thi_tb", "TEXT", "Tổ BH tiếp thị TB"], ["phong_bh_tiep_thi_tb", "TEXT", "Phòng BH tiếp thị TB"], ["ttkd_tiep_thi_tb", "TEXT", "TTKD tiếp thị TB"], ["tinh_psc_theo_5917", "TEXT", "Tỉnh PSC (Theo 5917)"], ["tinh_xuat_ban", "TEXT", "Tỉnh xuất bán"], ["hinh_thuc_giao_hang", "TEXT", "Hình thức giao hàng"], ["loai_don_hang", "TEXT", "Loại đơn hàng"], ["loai_the_sim", "TEXT", "Loại thẻ sim"], ["hinh_thuc_thanh_toan", "TEXT", "Hình thức thanh toán"], ["ma_dhsx", "TEXT", "Mã DHSX"], ["ma_hrm_nhan_vien_tao_don_hang", "TEXT", "Mã HRM nhân viên tạo đơn hàng"], ["thanh_vien_kenh_nhan_vien_tao_don_hang", "TEXT", "Thành viên kênh nhân viên tạo đơn hàng"], ["pbh_quan_ly_nguoi_tao_don_hang", "TEXT", "PBH quản lý người tạo đơn hàng"], ["tinh_quan_ly_nhan_vien_tao_don_hang", "TEXT", "Tỉnh quản lý nhân viên tạo đơn hàng"], ["doi_tuong_khach_hang", "TEXT", "Đối tượng khách hàng"], ["ma_hrm_nguoi_giao_hang", "TEXT", "Mã HRM người giao hàng"], ["ten_nguoi_giao_hang", "TEXT", "Tên người giao hàng"], ["loai_kenh_nguoi_giao_hang", "TEXT", "Loại kênh người giao hàng"], ["thanh_vien_kenh_nguoi_giao_hang", "TEXT", "Thành viên kênh người giao hàng"], ["phong_ban_hang_ql_nv_giao_hang", "TEXT", "Phòng bán hàng QL NV giao hàng"], ["tinh_ql_nv_giao_hang", "TEXT", "Tỉnh QL NV giao hàng"], ["registermethod_dk_tttb_truoc_dong_kit", "TEXT", "RegisterMethod ĐK TTTB trước đóng KIT"], ["ma_goi_bundle", "TEXT", "Mã gói Bundle"], ["doanh_thu_goi_bundle", "TEXT", "Doanh thu gói Bundle"], ["chu_ky_goi_bundle", "TEXT", "Chu kỳ gói Bundle"], ["san_pham", "TEXT", "SAN_PHAM"], ["don_vi_chu_ky", "TEXT", "DON_VI_CHU_KY"], ["gia_goi_cuoc", "TEXT", "GIA_GOI_CUOC"], ["user_ghi_nhan_dtcp", "TEXT", "User ghi nhận DTCP"], ["ma_hrm_user_ghi_nhan_dtcp", "TEXT", "Mã HRM user ghi nhận DTCP"], ["trang_thai_tb_dong_kit", "TEXT", "Trạng thái TB đóng KIT"], ["ma_tinh_xuat_ban", "TEXT", "Mã tỉnh xuất bán"], ["so_dt_lien_he_thu_2", "TEXT", "Số ĐT liên hệ thứ 2"], ["user_phe_duyet_video_call", "TEXT", "user phê duyệt Video Call"], ["ma_kbh", "TEXT", "Mã KBH"]] },
+        { code: "BRIS_P03", name: "Số liệu biểu di động trả sau PTM (BRIS P03)", prefix: "BRIS_P03", phone: "thue_bao", columns: [["stt", "TEXT", "STT"], ["ma_don_vi_dtcp", "TEXT", "Mã đơn vị (DTCP)"], ["don_vi_dtcp", "TEXT", "Đơn vị (DTCP)"], ["phong_bh_dtcp", "TEXT", "Phòng BH (DTCP)"], ["to_ban_hang_dtcp", "TEXT", "Tổ bán hàng (DTCP)"], ["thue_bao", "TEXT", "Thuê bao"], ["ma_nguoi_gt", "TEXT", "Mã Người GT"], ["ho_ten_nguoi_gt", "TEXT", "Họ tên người GT"], ["loai_kenh_nguoi_gt", "TEXT", "Loại kênh người GT"], ["thanh_vien_kenh_nguoi_gt", "TEXT", "Thành viên kênh người GT"], ["user_hoan_thien_hop_dong", "TEXT", "User hoàn thiện hợp đồng"], ["ma_hrm_nguoi_hoan_thien_lap_hop_dong", "TEXT", "Mã HRM người hoàn thiện lập hợp đồng"], ["ho_va_ten_nguoi_hoan_thien_lap_hop_dong", "TEXT", "Họ và tên người hoàn thiện lập hợp đồng"], ["loai_kenh_dtcp", "TEXT", "Loại kênh (DTCP)"], ["thanh_vien_kenh_dtcp", "TEXT", "Thành viên kênh (DTCP)"], ["loai_kenh_user_hoan_thien_hop_dong", "TEXT", "Loại kênh user hoàn thiện hợp đồng"], ["thanh_vien_kenh_user_hoan_thien_hop_dong", "TEXT", "Thành viên kênh user hoàn thiện hợp đồng"], ["diem_cham_tiep_thi", "TEXT", "Điểm chạm tiếp thị"], ["loai_hm", "TEXT", "Loại HM"], ["ngay_hoan_thanh", "TEXT", "Ngày hoàn thành"], ["ma_nv_ctv_tiep_thi_tb", "TEXT", "Mã NV/CTV tiếp thị TB"], ["ho_ten_nv_ctv_tiep_thi_tb", "TEXT", "Họ tên NV/CTV tiếp thị TB"], ["ma_nv_quan_ly_nv_ctv_tiep_thi_tb", "TEXT", "Mã NV quản lý NV/CTV tiếp thị TB"], ["ho_ten_nv_quan_ly", "TEXT", "Họ tên NV quản lý"], ["loai_kenh_tiep_thi_tb", "TEXT", "Loại kênh tiếp thị TB"], ["thanh_vien_kenh_tiep_thi_tb", "TEXT", "Thành viên kênh tiếp thị TB"], ["don_vi_tiep_thi_tb", "TEXT", "Đơn vị tiếp thị TB"], ["phong_ban_hang_tiep_thi_tb", "TEXT", "Phòng bán hàng tiếp thị TB"], ["to_ban_hang_tiep_thi_tb", "TEXT", "Tổ bán hàng tiếp thị TB"], ["goi_cuoc", "TEXT", "Gói cước"], ["user_dang_ky_goi", "TEXT", "User đăng ký gói"], ["doanh_thu_hoa_mang", "TEXT", "Doanh thu hòa mạng"], ["loai_tb", "TEXT", "Loại TB"], ["ezcom", "TEXT", "EZCOM"], ["khdn", "TEXT", "KHDN"], ["mnp", "TEXT", "MNP"], ["s2t_6t", "TEXT", "S2T_6T"], ["doanh_thu_goi", "TEXT", "Doanh thu gói"], ["tong_cuoc_phat_sinh_cuoc_trong_goi_va_cuoc_ngoai_goi", "TEXT", "Tổng cước phát sinh (Cước trong gói và cước ngoài gói)"], ["no_cuoc", "TEXT", "Nợ cước"], ["chi_tra", "TEXT", "Chi trả"], ["tien_khuyen_khich", "TEXT", "Tiền khuyến khích"], ["so_dien_thoai_nguoi_tiep_thi", "TEXT", "Số điện thoại người tiếp thị"], ["loai_the_sim", "TEXT", "Loại thẻ SIM"], ["hinh_thuc_thanh_toan", "TEXT", "Hình thức thanh toán"], ["ma_dhsx", "TEXT", "Mã ĐHSX"], ["ma_hrm_nhan_vien_tao_don_hang", "TEXT", "Mã HRM nhân viên tạo đơn hàng"], ["ten_nhan_vien_tao_don_hang", "TEXT", "Tên nhân viên tạo đơn hàng"], ["thanh_vien_kenh_nhan_vien_tao_don_hang", "TEXT", "Thành viên kênh nhân viên tạo đơn hàng"], ["pbh_quan_ly_nguoi_tao_don_hang", "TEXT", "PBH quản lý người tạo đơn hàng"], ["tinh_quan_ly_nhan_vien_tao_don_hang", "TEXT", "Tỉnh quản lý nhân viên tạo đơn hàng"], ["nhom_loai_khach_hang", "TEXT", "Nhóm loại khách hàng"], ["ma_nguoi_giao_hang", "TEXT", "Mã người giao hàng"], ["ten_nguoi_giao_hang", "TEXT", "Tên người giao hàng"], ["loai_kenh_nguoi_giao_hang", "TEXT", "Loại kênh người giao hàng"], ["thanh_vien_kenh_nguoi_giao_hang", "TEXT", "Thành viên kênh người giao hàng"], ["phong_ban_hang_ql_nv_giao_hang", "TEXT", "Phòng bán hàng QL NV giao hàng"], ["tinh_ql_nv_giao_hang", "TEXT", "Tỉnh QL NV giao hàng"], ["user_ghi_nhan_dtcp", "TEXT", "User ghi nhận (DTCP)"], ["ma_hrm_user_ghi_nhan_dtcp", "TEXT", "Mã HRM user ghi nhận (DTCP)"], ["ma_kbh", "TEXT", "Mã KBH"]] },
+        { code: "BRIS_P04", name: "Số liệu biểu TB di động mua gói (BRIS P04)", prefix: "BRIS_P04", phone: "so_tb", columns: [["stt", "TEXT", "STT"], ["ma_don_vi", "TEXT", "Mã đơn vị"], ["don_vi", "TEXT", "Đơn vị"], ["phong_bh", "TEXT", "Phòng BH"], ["to_bh", "TEXT", "Tổ BH"], ["so_tb", "TEXT", "Số TB"], ["ngay_kich_hoat", "TEXT", "Ngày kích hoạt"], ["loai_thue_bao_thang", "TEXT", "Loại thuê bao (tháng)"], ["loai_thue_bao_nam", "TEXT", "Loại thuê bao (Năm)"], ["ma_don_hang", "TEXT", "Mã đơn hàng"], ["ma_goi", "TEXT", "Mã gói"], ["chu_ky_goi", "TEXT", "Chu kỳ gói"], ["doanh_thu_ban_goi", "TEXT", "Doanh thu bán gói"], ["doanh_thu_ban_goi_phan_ky", "TEXT", "Doanh thu bán gói phân kỳ"], ["ngay_dang_ky_gia_han", "TEXT", "Ngày đăng ký/ gia hạn"], ["gia_goi_cuoc_thang", "TEXT", "Giá gói cước tháng"], ["loai_giao_dich", "TEXT", "Loại giao dịch"], ["hinh_thuc_thue_bao", "TEXT", "Hình thức thuê bao"], ["user_kenh_ban", "TEXT", "User kênh bán"], ["ho_ten_kenh_ban", "TEXT", "Họ tên kênh bán"], ["loai_kenh_ban", "TEXT", "Loại kênh bán"], ["thanh_vien_kenh_ban", "TEXT", "Thành viên kênh bán"], ["ma_hrm_nv_ban_goi_nv_quan_ly_kenh_ban", "TEXT", "Mã HRM NV bán gói/ NV quản lý kênh bán"], ["ho_ten_nv_ban_goi_nv_quan_ly_kenh_ban", "TEXT", "Họ tên NV bán gói/ NV quản lý kênh bán"], ["thu_lao_tam_tinh", "TEXT", "Thù lao tạm tính"], ["cong_cu_ban_goi", "TEXT", "Công cụ bán gói"], ["don_vi_psc_5917", "TEXT", "Đơn vị PSC (5917)"], ["phong_ban_hang_psc_5917", "TEXT", "Phòng bán hàng PSC (5917)"], ["loai_goi", "TEXT", "Loại gói"], ["thue_bao_hvc", "TEXT", "Thuê bao HVC"], ["loai_gd_ghep_ob_gia_han", "TEXT", "Loại GD ghép OB gia hạn"], ["loai_kenh_online", "TEXT", "Loại kênh online"], ["to_chuc_chuoi_online", "TEXT", "Tổ chức/chuỗi online"], ["don_vi_phat_trien_to_chuc_chuoi_online", "TEXT", "Đơn vị phát triển tổ chức/chuỗi online"], ["loai_hinh_to_chuc_chuoi_online", "TEXT", "Loại hình tổ chức chuỗi online"], ["kenh_ban_online", "TEXT", "Kênh bán online"], ["hinh_thuc_ban", "TEXT", "Hình thức bán"]] },
+      ];
+      const brisTypeOf = (code) => BRIS_TYPES.find((t) => t.code === code) || null;
+      const normBrisHdr = (x) => String(x == null ? "" : x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]/g, "");
+      if (path === "/api/bris/types" && method === "GET") {
+        if (!isAdminLike && !me.can_import && !hasModuleExplicit(me, "import")) return err("Tai khoan khong co quyen import du lieu", 403);
+        if (!hasModule(me, "import")) return err("Tai khoan khong co quyen su dung module Quan ly du lieu dau vao", 403);
+        return json({ ok: true, types: BRIS_TYPES.map((t) => ({ code: t.code, name: t.name, prefix: t.prefix, phone: t.phone, columns: t.columns.map(([key, type, label]) => ({ key, type, label })) })) });
+      }
+      if (path === "/api/bris/tables" && method === "GET") {
+        if (!isAdminLike && !me.can_import && !hasModuleExplicit(me, "import")) return err("Tai khoan khong co quyen import du lieu", 403);
+        if (!hasModule(me, "import")) return err("Tai khoan khong co quyen su dung module Quan ly du lieu dau vao", 403);
+        const out = [];
+        for (const t of BRIS_TYPES) {
+          for (const name of await listMonthlyTables(env, t.prefix)) {
+            const c = await env.DB.prepare('SELECT COUNT(*) n FROM "' + name + '"').first();
+            out.push({ table: name, code: t.code, name: t.name, rows: c ? c.n : 0, locked: await isTableLocked(env, name), last_import_at: await lastImportAt(env, name) });
+          }
+        }
+        out.sort((a, b) => a.table.localeCompare(b.table));
+        return json({ ok: true, tables: out });
+      }
+      if (path === "/api/bris/tables" && method === "DELETE") {
+        if (!isAdmin) return err("Chi admin moi duoc xoa bang du lieu di dong PTM", 403);
+        const name = String(url.searchParams.get("name") || "").trim();
+        if (!/^BRIS_P0[134]_\d{6}$/.test(name)) return err("Ten bang khong hop le", 422);
+        await env.DB.prepare('DROP TABLE IF EXISTS "' + name + '"').run();
+        return json({ ok: true, table: name });
+      }
+      if (path === "/api/bris/import" && method === "POST") {
+        if (!isAdminLike && !me.can_import && !hasModuleExplicit(me, "import")) return err("Tai khoan khong co quyen import du lieu", 403);
+        if (!hasModule(me, "import")) return err("Tai khoan khong co quyen su dung module Quan ly du lieu dau vao", 403);
+        const b = await readBody(request);
+        const t = brisTypeOf(String(b.type || ""));
+        if (!t) return err("Loai bieu BRIS khong hop le", 422);
+        const mode = b.mode === "replace" ? "replace" : b.mode === "create" ? "create" : "update";
+        const thang = Number(b.thang);
+        const nam = Number(b.nam);
+        if (!thang || thang < 1 || thang > 12 || !nam || nam < 2000 || nam > 2100) return err("Thang/nam import khong hop le", 422);
+        const columns = t.columns.map(([n, ty]) => [n, ty]);
+        const colNames = columns.map(([n]) => n);
+        const labelToIdx = new Map();
+        t.columns.forEach(([, , label], idx) => { const nk = normBrisHdr(label); if (!labelToIdx.has(nk)) labelToIdx.set(nk, idx); });
+        const colIndex = colNames.map(() => -1);
+        const fileHeaders = Array.isArray(b.headers) ? b.headers.map((h) => String(h == null ? "" : h)) : [];
+        const skippedHeaders = [];
+        const dupHeaders = [];
+        fileHeaders.forEach((h, i) => {
+          const ci = labelToIdx.get(normBrisHdr(h));
+          if (ci === undefined) { if (String(h).trim() !== "") skippedHeaders.push(h); return; }
+          if (colIndex[ci] === -1) colIndex[ci] = i;
+          else if (String(h).trim() !== "") dupHeaders.push(h);
+        });
+        const mappedCols = colIndex.filter((i) => i >= 0).length;
+        if (!mappedCols) return err("Khong co cot nao trong file khop voi dinh nghia bieu " + t.code + ". Hay kiem tra lai hang tieu de cua file.", 422);
+        const phoneIdx = colNames.indexOf(t.phone);
+        if (colIndex[phoneIdx] < 0) return err("File thieu cot bat buoc '" + t.columns[phoneIdx][2] + "'. Hay kiem tra lai hang tieu de cua file.", 422);
+        const rawRows = Array.isArray(b.rows) ? b.rows : [];
+        const rows = [];
+        let skippedEmptyPhone = 0;
+        for (const row of rawRows) {
+          if (!Array.isArray(row) || !row.some((v) => v !== null && v !== undefined && String(v).trim() !== "")) continue;
+          if (!String(row[colIndex[phoneIdx]] ?? "").trim()) { skippedEmptyPhone++; continue; }
+          rows.push(row);
+        }
+        if (!rows.length) return err("Khong co dong du lieu nao de import (cac dong deu thieu " + t.columns[phoneIdx][2] + ").", 422);
+        const table = monthTableName(t.prefix, nam + "-" + String(thang).padStart(2, "0"));
+        if (mode === "replace" && !isAdmin) {
+          const locked = await isTableLocked(env, table);
+          if (locked) return err("Bang du lieu " + table + " dang bi khoa thay the. Chi admin moi duoc thay the du lieu cua bang nay. Lien he admin de mo khoa neu can.", 403);
+        }
+        if (mode === "create") {
+          const ex = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name = ?").bind(table).first();
+          if (ex) return err("Bang du lieu " + table + " da ton tai. Hay dung che do 'Cap nhat' de nap them du lieu, hoac 'Thay the' de xoa du lieu cu va nap lai tu dau.", 409);
+        }
+        if (mode === "replace") {
+          await env.DB.prepare('DROP TABLE IF EXISTS "' + table + '"').run();
+        }
+        await env.DB.prepare(createTableSQL(table, columns)).run();
+        await ensureListColumns(env, table, columns);
+        const sql =
+          'INSERT INTO "' + table + '" (' + colNames.map((n) => '"' + n + '"').join(", ") +
+          ", imported_by) VALUES (" + colNames.map(() => "?").join(", ") + ", ?)";
+        let inserted = 0;
+        const CHUNK = 100;
+        for (let i = 0; i < rows.length; i += CHUNK) {
+          const batch = rows.slice(i, i + CHUNK).map((row) => {
+            const vals = colNames.map((n, idx) => {
+              const v = colIndex[idx] >= 0 ? row[colIndex[idx]] : undefined;
+              return toText(v);
+            });
+            vals.push(me.username);
+            return env.DB.prepare(sql).bind(...vals);
+          });
+          await env.DB.batch(batch);
+          inserted += batch.length;
+        }
+        return json({ ok: true, table, type: t.code, inserted, skipped_empty_phone: skippedEmptyPhone, mode, mapped_cols: mappedCols, total_cols: colNames.length, skipped_headers: skippedHeaders.slice(0, 10), dup_headers: dupHeaders.slice(0, 10) });
+      }
       // theo NV". Nguon: bang CSKBH_MMYYYY (5.11/5.10) + tai khoan diem ban +
       // bang kenh_ban thang do (ma NV quan ly) + bang cbcnv (ten NV).
       // Join dong CS (26/11/2026, anh Tuan): ma_diem_ban (CSKBH) map voi

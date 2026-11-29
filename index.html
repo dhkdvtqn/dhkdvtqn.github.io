@@ -1480,6 +1480,7 @@ html.is-mobile #appRoot #careNvBody td:nth-child(3),html.is-mobile #appRoot #ovP
             <button class="nav-btn nav-sub" data-panel="panel-import-ttcskh-data">📥 Import dữ liệu TTCSKH</button>
             <button class="nav-btn nav-sub" data-panel="panel-gsheet">🔄 Đồng bộ Google Sheet</button>
             <button class="nav-btn nav-sub" data-panel="panel-import-cskbh">📥 Import kết quả chăm sóc kênh bán</button>
+            <button class="nav-btn nav-sub" data-panel="panel-import-bris">📥 Import số liệu di động PTM</button>
           </div>
         </div>
         <button class="nav-btn" data-panel="panel-channelmap">🗺️ Bản đồ kênh bán</button>
@@ -2409,6 +2410,22 @@ html.is-mobile #appRoot #careNvBody td:nth-child(3),html.is-mobile #appRoot #ovP
             <div id="cskbhPreview" style="margin-top:10px"></div>
             <h3 style="margin:22px 0 8px;color:var(--blue-dark)">Bảng dữ liệu chăm sóc kênh bán đã import</h3>
             <div class="tbl-wrap"><table class="data"><thead><tr><th>Bảng tháng</th><th>Loại dữ liệu</th><th>Số dòng</th><th>Import gần nhất</th><th>Trạng thái</th><th></th></tr></thead><tbody id="cskbhTablesBody"><tr><td colspan="6">Chưa tải danh sách bảng.</td></tr></tbody></table></div>
+        </section>
+        <section class="panel hidden" id="panel-import-bris">
+          <h2>Import số liệu di động PTM</h2>
+            <p class="desc">Import 3 biểu BRIS (file Excel .xls/.xlsx/.csv) lên CSDL D1 theo từng tháng — nguồn số liệu duy nhất cho Dashboard di động PTM. Mỗi tháng mỗi biểu tạo một bảng riêng: <code class="inl">BRIS_P01_MMYYYY</code> (di động trả trước PTM, 70 cột), <code class="inl">BRIS_P03_MMYYYY</code> (di động trả sau PTM, 61 cột), <code class="inl">BRIS_P04_MMYYYY</code> (TB di động mua gói, 37 cột). Hệ thống <b>tự tìm hàng tiêu đề</b> (hàng chứa cột Số TB / Thuê bao) trong 12 hàng đầu và <b>map cột theo tên</b>. Dòng thiếu Số TB/Thuê bao sẽ bị bỏ qua. 3 chế độ import: <b>Tạo mới</b> (bảng tháng chưa có mới import được), <b>Cập nhật</b> (nạp thêm dòng vào bảng tháng đã có), <b>Thay thế</b> (xóa toàn bộ bảng tháng rồi nạp lại). Lưu ý: biểu P01 có 2 cột trùng nội dung "Chu kỳ gói" và "CHU_KY_GOI" — hệ thống lấy cột đầu, cột sau được báo trong danh sách cột bỏ qua.</p>
+            <div class="form-grid">
+              <div><label>Loại biểu</label><select id="brisType"><option value="BRIS_P01">Số liệu biểu di động trả trước PTM (BRIS P01)</option><option value="BRIS_P03">Số liệu biểu di động trả sau PTM (BRIS P03)</option><option value="BRIS_P04">Số liệu biểu TB di động mua gói (BRIS P04)</option></select></div>
+              <div><label>Tháng</label><input type="number" id="brisMonth" min="1" max="12" /></div>
+              <div><label>Năm</label><input type="number" id="brisYear" min="2000" max="2100" /></div>
+              <div><label>Chế độ import</label><select id="brisMode"><option value="create">Tạo mới</option><option value="update">Cập nhật</option><option value="replace">Thay thế</option></select></div>
+              <div><label>File Excel dữ liệu</label><input type="file" id="brisFile" accept=".xlsx,.xls,.csv" /></div>
+            </div>
+            <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn gray" type="button" id="brisPreviewBtn">Xem trước</button><button class="btn blue" type="button" id="brisImpBtn">Import dữ liệu</button></div>
+            <div id="brisMsg" style="margin-top:6px"></div>
+            <div id="brisPreview" style="margin-top:10px"></div>
+            <h3 style="margin:22px 0 8px;color:var(--blue-dark)">Bảng dữ liệu di động PTM đã import</h3>
+            <div class="tbl-wrap"><table class="data"><thead><tr><th>Bảng tháng</th><th>Loại dữ liệu</th><th>Số dòng</th><th>Import gần nhất</th><th>Trạng thái</th><th></th></tr></thead><tbody id="brisTablesBody"><tr><td colspan="6">Chưa tải danh sách bảng.</td></tr></tbody></table></div>
         </section>
         <section class="panel hidden" id="panel-config">
           <h2>Cấu hình kết nối CSDL Cloudflare D1</h2>
@@ -4986,6 +5003,118 @@ export default {
 
       // ---- Tong hop cham soc kenh ban cua NVQL kenh ----
       // Dung cho: bang diem tin NVQL tren Dashboard KBH + muc &quot;Tong hop CS KBH
+      // ---- So lieu di dong PTM (module 5.12 &quot;Import so lieu di dong PTM&quot;) ----
+      // 3 bieu BRIS, moi thang 1 bang BRIS_Pxx_MMYYYY. Map cot THEO TEN
+      // (chuan hoa bo dau, GIU phan trong ngoac — P04 co 2 cot &quot;Loai thue bao
+      // (thang)&quot; / &quot;(Nam)&quot; phan biet nho ngoac; P03 co &quot;Ma don vi (DTCP)&quot;).
+      // Dong thieu So TB/Thue bao bi bo qua (VD: dong chu ky cuoi file).
+      // P01 co 2 cot trung nghia &quot;Chu ky goi&quot; (cot 25) va &quot;CHU_KY_GOI&quot; (cot 62):
+      // lay cot dau, cot sau roi vao skipped_headers (file mau: 2 cot cung gia tri).
+      // Day la NGUON DUY NHAT cho Dashboard di dong PTM (anh Tuan chot 29/11/2026);
+      // quy tac tong hop SL/DT tu 3 bang nay se mo ta sau — hien dashboard van doc
+      // SMCS + TNTTTB tam thoi.
+      const BRIS_TYPES = [
+        { code: &quot;BRIS_P01&quot;, name: &quot;Số liệu biểu di động trả trước PTM (BRIS P01)&quot;, prefix: &quot;BRIS_P01&quot;, phone: &quot;so_tb&quot;, columns: [[&quot;stt&quot;, &quot;TEXT&quot;, &quot;STT&quot;], [&quot;ma_don_vi&quot;, &quot;TEXT&quot;, &quot;Mã đơn vị&quot;], [&quot;don_vi&quot;, &quot;TEXT&quot;, &quot;Đơn vị&quot;], [&quot;phong_bh&quot;, &quot;TEXT&quot;, &quot;Phòng BH&quot;], [&quot;to_ban_hang&quot;, &quot;TEXT&quot;, &quot;Tổ bán hàng&quot;], [&quot;so_tb&quot;, &quot;TEXT&quot;, &quot;Số TB&quot;], [&quot;hinh_thuc_hoa_mang&quot;, &quot;TEXT&quot;, &quot;Hình thức hòa mạng&quot;], [&quot;loai_sim&quot;, &quot;TEXT&quot;, &quot;Loại SIM&quot;], [&quot;acc_name&quot;, &quot;TEXT&quot;, &quot;ACC NAME&quot;], [&quot;ngay_kich_hoat&quot;, &quot;TEXT&quot;, &quot;Ngày kích hoạt&quot;], [&quot;user_eload_dk_tttb&quot;, &quot;TEXT&quot;, &quot;User/ Eload ĐK TTTB&quot;], [&quot;cong_cu_dktttb&quot;, &quot;TEXT&quot;, &quot;Công cụ ĐKTTTB&quot;], [&quot;loai_kenh_nguoi_phat_trien_tb_dtcp&quot;, &quot;TEXT&quot;, &quot;Loại kênh người phát triển TB (DTCP)&quot;], [&quot;thanh_vien_kenh_cua_nguoi_phat_trien_tb_dtcp&quot;, &quot;TEXT&quot;, &quot;Thành viên kênh của người phát triển TB (DTCP)&quot;], [&quot;loai_kenh_cua_user_dang_ky_thong_tin_tb&quot;, &quot;TEXT&quot;, &quot;Loại kênh của User đăng ký thông tin TB&quot;], [&quot;thanh_vien_kenh_cua_user_dang_ky_tttb&quot;, &quot;TEXT&quot;, &quot;Thành viên kênh của user đăng ký TTTB&quot;], [&quot;ma_hrm_user_quan_ly_user_dang_ky_tttb&quot;, &quot;TEXT&quot;, &quot;Mã hrm user quản lý/user đăng ký TTTB&quot;], [&quot;ho_ten_user_quan_ly_user_dang_ky_tttb&quot;, &quot;TEXT&quot;, &quot;Họ tên user quản lý/user đăng ký TTTB&quot;], [&quot;diem_cham_tiep_thi_tb&quot;, &quot;TEXT&quot;, &quot;Điểm chạm tiếp thị TB&quot;], [&quot;ngay_tao_don_hang&quot;, &quot;TEXT&quot;, &quot;Ngày tạo đơn hàng&quot;], [&quot;ngay_hoan_thanh_don_hang&quot;, &quot;TEXT&quot;, &quot;Ngày hoàn thành đơn hàng&quot;], [&quot;doanh_thu_hoa_mang&quot;, &quot;TEXT&quot;, &quot;Doanh thu hòa mạng&quot;], [&quot;doanh_thu_goi&quot;, &quot;TEXT&quot;, &quot;Doanh thu gói&quot;], [&quot;ten_goi_cuoc&quot;, &quot;TEXT&quot;, &quot;Tên gói cước&quot;], [&quot;chu_ky_goi&quot;, &quot;TEXT&quot;, &quot;Chu kỳ gói&quot;], [&quot;user_dang_ky_goi_ma_hrm_quan_ly_user_dang_ky_goi&quot;, &quot;TEXT&quot;, &quot;User đăng ký gói/Mã HRM quản lý user đăng ký gói&quot;], [&quot;tinh_user_dang_ky_goi&quot;, &quot;TEXT&quot;, &quot;Tỉnh user đăng ký gói&quot;], [&quot;thu_lao_ban_goi_tam_tinh&quot;, &quot;TEXT&quot;, &quot;Thù lao bán gói (tạm tính)&quot;], [&quot;dt_tkc&quot;, &quot;TEXT&quot;, &quot;DT TKC&quot;], [&quot;ma_cua_user_tiep_thi_tb&quot;, &quot;TEXT&quot;, &quot;Mã của user tiếp thị TB&quot;], [&quot;so_dt_user_tiep_thi&quot;, &quot;TEXT&quot;, &quot;Số ĐT user tiếp thị&quot;], [&quot;loai_kenh_cua_user_tiep_thi&quot;, &quot;TEXT&quot;, &quot;Loại kênh của User tiếp thị&quot;], [&quot;thanh_vien_kenh_cua_user_tiep_thi&quot;, &quot;TEXT&quot;, &quot;Thành viên kênh của user tiếp thị&quot;], [&quot;ho_ten_nhan_vien_quan_ly_user_tiep_thi_tb&quot;, &quot;TEXT&quot;, &quot;Họ tên nhân viên quản lý user tiếp thị TB&quot;], [&quot;ma_hrm_cua_nhan_vien_quan_ly_user_tiep_thi_tb&quot;, &quot;TEXT&quot;, &quot;Mã HRM của nhân viên quản lý user tiếp thị TB&quot;], [&quot;to_bh_tiep_thi_tb&quot;, &quot;TEXT&quot;, &quot;Tổ BH tiếp thị TB&quot;], [&quot;phong_bh_tiep_thi_tb&quot;, &quot;TEXT&quot;, &quot;Phòng BH tiếp thị TB&quot;], [&quot;ttkd_tiep_thi_tb&quot;, &quot;TEXT&quot;, &quot;TTKD tiếp thị TB&quot;], [&quot;tinh_psc_theo_5917&quot;, &quot;TEXT&quot;, &quot;Tỉnh PSC (Theo 5917)&quot;], [&quot;tinh_xuat_ban&quot;, &quot;TEXT&quot;, &quot;Tỉnh xuất bán&quot;], [&quot;hinh_thuc_giao_hang&quot;, &quot;TEXT&quot;, &quot;Hình thức giao hàng&quot;], [&quot;loai_don_hang&quot;, &quot;TEXT&quot;, &quot;Loại đơn hàng&quot;], [&quot;loai_the_sim&quot;, &quot;TEXT&quot;, &quot;Loại thẻ sim&quot;], [&quot;hinh_thuc_thanh_toan&quot;, &quot;TEXT&quot;, &quot;Hình thức thanh toán&quot;], [&quot;ma_dhsx&quot;, &quot;TEXT&quot;, &quot;Mã DHSX&quot;], [&quot;ma_hrm_nhan_vien_tao_don_hang&quot;, &quot;TEXT&quot;, &quot;Mã HRM nhân viên tạo đơn hàng&quot;], [&quot;thanh_vien_kenh_nhan_vien_tao_don_hang&quot;, &quot;TEXT&quot;, &quot;Thành viên kênh nhân viên tạo đơn hàng&quot;], [&quot;pbh_quan_ly_nguoi_tao_don_hang&quot;, &quot;TEXT&quot;, &quot;PBH quản lý người tạo đơn hàng&quot;], [&quot;tinh_quan_ly_nhan_vien_tao_don_hang&quot;, &quot;TEXT&quot;, &quot;Tỉnh quản lý nhân viên tạo đơn hàng&quot;], [&quot;doi_tuong_khach_hang&quot;, &quot;TEXT&quot;, &quot;Đối tượng khách hàng&quot;], [&quot;ma_hrm_nguoi_giao_hang&quot;, &quot;TEXT&quot;, &quot;Mã HRM người giao hàng&quot;], [&quot;ten_nguoi_giao_hang&quot;, &quot;TEXT&quot;, &quot;Tên người giao hàng&quot;], [&quot;loai_kenh_nguoi_giao_hang&quot;, &quot;TEXT&quot;, &quot;Loại kênh người giao hàng&quot;], [&quot;thanh_vien_kenh_nguoi_giao_hang&quot;, &quot;TEXT&quot;, &quot;Thành viên kênh người giao hàng&quot;], [&quot;phong_ban_hang_ql_nv_giao_hang&quot;, &quot;TEXT&quot;, &quot;Phòng bán hàng QL NV giao hàng&quot;], [&quot;tinh_ql_nv_giao_hang&quot;, &quot;TEXT&quot;, &quot;Tỉnh QL NV giao hàng&quot;], [&quot;registermethod_dk_tttb_truoc_dong_kit&quot;, &quot;TEXT&quot;, &quot;RegisterMethod ĐK TTTB trước đóng KIT&quot;], [&quot;ma_goi_bundle&quot;, &quot;TEXT&quot;, &quot;Mã gói Bundle&quot;], [&quot;doanh_thu_goi_bundle&quot;, &quot;TEXT&quot;, &quot;Doanh thu gói Bundle&quot;], [&quot;chu_ky_goi_bundle&quot;, &quot;TEXT&quot;, &quot;Chu kỳ gói Bundle&quot;], [&quot;san_pham&quot;, &quot;TEXT&quot;, &quot;SAN_PHAM&quot;], [&quot;don_vi_chu_ky&quot;, &quot;TEXT&quot;, &quot;DON_VI_CHU_KY&quot;], [&quot;gia_goi_cuoc&quot;, &quot;TEXT&quot;, &quot;GIA_GOI_CUOC&quot;], [&quot;user_ghi_nhan_dtcp&quot;, &quot;TEXT&quot;, &quot;User ghi nhận DTCP&quot;], [&quot;ma_hrm_user_ghi_nhan_dtcp&quot;, &quot;TEXT&quot;, &quot;Mã HRM user ghi nhận DTCP&quot;], [&quot;trang_thai_tb_dong_kit&quot;, &quot;TEXT&quot;, &quot;Trạng thái TB đóng KIT&quot;], [&quot;ma_tinh_xuat_ban&quot;, &quot;TEXT&quot;, &quot;Mã tỉnh xuất bán&quot;], [&quot;so_dt_lien_he_thu_2&quot;, &quot;TEXT&quot;, &quot;Số ĐT liên hệ thứ 2&quot;], [&quot;user_phe_duyet_video_call&quot;, &quot;TEXT&quot;, &quot;user phê duyệt Video Call&quot;], [&quot;ma_kbh&quot;, &quot;TEXT&quot;, &quot;Mã KBH&quot;]] },
+        { code: &quot;BRIS_P03&quot;, name: &quot;Số liệu biểu di động trả sau PTM (BRIS P03)&quot;, prefix: &quot;BRIS_P03&quot;, phone: &quot;thue_bao&quot;, columns: [[&quot;stt&quot;, &quot;TEXT&quot;, &quot;STT&quot;], [&quot;ma_don_vi_dtcp&quot;, &quot;TEXT&quot;, &quot;Mã đơn vị (DTCP)&quot;], [&quot;don_vi_dtcp&quot;, &quot;TEXT&quot;, &quot;Đơn vị (DTCP)&quot;], [&quot;phong_bh_dtcp&quot;, &quot;TEXT&quot;, &quot;Phòng BH (DTCP)&quot;], [&quot;to_ban_hang_dtcp&quot;, &quot;TEXT&quot;, &quot;Tổ bán hàng (DTCP)&quot;], [&quot;thue_bao&quot;, &quot;TEXT&quot;, &quot;Thuê bao&quot;], [&quot;ma_nguoi_gt&quot;, &quot;TEXT&quot;, &quot;Mã Người GT&quot;], [&quot;ho_ten_nguoi_gt&quot;, &quot;TEXT&quot;, &quot;Họ tên người GT&quot;], [&quot;loai_kenh_nguoi_gt&quot;, &quot;TEXT&quot;, &quot;Loại kênh người GT&quot;], [&quot;thanh_vien_kenh_nguoi_gt&quot;, &quot;TEXT&quot;, &quot;Thành viên kênh người GT&quot;], [&quot;user_hoan_thien_hop_dong&quot;, &quot;TEXT&quot;, &quot;User hoàn thiện hợp đồng&quot;], [&quot;ma_hrm_nguoi_hoan_thien_lap_hop_dong&quot;, &quot;TEXT&quot;, &quot;Mã HRM người hoàn thiện lập hợp đồng&quot;], [&quot;ho_va_ten_nguoi_hoan_thien_lap_hop_dong&quot;, &quot;TEXT&quot;, &quot;Họ và tên người hoàn thiện lập hợp đồng&quot;], [&quot;loai_kenh_dtcp&quot;, &quot;TEXT&quot;, &quot;Loại kênh (DTCP)&quot;], [&quot;thanh_vien_kenh_dtcp&quot;, &quot;TEXT&quot;, &quot;Thành viên kênh (DTCP)&quot;], [&quot;loai_kenh_user_hoan_thien_hop_dong&quot;, &quot;TEXT&quot;, &quot;Loại kênh user hoàn thiện hợp đồng&quot;], [&quot;thanh_vien_kenh_user_hoan_thien_hop_dong&quot;, &quot;TEXT&quot;, &quot;Thành viên kênh user hoàn thiện hợp đồng&quot;], [&quot;diem_cham_tiep_thi&quot;, &quot;TEXT&quot;, &quot;Điểm chạm tiếp thị&quot;], [&quot;loai_hm&quot;, &quot;TEXT&quot;, &quot;Loại HM&quot;], [&quot;ngay_hoan_thanh&quot;, &quot;TEXT&quot;, &quot;Ngày hoàn thành&quot;], [&quot;ma_nv_ctv_tiep_thi_tb&quot;, &quot;TEXT&quot;, &quot;Mã NV/CTV tiếp thị TB&quot;], [&quot;ho_ten_nv_ctv_tiep_thi_tb&quot;, &quot;TEXT&quot;, &quot;Họ tên NV/CTV tiếp thị TB&quot;], [&quot;ma_nv_quan_ly_nv_ctv_tiep_thi_tb&quot;, &quot;TEXT&quot;, &quot;Mã NV quản lý NV/CTV tiếp thị TB&quot;], [&quot;ho_ten_nv_quan_ly&quot;, &quot;TEXT&quot;, &quot;Họ tên NV quản lý&quot;], [&quot;loai_kenh_tiep_thi_tb&quot;, &quot;TEXT&quot;, &quot;Loại kênh tiếp thị TB&quot;], [&quot;thanh_vien_kenh_tiep_thi_tb&quot;, &quot;TEXT&quot;, &quot;Thành viên kênh tiếp thị TB&quot;], [&quot;don_vi_tiep_thi_tb&quot;, &quot;TEXT&quot;, &quot;Đơn vị tiếp thị TB&quot;], [&quot;phong_ban_hang_tiep_thi_tb&quot;, &quot;TEXT&quot;, &quot;Phòng bán hàng tiếp thị TB&quot;], [&quot;to_ban_hang_tiep_thi_tb&quot;, &quot;TEXT&quot;, &quot;Tổ bán hàng tiếp thị TB&quot;], [&quot;goi_cuoc&quot;, &quot;TEXT&quot;, &quot;Gói cước&quot;], [&quot;user_dang_ky_goi&quot;, &quot;TEXT&quot;, &quot;User đăng ký gói&quot;], [&quot;doanh_thu_hoa_mang&quot;, &quot;TEXT&quot;, &quot;Doanh thu hòa mạng&quot;], [&quot;loai_tb&quot;, &quot;TEXT&quot;, &quot;Loại TB&quot;], [&quot;ezcom&quot;, &quot;TEXT&quot;, &quot;EZCOM&quot;], [&quot;khdn&quot;, &quot;TEXT&quot;, &quot;KHDN&quot;], [&quot;mnp&quot;, &quot;TEXT&quot;, &quot;MNP&quot;], [&quot;s2t_6t&quot;, &quot;TEXT&quot;, &quot;S2T_6T&quot;], [&quot;doanh_thu_goi&quot;, &quot;TEXT&quot;, &quot;Doanh thu gói&quot;], [&quot;tong_cuoc_phat_sinh_cuoc_trong_goi_va_cuoc_ngoai_goi&quot;, &quot;TEXT&quot;, &quot;Tổng cước phát sinh (Cước trong gói và cước ngoài gói)&quot;], [&quot;no_cuoc&quot;, &quot;TEXT&quot;, &quot;Nợ cước&quot;], [&quot;chi_tra&quot;, &quot;TEXT&quot;, &quot;Chi trả&quot;], [&quot;tien_khuyen_khich&quot;, &quot;TEXT&quot;, &quot;Tiền khuyến khích&quot;], [&quot;so_dien_thoai_nguoi_tiep_thi&quot;, &quot;TEXT&quot;, &quot;Số điện thoại người tiếp thị&quot;], [&quot;loai_the_sim&quot;, &quot;TEXT&quot;, &quot;Loại thẻ SIM&quot;], [&quot;hinh_thuc_thanh_toan&quot;, &quot;TEXT&quot;, &quot;Hình thức thanh toán&quot;], [&quot;ma_dhsx&quot;, &quot;TEXT&quot;, &quot;Mã ĐHSX&quot;], [&quot;ma_hrm_nhan_vien_tao_don_hang&quot;, &quot;TEXT&quot;, &quot;Mã HRM nhân viên tạo đơn hàng&quot;], [&quot;ten_nhan_vien_tao_don_hang&quot;, &quot;TEXT&quot;, &quot;Tên nhân viên tạo đơn hàng&quot;], [&quot;thanh_vien_kenh_nhan_vien_tao_don_hang&quot;, &quot;TEXT&quot;, &quot;Thành viên kênh nhân viên tạo đơn hàng&quot;], [&quot;pbh_quan_ly_nguoi_tao_don_hang&quot;, &quot;TEXT&quot;, &quot;PBH quản lý người tạo đơn hàng&quot;], [&quot;tinh_quan_ly_nhan_vien_tao_don_hang&quot;, &quot;TEXT&quot;, &quot;Tỉnh quản lý nhân viên tạo đơn hàng&quot;], [&quot;nhom_loai_khach_hang&quot;, &quot;TEXT&quot;, &quot;Nhóm loại khách hàng&quot;], [&quot;ma_nguoi_giao_hang&quot;, &quot;TEXT&quot;, &quot;Mã người giao hàng&quot;], [&quot;ten_nguoi_giao_hang&quot;, &quot;TEXT&quot;, &quot;Tên người giao hàng&quot;], [&quot;loai_kenh_nguoi_giao_hang&quot;, &quot;TEXT&quot;, &quot;Loại kênh người giao hàng&quot;], [&quot;thanh_vien_kenh_nguoi_giao_hang&quot;, &quot;TEXT&quot;, &quot;Thành viên kênh người giao hàng&quot;], [&quot;phong_ban_hang_ql_nv_giao_hang&quot;, &quot;TEXT&quot;, &quot;Phòng bán hàng QL NV giao hàng&quot;], [&quot;tinh_ql_nv_giao_hang&quot;, &quot;TEXT&quot;, &quot;Tỉnh QL NV giao hàng&quot;], [&quot;user_ghi_nhan_dtcp&quot;, &quot;TEXT&quot;, &quot;User ghi nhận (DTCP)&quot;], [&quot;ma_hrm_user_ghi_nhan_dtcp&quot;, &quot;TEXT&quot;, &quot;Mã HRM user ghi nhận (DTCP)&quot;], [&quot;ma_kbh&quot;, &quot;TEXT&quot;, &quot;Mã KBH&quot;]] },
+        { code: &quot;BRIS_P04&quot;, name: &quot;Số liệu biểu TB di động mua gói (BRIS P04)&quot;, prefix: &quot;BRIS_P04&quot;, phone: &quot;so_tb&quot;, columns: [[&quot;stt&quot;, &quot;TEXT&quot;, &quot;STT&quot;], [&quot;ma_don_vi&quot;, &quot;TEXT&quot;, &quot;Mã đơn vị&quot;], [&quot;don_vi&quot;, &quot;TEXT&quot;, &quot;Đơn vị&quot;], [&quot;phong_bh&quot;, &quot;TEXT&quot;, &quot;Phòng BH&quot;], [&quot;to_bh&quot;, &quot;TEXT&quot;, &quot;Tổ BH&quot;], [&quot;so_tb&quot;, &quot;TEXT&quot;, &quot;Số TB&quot;], [&quot;ngay_kich_hoat&quot;, &quot;TEXT&quot;, &quot;Ngày kích hoạt&quot;], [&quot;loai_thue_bao_thang&quot;, &quot;TEXT&quot;, &quot;Loại thuê bao (tháng)&quot;], [&quot;loai_thue_bao_nam&quot;, &quot;TEXT&quot;, &quot;Loại thuê bao (Năm)&quot;], [&quot;ma_don_hang&quot;, &quot;TEXT&quot;, &quot;Mã đơn hàng&quot;], [&quot;ma_goi&quot;, &quot;TEXT&quot;, &quot;Mã gói&quot;], [&quot;chu_ky_goi&quot;, &quot;TEXT&quot;, &quot;Chu kỳ gói&quot;], [&quot;doanh_thu_ban_goi&quot;, &quot;TEXT&quot;, &quot;Doanh thu bán gói&quot;], [&quot;doanh_thu_ban_goi_phan_ky&quot;, &quot;TEXT&quot;, &quot;Doanh thu bán gói phân kỳ&quot;], [&quot;ngay_dang_ky_gia_han&quot;, &quot;TEXT&quot;, &quot;Ngày đăng ký/ gia hạn&quot;], [&quot;gia_goi_cuoc_thang&quot;, &quot;TEXT&quot;, &quot;Giá gói cước tháng&quot;], [&quot;loai_giao_dich&quot;, &quot;TEXT&quot;, &quot;Loại giao dịch&quot;], [&quot;hinh_thuc_thue_bao&quot;, &quot;TEXT&quot;, &quot;Hình thức thuê bao&quot;], [&quot;user_kenh_ban&quot;, &quot;TEXT&quot;, &quot;User kênh bán&quot;], [&quot;ho_ten_kenh_ban&quot;, &quot;TEXT&quot;, &quot;Họ tên kênh bán&quot;], [&quot;loai_kenh_ban&quot;, &quot;TEXT&quot;, &quot;Loại kênh bán&quot;], [&quot;thanh_vien_kenh_ban&quot;, &quot;TEXT&quot;, &quot;Thành viên kênh bán&quot;], [&quot;ma_hrm_nv_ban_goi_nv_quan_ly_kenh_ban&quot;, &quot;TEXT&quot;, &quot;Mã HRM NV bán gói/ NV quản lý kênh bán&quot;], [&quot;ho_ten_nv_ban_goi_nv_quan_ly_kenh_ban&quot;, &quot;TEXT&quot;, &quot;Họ tên NV bán gói/ NV quản lý kênh bán&quot;], [&quot;thu_lao_tam_tinh&quot;, &quot;TEXT&quot;, &quot;Thù lao tạm tính&quot;], [&quot;cong_cu_ban_goi&quot;, &quot;TEXT&quot;, &quot;Công cụ bán gói&quot;], [&quot;don_vi_psc_5917&quot;, &quot;TEXT&quot;, &quot;Đơn vị PSC (5917)&quot;], [&quot;phong_ban_hang_psc_5917&quot;, &quot;TEXT&quot;, &quot;Phòng bán hàng PSC (5917)&quot;], [&quot;loai_goi&quot;, &quot;TEXT&quot;, &quot;Loại gói&quot;], [&quot;thue_bao_hvc&quot;, &quot;TEXT&quot;, &quot;Thuê bao HVC&quot;], [&quot;loai_gd_ghep_ob_gia_han&quot;, &quot;TEXT&quot;, &quot;Loại GD ghép OB gia hạn&quot;], [&quot;loai_kenh_online&quot;, &quot;TEXT&quot;, &quot;Loại kênh online&quot;], [&quot;to_chuc_chuoi_online&quot;, &quot;TEXT&quot;, &quot;Tổ chức/chuỗi online&quot;], [&quot;don_vi_phat_trien_to_chuc_chuoi_online&quot;, &quot;TEXT&quot;, &quot;Đơn vị phát triển tổ chức/chuỗi online&quot;], [&quot;loai_hinh_to_chuc_chuoi_online&quot;, &quot;TEXT&quot;, &quot;Loại hình tổ chức chuỗi online&quot;], [&quot;kenh_ban_online&quot;, &quot;TEXT&quot;, &quot;Kênh bán online&quot;], [&quot;hinh_thuc_ban&quot;, &quot;TEXT&quot;, &quot;Hình thức bán&quot;]] },
+      ];
+      const brisTypeOf = (code) =&gt; BRIS_TYPES.find((t) =&gt; t.code === code) || null;
+      const normBrisHdr = (x) =&gt; String(x == null ? &quot;&quot; : x).toLowerCase().normalize(&quot;NFD&quot;).replace(/[\u0300-\u036f]/g, &quot;&quot;).replace(/đ/g, &quot;d&quot;).replace(/[^a-z0-9]/g, &quot;&quot;);
+      if (path === &quot;/api/bris/types&quot; &amp;&amp; method === &quot;GET&quot;) {
+        if (!isAdminLike &amp;&amp; !me.can_import &amp;&amp; !hasModuleExplicit(me, &quot;import&quot;)) return err(&quot;Tai khoan khong co quyen import du lieu&quot;, 403);
+        if (!hasModule(me, &quot;import&quot;)) return err(&quot;Tai khoan khong co quyen su dung module Quan ly du lieu dau vao&quot;, 403);
+        return json({ ok: true, types: BRIS_TYPES.map((t) =&gt; ({ code: t.code, name: t.name, prefix: t.prefix, phone: t.phone, columns: t.columns.map(([key, type, label]) =&gt; ({ key, type, label })) })) });
+      }
+      if (path === &quot;/api/bris/tables&quot; &amp;&amp; method === &quot;GET&quot;) {
+        if (!isAdminLike &amp;&amp; !me.can_import &amp;&amp; !hasModuleExplicit(me, &quot;import&quot;)) return err(&quot;Tai khoan khong co quyen import du lieu&quot;, 403);
+        if (!hasModule(me, &quot;import&quot;)) return err(&quot;Tai khoan khong co quyen su dung module Quan ly du lieu dau vao&quot;, 403);
+        const out = [];
+        for (const t of BRIS_TYPES) {
+          for (const name of await listMonthlyTables(env, t.prefix)) {
+            const c = await env.DB.prepare(&#x27;SELECT COUNT(*) n FROM &quot;&#x27; + name + &#x27;&quot;&#x27;).first();
+            out.push({ table: name, code: t.code, name: t.name, rows: c ? c.n : 0, locked: await isTableLocked(env, name), last_import_at: await lastImportAt(env, name) });
+          }
+        }
+        out.sort((a, b) =&gt; a.table.localeCompare(b.table));
+        return json({ ok: true, tables: out });
+      }
+      if (path === &quot;/api/bris/tables&quot; &amp;&amp; method === &quot;DELETE&quot;) {
+        if (!isAdmin) return err(&quot;Chi admin moi duoc xoa bang du lieu di dong PTM&quot;, 403);
+        const name = String(url.searchParams.get(&quot;name&quot;) || &quot;&quot;).trim();
+        if (!/^BRIS_P0[134]_\d{6}$/.test(name)) return err(&quot;Ten bang khong hop le&quot;, 422);
+        await env.DB.prepare(&#x27;DROP TABLE IF EXISTS &quot;&#x27; + name + &#x27;&quot;&#x27;).run();
+        return json({ ok: true, table: name });
+      }
+      if (path === &quot;/api/bris/import&quot; &amp;&amp; method === &quot;POST&quot;) {
+        if (!isAdminLike &amp;&amp; !me.can_import &amp;&amp; !hasModuleExplicit(me, &quot;import&quot;)) return err(&quot;Tai khoan khong co quyen import du lieu&quot;, 403);
+        if (!hasModule(me, &quot;import&quot;)) return err(&quot;Tai khoan khong co quyen su dung module Quan ly du lieu dau vao&quot;, 403);
+        const b = await readBody(request);
+        const t = brisTypeOf(String(b.type || &quot;&quot;));
+        if (!t) return err(&quot;Loai bieu BRIS khong hop le&quot;, 422);
+        const mode = b.mode === &quot;replace&quot; ? &quot;replace&quot; : b.mode === &quot;create&quot; ? &quot;create&quot; : &quot;update&quot;;
+        const thang = Number(b.thang);
+        const nam = Number(b.nam);
+        if (!thang || thang &lt; 1 || thang &gt; 12 || !nam || nam &lt; 2000 || nam &gt; 2100) return err(&quot;Thang/nam import khong hop le&quot;, 422);
+        const columns = t.columns.map(([n, ty]) =&gt; [n, ty]);
+        const colNames = columns.map(([n]) =&gt; n);
+        const labelToIdx = new Map();
+        t.columns.forEach(([, , label], idx) =&gt; { const nk = normBrisHdr(label); if (!labelToIdx.has(nk)) labelToIdx.set(nk, idx); });
+        const colIndex = colNames.map(() =&gt; -1);
+        const fileHeaders = Array.isArray(b.headers) ? b.headers.map((h) =&gt; String(h == null ? &quot;&quot; : h)) : [];
+        const skippedHeaders = [];
+        const dupHeaders = [];
+        fileHeaders.forEach((h, i) =&gt; {
+          const ci = labelToIdx.get(normBrisHdr(h));
+          if (ci === undefined) { if (String(h).trim() !== &quot;&quot;) skippedHeaders.push(h); return; }
+          if (colIndex[ci] === -1) colIndex[ci] = i;
+          else if (String(h).trim() !== &quot;&quot;) dupHeaders.push(h);
+        });
+        const mappedCols = colIndex.filter((i) =&gt; i &gt;= 0).length;
+        if (!mappedCols) return err(&quot;Khong co cot nao trong file khop voi dinh nghia bieu &quot; + t.code + &quot;. Hay kiem tra lai hang tieu de cua file.&quot;, 422);
+        const phoneIdx = colNames.indexOf(t.phone);
+        if (colIndex[phoneIdx] &lt; 0) return err(&quot;File thieu cot bat buoc &#x27;&quot; + t.columns[phoneIdx][2] + &quot;&#x27;. Hay kiem tra lai hang tieu de cua file.&quot;, 422);
+        const rawRows = Array.isArray(b.rows) ? b.rows : [];
+        const rows = [];
+        let skippedEmptyPhone = 0;
+        for (const row of rawRows) {
+          if (!Array.isArray(row) || !row.some((v) =&gt; v !== null &amp;&amp; v !== undefined &amp;&amp; String(v).trim() !== &quot;&quot;)) continue;
+          if (!String(row[colIndex[phoneIdx]] ?? &quot;&quot;).trim()) { skippedEmptyPhone++; continue; }
+          rows.push(row);
+        }
+        if (!rows.length) return err(&quot;Khong co dong du lieu nao de import (cac dong deu thieu &quot; + t.columns[phoneIdx][2] + &quot;).&quot;, 422);
+        const table = monthTableName(t.prefix, nam + &quot;-&quot; + String(thang).padStart(2, &quot;0&quot;));
+        if (mode === &quot;replace&quot; &amp;&amp; !isAdmin) {
+          const locked = await isTableLocked(env, table);
+          if (locked) return err(&quot;Bang du lieu &quot; + table + &quot; dang bi khoa thay the. Chi admin moi duoc thay the du lieu cua bang nay. Lien he admin de mo khoa neu can.&quot;, 403);
+        }
+        if (mode === &quot;create&quot;) {
+          const ex = await env.DB.prepare(&quot;SELECT name FROM sqlite_master WHERE type=&#x27;table&#x27; AND name = ?&quot;).bind(table).first();
+          if (ex) return err(&quot;Bang du lieu &quot; + table + &quot; da ton tai. Hay dung che do &#x27;Cap nhat&#x27; de nap them du lieu, hoac &#x27;Thay the&#x27; de xoa du lieu cu va nap lai tu dau.&quot;, 409);
+        }
+        if (mode === &quot;replace&quot;) {
+          await env.DB.prepare(&#x27;DROP TABLE IF EXISTS &quot;&#x27; + table + &#x27;&quot;&#x27;).run();
+        }
+        await env.DB.prepare(createTableSQL(table, columns)).run();
+        await ensureListColumns(env, table, columns);
+        const sql =
+          &#x27;INSERT INTO &quot;&#x27; + table + &#x27;&quot; (&#x27; + colNames.map((n) =&gt; &#x27;&quot;&#x27; + n + &#x27;&quot;&#x27;).join(&quot;, &quot;) +
+          &quot;, imported_by) VALUES (&quot; + colNames.map(() =&gt; &quot;?&quot;).join(&quot;, &quot;) + &quot;, ?)&quot;;
+        let inserted = 0;
+        const CHUNK = 100;
+        for (let i = 0; i &lt; rows.length; i += CHUNK) {
+          const batch = rows.slice(i, i + CHUNK).map((row) =&gt; {
+            const vals = colNames.map((n, idx) =&gt; {
+              const v = colIndex[idx] &gt;= 0 ? row[colIndex[idx]] : undefined;
+              return toText(v);
+            });
+            vals.push(me.username);
+            return env.DB.prepare(sql).bind(...vals);
+          });
+          await env.DB.batch(batch);
+          inserted += batch.length;
+        }
+        return json({ ok: true, table, type: t.code, inserted, skipped_empty_phone: skippedEmptyPhone, mode, mapped_cols: mappedCols, total_cols: colNames.length, skipped_headers: skippedHeaders.slice(0, 10), dup_headers: dupHeaders.slice(0, 10) });
+      }
       // theo NV&quot;. Nguon: bang CSKBH_MMYYYY (5.11/5.10) + tai khoan diem ban +
       // bang kenh_ban thang do (ma NV quan ly) + bang cbcnv (ten NV).
       // Join dong CS (26/11/2026, anh Tuan): ma_diem_ban (CSKBH) map voi
@@ -10013,7 +10142,7 @@ const MODULE_DEFS = [
 const PANEL_MODULES = {
   "panel-dashboard": "dashboard", "panel-salesdash": "salesdash", "panel-mobile": "mobiledash", "panel-ptm": "ptmdash", "panel-units": "units", "panel-users": "users", "panel-staff": "staff", "panel-import": "import",
   "panel-config": "config", "panel-reports": "reports", "panel-salesreport": "salesdash", "panel-salescare-nv": "salesdash", "panel-carereport": "reports", "panel-report-tttb": "reports", "panel-packages": "packages",
-  "panel-import-sales": "import", "panel-import-kb": "import", "panel-import-cb": "import", "panel-import-plan": "import", "panel-import-types": "import", "panel-import-loaikenh": "import", "panel-import-ttcskh": "import", "panel-import-ttcskh-data": "import", "panel-import-cskbh": "import",
+  "panel-import-sales": "import", "panel-import-kb": "import", "panel-import-cb": "import", "panel-import-plan": "import", "panel-import-types": "import", "panel-import-loaikenh": "import", "panel-import-ttcskh": "import", "panel-import-ttcskh-data": "import", "panel-import-cskbh": "import", "panel-import-bris": "import",
   "panel-gsheet": "gsheet",
   "panel-loginstats": "loginstats", "panel-care": "care", "panel-channelmap": "channelmap", "panel-settings": "settings",
   "panel-policy-new": "policy", "panel-policy-existing": "policy",
@@ -10102,7 +10231,7 @@ function refreshAuthUI() {
       const key = PANEL_MODULES[p];
       const isAdm = me.role === "admin", isSub = me.role === "subadmin";
       const ticked = (k) => !!(k && me.modules && me.modules.includes(k));
-      const isImpMain = p === "panel-import" || p === "panel-import-sales" || p === "panel-import-kb" || p === "panel-import-cb" || p === "panel-import-ttcskh-data" || p === "panel-import-cskbh";
+      const isImpMain = p === "panel-import" || p === "panel-import-sales" || p === "panel-import-kb" || p === "panel-import-cb" || p === "panel-import-ttcskh-data" || p === "panel-import-cskbh" || p === "panel-import-bris";
       const isImpAdmin = p === "panel-import-plan" || p === "panel-import-types" || p === "panel-import-loaikenh" || p === "panel-import-ttcskh" || p === "panel-gsheet";
       let show = true;
       if (isAdm) { show = true; }
@@ -10306,6 +10435,7 @@ function openPanel(panelId, btn) {
   if (panelId === "panel-import-ttcskh") { const pn = new Date(), pp2 = (x) => String(x).padStart(2, "0"); if (!$("ttkhMonth").value) $("ttkhMonth").value = pn.getFullYear() + "-" + pp2(pn.getMonth() + 1); if (!$("ttkhImpYear").value) $("ttkhImpYear").value = pn.getFullYear(); if (!$("ttkhViewYear").value) $("ttkhViewYear").value = pn.getFullYear(); }
   if (panelId === "panel-import-ttcskh-data") { const pn = new Date(); if (!$("ttdMonth").value) $("ttdMonth").value = pn.getMonth() + 1; if (!$("ttdYear").value) $("ttdYear").value = pn.getFullYear(); loadTtdTypes(); loadTtdTables(); }
   if (panelId === "panel-import-cskbh") { const pn = new Date(); if (!$("cskbhMonth").value) $("cskbhMonth").value = pn.getMonth() + 1; if (!$("cskbhYear").value) $("cskbhYear").value = pn.getFullYear(); loadCskbhTables(); }
+  if (panelId === "panel-import-bris") { const pn = new Date(); if (!$("brisMonth").value) $("brisMonth").value = pn.getMonth() + 1; if (!$("brisYear").value) $("brisYear").value = pn.getFullYear(); loadBrisTables(); }
   if (panelId === "panel-gsheet") loadGsheet();
   if (panelId === "panel-import-loaikenh") { loadLoaikenh(); const pn = new Date(); if (!$("lkMonth").value) $("lkMonth").value = pn.getMonth() + 1; if (!$("lkYear").value) $("lkYear").value = pn.getFullYear(); }
   if (panelId === "panel-reports") { loadDataTypes(); loadPosList(); }
@@ -14018,6 +14148,280 @@ $("cskbhTablesBody").addEventListener("click", async (e) => {
   if (!confirm("Xóa toàn bộ bảng " + name + "?")) return;
   try { await api("/api/cskbh/tables?name=" + encodeURIComponent(name), { method: "DELETE" }); loadCskbhTables(); }
   catch (err) { setMsg($("cskbhMsg"), "Lỗi: " + err.message, false); }
+});
+
+
+// ---------------- Import so lieu di dong PTM (5.12) ----------------
+const BRIS_FIELDS = {
+  "BRIS_P01": [
+    { key: "stt", label: "STT", kws: ["stt"] },
+    { key: "ma_don_vi", label: "Mã đơn vị", kws: ["madonvi"] },
+    { key: "don_vi", label: "Đơn vị", kws: ["donvi"] },
+    { key: "phong_bh", label: "Phòng BH", kws: ["phongbh"] },
+    { key: "to_ban_hang", label: "Tổ bán hàng", kws: ["tobanhang"] },
+    { key: "so_tb", label: "Số TB", kws: ["sotb"] },
+    { key: "hinh_thuc_hoa_mang", label: "Hình thức hòa mạng", kws: ["hinhthuchoamang"] },
+    { key: "loai_sim", label: "Loại SIM", kws: ["loaisim"] },
+    { key: "acc_name", label: "ACC NAME", kws: ["accname"] },
+    { key: "ngay_kich_hoat", label: "Ngày kích hoạt", kws: ["ngaykichhoat"] },
+    { key: "user_eload_dk_tttb", label: "User/ Eload ĐK TTTB", kws: ["usereloaddktttb"] },
+    { key: "cong_cu_dktttb", label: "Công cụ ĐKTTTB", kws: ["congcudktttb"] },
+    { key: "loai_kenh_nguoi_phat_trien_tb_dtcp", label: "Loại kênh người phát triển TB (DTCP)", kws: ["loaikenhnguoiphattrientbdtcp"] },
+    { key: "thanh_vien_kenh_cua_nguoi_phat_trien_tb_dtcp", label: "Thành viên kênh của người phát triển TB (DTCP)", kws: ["thanhvienkenhcuanguoiphattrientbdtcp"] },
+    { key: "loai_kenh_cua_user_dang_ky_thong_tin_tb", label: "Loại kênh của User đăng ký thông tin TB", kws: ["loaikenhcuauserdangkythongtintb"] },
+    { key: "thanh_vien_kenh_cua_user_dang_ky_tttb", label: "Thành viên kênh của user đăng ký TTTB", kws: ["thanhvienkenhcuauserdangkytttb"] },
+    { key: "ma_hrm_user_quan_ly_user_dang_ky_tttb", label: "Mã hrm user quản lý/user đăng ký TTTB", kws: ["mahrmuserquanlyuserdangkytttb"] },
+    { key: "ho_ten_user_quan_ly_user_dang_ky_tttb", label: "Họ tên user quản lý/user đăng ký TTTB", kws: ["hotenuserquanlyuserdangkytttb"] },
+    { key: "diem_cham_tiep_thi_tb", label: "Điểm chạm tiếp thị TB", kws: ["diemchamtiepthitb"] },
+    { key: "ngay_tao_don_hang", label: "Ngày tạo đơn hàng", kws: ["ngaytaodonhang"] },
+    { key: "ngay_hoan_thanh_don_hang", label: "Ngày hoàn thành đơn hàng", kws: ["ngayhoanthanhdonhang"] },
+    { key: "doanh_thu_hoa_mang", label: "Doanh thu hòa mạng", kws: ["doanhthuhoamang"] },
+    { key: "doanh_thu_goi", label: "Doanh thu gói", kws: ["doanhthugoi"] },
+    { key: "ten_goi_cuoc", label: "Tên gói cước", kws: ["tengoicuoc"] },
+    { key: "chu_ky_goi", label: "Chu kỳ gói", kws: ["chukygoi"] },
+    { key: "user_dang_ky_goi_ma_hrm_quan_ly_user_dang_ky_goi", label: "User đăng ký gói/Mã HRM quản lý user đăng ký gói", kws: ["userdangkygoimahrmquanlyuserdangkygoi"] },
+    { key: "tinh_user_dang_ky_goi", label: "Tỉnh user đăng ký gói", kws: ["tinhuserdangkygoi"] },
+    { key: "thu_lao_ban_goi_tam_tinh", label: "Thù lao bán gói (tạm tính)", kws: ["thulaobangoitamtinh"] },
+    { key: "dt_tkc", label: "DT TKC", kws: ["dttkc"] },
+    { key: "ma_cua_user_tiep_thi_tb", label: "Mã của user tiếp thị TB", kws: ["macuausertiepthitb"] },
+    { key: "so_dt_user_tiep_thi", label: "Số ĐT user tiếp thị", kws: ["sodtusertiepthi"] },
+    { key: "loai_kenh_cua_user_tiep_thi", label: "Loại kênh của User tiếp thị", kws: ["loaikenhcuausertiepthi"] },
+    { key: "thanh_vien_kenh_cua_user_tiep_thi", label: "Thành viên kênh của user tiếp thị", kws: ["thanhvienkenhcuausertiepthi"] },
+    { key: "ho_ten_nhan_vien_quan_ly_user_tiep_thi_tb", label: "Họ tên nhân viên quản lý user tiếp thị TB", kws: ["hotennhanvienquanlyusertiepthitb"] },
+    { key: "ma_hrm_cua_nhan_vien_quan_ly_user_tiep_thi_tb", label: "Mã HRM của nhân viên quản lý user tiếp thị TB", kws: ["mahrmcuanhanvienquanlyusertiepthitb"] },
+    { key: "to_bh_tiep_thi_tb", label: "Tổ BH tiếp thị TB", kws: ["tobhtiepthitb"] },
+    { key: "phong_bh_tiep_thi_tb", label: "Phòng BH tiếp thị TB", kws: ["phongbhtiepthitb"] },
+    { key: "ttkd_tiep_thi_tb", label: "TTKD tiếp thị TB", kws: ["ttkdtiepthitb"] },
+    { key: "tinh_psc_theo_5917", label: "Tỉnh PSC (Theo 5917)", kws: ["tinhpsctheo5917"] },
+    { key: "tinh_xuat_ban", label: "Tỉnh xuất bán", kws: ["tinhxuatban"] },
+    { key: "hinh_thuc_giao_hang", label: "Hình thức giao hàng", kws: ["hinhthucgiaohang"] },
+    { key: "loai_don_hang", label: "Loại đơn hàng", kws: ["loaidonhang"] },
+    { key: "loai_the_sim", label: "Loại thẻ sim", kws: ["loaithesim"] },
+    { key: "hinh_thuc_thanh_toan", label: "Hình thức thanh toán", kws: ["hinhthucthanhtoan"] },
+    { key: "ma_dhsx", label: "Mã DHSX", kws: ["madhsx"] },
+    { key: "ma_hrm_nhan_vien_tao_don_hang", label: "Mã HRM nhân viên tạo đơn hàng", kws: ["mahrmnhanvientaodonhang"] },
+    { key: "thanh_vien_kenh_nhan_vien_tao_don_hang", label: "Thành viên kênh nhân viên tạo đơn hàng", kws: ["thanhvienkenhnhanvientaodonhang"] },
+    { key: "pbh_quan_ly_nguoi_tao_don_hang", label: "PBH quản lý người tạo đơn hàng", kws: ["pbhquanlynguoitaodonhang"] },
+    { key: "tinh_quan_ly_nhan_vien_tao_don_hang", label: "Tỉnh quản lý nhân viên tạo đơn hàng", kws: ["tinhquanlynhanvientaodonhang"] },
+    { key: "doi_tuong_khach_hang", label: "Đối tượng khách hàng", kws: ["doituongkhachhang"] },
+    { key: "ma_hrm_nguoi_giao_hang", label: "Mã HRM người giao hàng", kws: ["mahrmnguoigiaohang"] },
+    { key: "ten_nguoi_giao_hang", label: "Tên người giao hàng", kws: ["tennguoigiaohang"] },
+    { key: "loai_kenh_nguoi_giao_hang", label: "Loại kênh người giao hàng", kws: ["loaikenhnguoigiaohang"] },
+    { key: "thanh_vien_kenh_nguoi_giao_hang", label: "Thành viên kênh người giao hàng", kws: ["thanhvienkenhnguoigiaohang"] },
+    { key: "phong_ban_hang_ql_nv_giao_hang", label: "Phòng bán hàng QL NV giao hàng", kws: ["phongbanhangqlnvgiaohang"] },
+    { key: "tinh_ql_nv_giao_hang", label: "Tỉnh QL NV giao hàng", kws: ["tinhqlnvgiaohang"] },
+    { key: "registermethod_dk_tttb_truoc_dong_kit", label: "RegisterMethod ĐK TTTB trước đóng KIT", kws: ["registermethoddktttbtruocdongkit"] },
+    { key: "ma_goi_bundle", label: "Mã gói Bundle", kws: ["magoibundle"] },
+    { key: "doanh_thu_goi_bundle", label: "Doanh thu gói Bundle", kws: ["doanhthugoibundle"] },
+    { key: "chu_ky_goi_bundle", label: "Chu kỳ gói Bundle", kws: ["chukygoibundle"] },
+    { key: "san_pham", label: "SAN_PHAM", kws: ["sanpham"] },
+    { key: "don_vi_chu_ky", label: "DON_VI_CHU_KY", kws: ["donvichuky"] },
+    { key: "gia_goi_cuoc", label: "GIA_GOI_CUOC", kws: ["giagoicuoc"] },
+    { key: "user_ghi_nhan_dtcp", label: "User ghi nhận DTCP", kws: ["userghinhandtcp"] },
+    { key: "ma_hrm_user_ghi_nhan_dtcp", label: "Mã HRM user ghi nhận DTCP", kws: ["mahrmuserghinhandtcp"] },
+    { key: "trang_thai_tb_dong_kit", label: "Trạng thái TB đóng KIT", kws: ["trangthaitbdongkit"] },
+    { key: "ma_tinh_xuat_ban", label: "Mã tỉnh xuất bán", kws: ["matinhxuatban"] },
+    { key: "so_dt_lien_he_thu_2", label: "Số ĐT liên hệ thứ 2", kws: ["sodtlienhethu2"] },
+    { key: "user_phe_duyet_video_call", label: "user phê duyệt Video Call", kws: ["userpheduyetvideocall"] },
+    { key: "ma_kbh", label: "Mã KBH", kws: ["makbh"] },
+  ],
+  "BRIS_P03": [
+    { key: "stt", label: "STT", kws: ["stt"] },
+    { key: "ma_don_vi_dtcp", label: "Mã đơn vị (DTCP)", kws: ["madonvidtcp"] },
+    { key: "don_vi_dtcp", label: "Đơn vị (DTCP)", kws: ["donvidtcp"] },
+    { key: "phong_bh_dtcp", label: "Phòng BH (DTCP)", kws: ["phongbhdtcp"] },
+    { key: "to_ban_hang_dtcp", label: "Tổ bán hàng (DTCP)", kws: ["tobanhangdtcp"] },
+    { key: "thue_bao", label: "Thuê bao", kws: ["thuebao"] },
+    { key: "ma_nguoi_gt", label: "Mã Người GT", kws: ["manguoigt"] },
+    { key: "ho_ten_nguoi_gt", label: "Họ tên người GT", kws: ["hotennguoigt"] },
+    { key: "loai_kenh_nguoi_gt", label: "Loại kênh người GT", kws: ["loaikenhnguoigt"] },
+    { key: "thanh_vien_kenh_nguoi_gt", label: "Thành viên kênh người GT", kws: ["thanhvienkenhnguoigt"] },
+    { key: "user_hoan_thien_hop_dong", label: "User hoàn thiện hợp đồng", kws: ["userhoanthienhopdong"] },
+    { key: "ma_hrm_nguoi_hoan_thien_lap_hop_dong", label: "Mã HRM người hoàn thiện lập hợp đồng", kws: ["mahrmnguoihoanthienlaphopdong"] },
+    { key: "ho_va_ten_nguoi_hoan_thien_lap_hop_dong", label: "Họ và tên người hoàn thiện lập hợp đồng", kws: ["hovatennguoihoanthienlaphopdong"] },
+    { key: "loai_kenh_dtcp", label: "Loại kênh (DTCP)", kws: ["loaikenhdtcp"] },
+    { key: "thanh_vien_kenh_dtcp", label: "Thành viên kênh (DTCP)", kws: ["thanhvienkenhdtcp"] },
+    { key: "loai_kenh_user_hoan_thien_hop_dong", label: "Loại kênh user hoàn thiện hợp đồng", kws: ["loaikenhuserhoanthienhopdong"] },
+    { key: "thanh_vien_kenh_user_hoan_thien_hop_dong", label: "Thành viên kênh user hoàn thiện hợp đồng", kws: ["thanhvienkenhuserhoanthienhopdong"] },
+    { key: "diem_cham_tiep_thi", label: "Điểm chạm tiếp thị", kws: ["diemchamtiepthi"] },
+    { key: "loai_hm", label: "Loại HM", kws: ["loaihm"] },
+    { key: "ngay_hoan_thanh", label: "Ngày hoàn thành", kws: ["ngayhoanthanh"] },
+    { key: "ma_nv_ctv_tiep_thi_tb", label: "Mã NV/CTV tiếp thị TB", kws: ["manvctvtiepthitb"] },
+    { key: "ho_ten_nv_ctv_tiep_thi_tb", label: "Họ tên NV/CTV tiếp thị TB", kws: ["hotennvctvtiepthitb"] },
+    { key: "ma_nv_quan_ly_nv_ctv_tiep_thi_tb", label: "Mã NV quản lý NV/CTV tiếp thị TB", kws: ["manvquanlynvctvtiepthitb"] },
+    { key: "ho_ten_nv_quan_ly", label: "Họ tên NV quản lý", kws: ["hotennvquanly"] },
+    { key: "loai_kenh_tiep_thi_tb", label: "Loại kênh tiếp thị TB", kws: ["loaikenhtiepthitb"] },
+    { key: "thanh_vien_kenh_tiep_thi_tb", label: "Thành viên kênh tiếp thị TB", kws: ["thanhvienkenhtiepthitb"] },
+    { key: "don_vi_tiep_thi_tb", label: "Đơn vị tiếp thị TB", kws: ["donvitiepthitb"] },
+    { key: "phong_ban_hang_tiep_thi_tb", label: "Phòng bán hàng tiếp thị TB", kws: ["phongbanhangtiepthitb"] },
+    { key: "to_ban_hang_tiep_thi_tb", label: "Tổ bán hàng tiếp thị TB", kws: ["tobanhangtiepthitb"] },
+    { key: "goi_cuoc", label: "Gói cước", kws: ["goicuoc"] },
+    { key: "user_dang_ky_goi", label: "User đăng ký gói", kws: ["userdangkygoi"] },
+    { key: "doanh_thu_hoa_mang", label: "Doanh thu hòa mạng", kws: ["doanhthuhoamang"] },
+    { key: "loai_tb", label: "Loại TB", kws: ["loaitb"] },
+    { key: "ezcom", label: "EZCOM", kws: ["ezcom"] },
+    { key: "khdn", label: "KHDN", kws: ["khdn"] },
+    { key: "mnp", label: "MNP", kws: ["mnp"] },
+    { key: "s2t_6t", label: "S2T_6T", kws: ["s2t6t"] },
+    { key: "doanh_thu_goi", label: "Doanh thu gói", kws: ["doanhthugoi"] },
+    { key: "tong_cuoc_phat_sinh_cuoc_trong_goi_va_cuoc_ngoai_goi", label: "Tổng cước phát sinh (Cước trong gói và cước ngoài gói)", kws: ["tongcuocphatsinhcuoctronggoivacuocngoaigoi"] },
+    { key: "no_cuoc", label: "Nợ cước", kws: ["nocuoc"] },
+    { key: "chi_tra", label: "Chi trả", kws: ["chitra"] },
+    { key: "tien_khuyen_khich", label: "Tiền khuyến khích", kws: ["tienkhuyenkhich"] },
+    { key: "so_dien_thoai_nguoi_tiep_thi", label: "Số điện thoại người tiếp thị", kws: ["sodienthoainguoitiepthi"] },
+    { key: "loai_the_sim", label: "Loại thẻ SIM", kws: ["loaithesim"] },
+    { key: "hinh_thuc_thanh_toan", label: "Hình thức thanh toán", kws: ["hinhthucthanhtoan"] },
+    { key: "ma_dhsx", label: "Mã ĐHSX", kws: ["madhsx"] },
+    { key: "ma_hrm_nhan_vien_tao_don_hang", label: "Mã HRM nhân viên tạo đơn hàng", kws: ["mahrmnhanvientaodonhang"] },
+    { key: "ten_nhan_vien_tao_don_hang", label: "Tên nhân viên tạo đơn hàng", kws: ["tennhanvientaodonhang"] },
+    { key: "thanh_vien_kenh_nhan_vien_tao_don_hang", label: "Thành viên kênh nhân viên tạo đơn hàng", kws: ["thanhvienkenhnhanvientaodonhang"] },
+    { key: "pbh_quan_ly_nguoi_tao_don_hang", label: "PBH quản lý người tạo đơn hàng", kws: ["pbhquanlynguoitaodonhang"] },
+    { key: "tinh_quan_ly_nhan_vien_tao_don_hang", label: "Tỉnh quản lý nhân viên tạo đơn hàng", kws: ["tinhquanlynhanvientaodonhang"] },
+    { key: "nhom_loai_khach_hang", label: "Nhóm loại khách hàng", kws: ["nhomloaikhachhang"] },
+    { key: "ma_nguoi_giao_hang", label: "Mã người giao hàng", kws: ["manguoigiaohang"] },
+    { key: "ten_nguoi_giao_hang", label: "Tên người giao hàng", kws: ["tennguoigiaohang"] },
+    { key: "loai_kenh_nguoi_giao_hang", label: "Loại kênh người giao hàng", kws: ["loaikenhnguoigiaohang"] },
+    { key: "thanh_vien_kenh_nguoi_giao_hang", label: "Thành viên kênh người giao hàng", kws: ["thanhvienkenhnguoigiaohang"] },
+    { key: "phong_ban_hang_ql_nv_giao_hang", label: "Phòng bán hàng QL NV giao hàng", kws: ["phongbanhangqlnvgiaohang"] },
+    { key: "tinh_ql_nv_giao_hang", label: "Tỉnh QL NV giao hàng", kws: ["tinhqlnvgiaohang"] },
+    { key: "user_ghi_nhan_dtcp", label: "User ghi nhận (DTCP)", kws: ["userghinhandtcp"] },
+    { key: "ma_hrm_user_ghi_nhan_dtcp", label: "Mã HRM user ghi nhận (DTCP)", kws: ["mahrmuserghinhandtcp"] },
+    { key: "ma_kbh", label: "Mã KBH", kws: ["makbh"] },
+  ],
+  "BRIS_P04": [
+    { key: "stt", label: "STT", kws: ["stt"] },
+    { key: "ma_don_vi", label: "Mã đơn vị", kws: ["madonvi"] },
+    { key: "don_vi", label: "Đơn vị", kws: ["donvi"] },
+    { key: "phong_bh", label: "Phòng BH", kws: ["phongbh"] },
+    { key: "to_bh", label: "Tổ BH", kws: ["tobh"] },
+    { key: "so_tb", label: "Số TB", kws: ["sotb"] },
+    { key: "ngay_kich_hoat", label: "Ngày kích hoạt", kws: ["ngaykichhoat"] },
+    { key: "loai_thue_bao_thang", label: "Loại thuê bao (tháng)", kws: ["loaithuebaothang"] },
+    { key: "loai_thue_bao_nam", label: "Loại thuê bao (Năm)", kws: ["loaithuebaonam"] },
+    { key: "ma_don_hang", label: "Mã đơn hàng", kws: ["madonhang"] },
+    { key: "ma_goi", label: "Mã gói", kws: ["magoi"] },
+    { key: "chu_ky_goi", label: "Chu kỳ gói", kws: ["chukygoi"] },
+    { key: "doanh_thu_ban_goi", label: "Doanh thu bán gói", kws: ["doanhthubangoi"] },
+    { key: "doanh_thu_ban_goi_phan_ky", label: "Doanh thu bán gói phân kỳ", kws: ["doanhthubangoiphanky"] },
+    { key: "ngay_dang_ky_gia_han", label: "Ngày đăng ký/ gia hạn", kws: ["ngaydangkygiahan"] },
+    { key: "gia_goi_cuoc_thang", label: "Giá gói cước tháng", kws: ["giagoicuocthang"] },
+    { key: "loai_giao_dich", label: "Loại giao dịch", kws: ["loaigiaodich"] },
+    { key: "hinh_thuc_thue_bao", label: "Hình thức thuê bao", kws: ["hinhthucthuebao"] },
+    { key: "user_kenh_ban", label: "User kênh bán", kws: ["userkenhban"] },
+    { key: "ho_ten_kenh_ban", label: "Họ tên kênh bán", kws: ["hotenkenhban"] },
+    { key: "loai_kenh_ban", label: "Loại kênh bán", kws: ["loaikenhban"] },
+    { key: "thanh_vien_kenh_ban", label: "Thành viên kênh bán", kws: ["thanhvienkenhban"] },
+    { key: "ma_hrm_nv_ban_goi_nv_quan_ly_kenh_ban", label: "Mã HRM NV bán gói/ NV quản lý kênh bán", kws: ["mahrmnvbangoinvquanlykenhban"] },
+    { key: "ho_ten_nv_ban_goi_nv_quan_ly_kenh_ban", label: "Họ tên NV bán gói/ NV quản lý kênh bán", kws: ["hotennvbangoinvquanlykenhban"] },
+    { key: "thu_lao_tam_tinh", label: "Thù lao tạm tính", kws: ["thulaotamtinh"] },
+    { key: "cong_cu_ban_goi", label: "Công cụ bán gói", kws: ["congcubangoi"] },
+    { key: "don_vi_psc_5917", label: "Đơn vị PSC (5917)", kws: ["donvipsc5917"] },
+    { key: "phong_ban_hang_psc_5917", label: "Phòng bán hàng PSC (5917)", kws: ["phongbanhangpsc5917"] },
+    { key: "loai_goi", label: "Loại gói", kws: ["loaigoi"] },
+    { key: "thue_bao_hvc", label: "Thuê bao HVC", kws: ["thuebaohvc"] },
+    { key: "loai_gd_ghep_ob_gia_han", label: "Loại GD ghép OB gia hạn", kws: ["loaigdghepobgiahan"] },
+    { key: "loai_kenh_online", label: "Loại kênh online", kws: ["loaikenhonline"] },
+    { key: "to_chuc_chuoi_online", label: "Tổ chức/chuỗi online", kws: ["tochucchuoionline"] },
+    { key: "don_vi_phat_trien_to_chuc_chuoi_online", label: "Đơn vị phát triển tổ chức/chuỗi online", kws: ["donviphattrientochucchuoionline"] },
+    { key: "loai_hinh_to_chuc_chuoi_online", label: "Loại hình tổ chức chuỗi online", kws: ["loaihinhtochucchuoionline"] },
+    { key: "kenh_ban_online", label: "Kênh bán online", kws: ["kenhbanonline"] },
+    { key: "hinh_thuc_ban", label: "Hình thức bán", kws: ["hinhthucban"] },
+  ],
+};
+const BRIS_PHONE = { BRIS_P01: "so_tb", BRIS_P03: "thue_bao", BRIS_P04: "so_tb" };
+const BRIS_ANCHOR = { BRIS_P01: "sotb", BRIS_P03: "thuebao", BRIS_P04: "sotb" };
+const BRIS_PHONE_LABEL = { BRIS_P01: "Số TB", BRIS_P03: "Thuê bao", BRIS_P04: "Số TB" };
+let brisParsed = null;
+function readBrisFile(file, type) {
+  return new Promise((resolve, reject) => {
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const wb = XLSX.read(rd.result, { type: "array", cellDates: true });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+        const anchor = BRIS_ANCHOR[type];
+        let hi = -1;
+        for (let i = 0; i < Math.min(12, aoa.length); i++) {
+          if ((aoa[i] || []).some((c) => normHdr(c) === anchor)) { hi = i; break; }
+        }
+        if (hi < 0) { reject(new Error("Không tìm thấy hàng tiêu đề chứa cột '" + BRIS_PHONE_LABEL[type] + "' trong 12 hàng đầu.")); return; }
+        const headers = (aoa[hi] || []).map((h) => String(h).trim());
+        const rows = aoa.slice(hi + 1).filter((r) => (r || []).some((c) => String(c).trim() !== "")).map((r) => r.map((c) => c instanceof Date ? (String(c.getDate()).padStart(2, "0") + "/" + String(c.getMonth() + 1).padStart(2, "0") + "/" + c.getFullYear()) : c));
+        resolve({ headers, rows, headerRow: hi + 1 });
+      } catch (e) { reject(e); }
+    };
+    rd.onerror = () => reject(new Error("Không đọc được file."));
+    rd.readAsArrayBuffer(file);
+  });
+}
+async function previewBris() {
+  const file = $("brisFile").files[0];
+  const type = $("brisType").value;
+  const fields = BRIS_FIELDS[type];
+  if (!file) { setMsg($("brisMsg"), "Chọn file Excel dữ liệu trước.", false); return; }
+  setMsg($("brisMsg"), "Đang đọc file…");
+  try {
+    const parsed = await readBrisFile(file, type);
+    brisParsed = parsed; brisParsed.type = type;
+    const { map, dropped } = autoMapColumns(parsed.headers, fields);
+    renderMapPreview($("brisPreview"), fields, parsed.headers, map, dropped);
+    const phoneKey = BRIS_PHONE[type];
+    const phoneIdx = parsed.headers.indexOf(map[phoneKey]);
+    const emptyPhone = phoneIdx < 0 ? 0 : parsed.rows.filter((r) => String((r || [])[phoneIdx] || "").trim() === "").length;
+    let extra = "<div class='note' style='margin-top:8px'>Tìm thấy hàng tiêu đề ở <b>hàng " + parsed.headerRow + "</b>; tổng <b>" + parsed.rows.length + "</b> dòng dữ liệu; đã map <b>" + Object.keys(map).length + "/" + fields.length + "</b> cột.";
+    if (!map[phoneKey]) extra += "<br><span style='color:#b91c1c'><b>Lỗi:</b> bắt buộc phải map được cột <b>" + esc(BRIS_PHONE_LABEL[type]) + "</b> mới import được.</span>";
+    if (emptyPhone > 0) extra += "<br><span style='color:#b45309'>Có <b>" + emptyPhone + "</b> dòng thiếu " + esc(BRIS_PHONE_LABEL[type]) + " — sẽ bị bỏ qua khi import.</span>";
+    extra += "</div>";
+    const sampleKeys = fields.filter((f) => map[f.key]).slice(0, 6);
+    if (sampleKeys.length) {
+      extra += "<div class='tbl-wrap' style='margin-top:8px'><table class='data'><thead><tr>" + sampleKeys.map((f) => "<th>" + esc(f.label) + "</th>").join("") + "</tr></thead><tbody>" +
+        parsed.rows.slice(0, 3).map((r) => "<tr>" + sampleKeys.map((f) => "<td>" + esc(String((r || [])[parsed.headers.indexOf(map[f.key])] || "")) + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
+    }
+    $("brisPreview").innerHTML += extra;
+    setMsg($("brisMsg"), "Đã đọc " + parsed.rows.length + " dòng. Kiểm tra đối chiếu cột rồi bấm 'Import dữ liệu'.");
+  } catch (e) {
+    setMsg($("brisMsg"), "Lỗi: " + e.message, false);
+  }
+}
+async function importBris() {
+  const file = $("brisFile").files[0];
+  const type = $("brisType").value;
+  if (!file) { setMsg($("brisMsg"), "Chọn file Excel dữ liệu trước.", false); return; }
+  let parsed = brisParsed && brisParsed.type === type ? brisParsed : null;
+  if (!parsed) { try { parsed = await readBrisFile(file, type); parsed.type = type; brisParsed = parsed; } catch (e) { setMsg($("brisMsg"), "Lỗi: " + e.message, false); return; } }
+  const thang = Number($("brisMonth").value), nam = Number($("brisYear").value);
+  if (!thang || thang < 1 || thang > 12 || !nam) { setMsg($("brisMsg"), "Chọn tháng/năm hợp lệ.", false); return; }
+  const mode = $("brisMode").value;
+  if (mode === "replace" && !confirm("Thay thế sẽ XÓA toàn bộ bảng " + type + " tháng " + thang + "/" + nam + " rồi nạp lại. Tiếp tục?")) return;
+  setMsg($("brisMsg"), "Đang import…");
+  try {
+    const d = await api("/api/bris/import", { method: "POST", body: JSON.stringify({ type, thang, nam, mode, headers: parsed.headers, rows: parsed.rows }) });
+    setMsg($("brisMsg"), "Đã import " + d.inserted + " dòng vào bảng " + d.table + " (" + d.mode + ", map " + d.mapped_cols + "/" + d.total_cols + " cột" + (d.skipped_empty_phone ? ", bỏ qua " + d.skipped_empty_phone + " dòng thiếu " + BRIS_PHONE_LABEL[type] : "") + (d.skipped_headers && d.skipped_headers.length ? ", cột bỏ qua: " + d.skipped_headers.join(", ") : "") + (d.dup_headers && d.dup_headers.length ? ", cột trùng (lấy cột đầu): " + d.dup_headers.join(", ") : "") + ").");
+    $("brisFile").value = ""; brisParsed = null; $("brisPreview").innerHTML = "";
+    loadBrisTables();
+  } catch (e) {
+    setMsg($("brisMsg"), "Lỗi: " + e.message, false);
+  }
+}
+async function loadBrisTables() {
+  const el = $("brisTablesBody"); if (!el) return;
+  try {
+    const d = await api("/api/bris/tables");
+    const rows = d.tables || [];
+    el.innerHTML = rows.length ? rows.map((r) => "<tr><td><b>" + esc(r.table) + "</b></td><td>" + esc(r.name) + "</td><td>" + fmtInt(r.rows) + "</td><td>" + fmtLastImport(r.last_import_at) + "</td><td>" + (r.locked ? "🔒 Khóa thay thế" : "🔓 Mở") + "</td><td>" + (me && me.role === "admin" ? "<button class=\"btn gray\" type=\"button\" data-bris-del=\"" + esc(r.table) + "\">Xóa bảng</button>" : "") + "</td></tr>").join("") : '<tr><td colspan="6">Chưa import bảng nào.</td></tr>';
+  } catch (e) {
+    el.innerHTML = '<tr><td colspan="6">' + esc(e.message) + "</td></tr>";
+  }
+}
+$("brisPreviewBtn").addEventListener("click", previewBris);
+$("brisImpBtn").addEventListener("click", importBris);
+$("brisTablesBody").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-bris-del]"); if (!b) return;
+  const name = b.getAttribute("data-bris-del");
+  if (!confirm("Xóa toàn bộ bảng " + name + "?")) return;
+  try { await api("/api/bris/tables?name=" + encodeURIComponent(name), { method: "DELETE" }); loadBrisTables(); }
+  catch (err) { setMsg($("brisMsg"), "Lỗi: " + err.message, false); }
 });
 
 /* ---------------- Dong bo Google Sheet (5.10) ---------------- */
