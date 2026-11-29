@@ -197,7 +197,7 @@ function toText(v) {
 // modules luu dang JSON trong cot nguoi_dung.modules. NULL = chua thiet lap
 // rieng -> giu quyen cu theo vai tro (khong khoa gi them). Admin luon duoc
 // phep dung moi module bat ke modules ghi gi.
-const MODULE_KEYS = ["dashboard", "salesdash", "mobiledash", "units", "users", "import", "config", "reports", "packages", "loginstats", "settings", "care", "channelmap", "staff", "policy", "gsheet", "khoso", "thuvien"];
+const MODULE_KEYS = ["dashboard", "salesdash", "mobiledash", "ptmdash", "units", "users", "import", "config", "reports", "packages", "loginstats", "settings", "care", "channelmap", "staff", "policy", "gsheet", "khoso", "thuvien"];
 
 // Chuan hoa loai kenh ban: nhan ma (DUQ/DBL/GARA/DDV) hoac ten day du
 // (khong phan biet hoa/thuong, khong dau). Chuan hoa ve dang khong dau
@@ -4330,6 +4330,356 @@ function normKbKey(s) {
           care: { by_unit: careByUnit },
           by_unit, by_pos,
           loai_tb_values: [...stSet].sort(sortVi),
+        });
+      }
+
+      if (path === "/api/ptm-dashboard" && method === "GET") {
+        if (!hasModule(me, "ptmdash")) return err("Tai khoan khong co quyen xem Dashboard di dong PTM", 403);
+        const types = await getDataTypes(env);
+        const stypes = types.filter((x) => {
+          if (x.sales_kind === "san_luong") return x.sales_unit_col && x.sales_eload_col;
+          return (x.sales_kind === "doanh_thu" || !x.sales_kind) && x.sales_unit_col && x.sales_eload_col && x.sales_price_col;
+        });
+        if (!stypes.length) return err("Chua co loai du lieu nao duoc khai bao dung cho Dashboard di dong PTM. Vao Quan ly du lieu dau vao > Quan ly loai du lieu de thiet lap.", 422);
+        const nowS = saigonNow();
+        let thang = String(url.searchParams.get("thang") || "").trim();
+        if (!/^\d{4}-\d{2}$/.test(thang)) thang = nowS.slice(0, 7);
+        const y = Number(thang.slice(0, 4)), m = Number(thang.slice(5, 7));
+        // Cua so: tu dau nam den thang dang xem + thang truoc (T-1) + cung ky nam truoc.
+        const ytd = [];
+        for (let mm = 1; mm <= m; mm++) ytd.push(y + "-" + String(mm).padStart(2, "0"));
+        const prevM = m === 1 ? (y - 1) + "-12" : y + "-" + String(m - 1).padStart(2, "0");
+        const c2M = (y - 1) + "-" + String(m).padStart(2, "0");
+        const monthSet = new Set([...ytd, prevM, c2M]);
+        const normE = (s) => String(s == null ? "" : s).trim().toUpperCase().replace(/\s+/g, "");
+        const normU = (s) => String(s == null ? "" : s).trim().toLowerCase()
+          .normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d")
+          .replace(/[–—−‐‒]/g, "-").replace(/\s+/g, " ").replace(/\s*-\s*/g, "-");
+        const normFlat = (s) => normU(s).replace(/[^a-z0-9]/g, "");
+        const allUnits = (await env.DB.prepare("SELECT id, ten_don_vi FROM don_vi").all()).results || [];
+        const unitNameToId = {};
+        for (const u of allUnits) unitNameToId[normU(u.ten_don_vi)] = u.id;
+        const duidToName = {};
+        for (const u of allUnits) duidToName[u.id] = u.ten_don_vi;
+        // Thu tu don vi co dinh (giong bang diem tin): Ha Long, Uong Bi, Cam Pha,
+        // Tien Yen, Mong Cai, Bai Chay, Dong Trieu, Van Don - Co To, roi cac don vi khac.
+        const UNIT_ORDER = ["vnpt ha long", "vnpt uong bi", "vnpt cam pha", "vnpt tien yen", "vnpt mong cai", "vnpt bai chay", "vnpt dong trieu", "vnpt van don-co to"];
+        const unitRank = (name) => { const i = UNIT_ORDER.indexOf(normU(name)); return i === -1 ? 99 : i; };
+        const unitSort = (a, b) => unitRank(a.name) - unitRank(b.name) || String(a.name).localeCompare(String(b.name), "vi");
+        let scopeUnitIds = null, scopeNames = null;
+        const leaderScoped = isLeaderLike && me.don_vi_id;
+        if (leaderScoped) {
+          const urs = (await env.DB.prepare(unitSubtreeCTE() + " SELECT d.id, d.ten_don_vi FROM don_vi d WHERE d.id IN (SELECT id FROM subtree)").bind(me.don_vi_id).all()).results || [];
+          scopeUnitIds = urs.map((u) => u.id);
+          scopeNames = new Set(urs.map((u) => normU(u.ten_don_vi)));
+        } else if (!isPrivileged) {
+          scopeUnitIds = me.don_vi_id ? [me.don_vi_id] : [];
+        }
+        const ownOnly = !isPrivileged && !leaderScoped;
+        const meEload = normE(me.so_eload || "");
+        let filterDuid = null;
+        const dvParam = String(url.searchParams.get("don_vi") || "").trim();
+        if (dvParam && /^\d+$/.test(dvParam)) filterDuid = Number(dvParam);
+        if (filterDuid != null && scopeUnitIds !== null && !scopeUnitIds.includes(filterDuid)) return err("Don vi nam ngoai pham vi xem cua tai khoan", 403);
+        const posRows = (await env.DB.prepare(
+          "SELECT u.id, u.ho_ten, u.ten_nhan_vien, u.ma_kenh, u.so_eload, u.don_vi_id, u.loai_kenh, d.ten_don_vi AS don_vi_ten " +
+          "FROM nguoi_dung u LEFT JOIN don_vi d ON d.id = u.don_vi_id " +
+          "WHERE u.role = 'user' AND u.so_eload IS NOT NULL AND TRIM(u.so_eload) != ''"
+        ).all()).results || [];
+        const posByEload = {};
+        for (const pr2 of posRows) { const e = normE(pr2.so_eload); if (e && !posByEload[e]) posByEload[e] = pr2; }
+        const posByCode = await buildPosCodeMap(env, posByEload, normE, thang);
+        const isDuqPos = (p) => normLoaiKenh(p.loai_kenh) === "DUQ";
+        // NV quan ly (NVKD) cua tung diem ban theo bang kenh_ban + cbcnv cua thang
+        // dang xem (giong chanInfo cua /api/sales-overview).
+        const chanMgr = {};
+        try {
+          const kbT = await monthTableExists(env, KENH_BAN_PREFIX, thang);
+          if (kbT) {
+            const cbT = await monthTableExists(env, CBCNV_PREFIX, thang);
+            const mgr = {};
+            if (cbT) {
+              const mrs = (await env.DB.prepare('SELECT * FROM "' + cbT + '"').all()).results || [];
+              for (const mm2 of mrs) {
+                const nm = mm2.ho_ten || "";
+                if (!nm) continue;
+                for (const kk of ["ma_smcs", "ma_hrm", "user_ccbs"]) {
+                  const kv = String(mm2[kk] == null ? "" : mm2[kk]).trim();
+                  if (kv && !mgr[kv]) mgr[kv] = nm;
+                }
+              }
+            }
+            const krs = (await env.DB.prepare('SELECT * FROM "' + kbT + '"').all()).results || [];
+            for (const r of krs) {
+              const qlKey = String(r.ma_nv_quan_ly == null ? "" : r.ma_nv_quan_ly).trim();
+              const ucKey = String(r.user_ccbs == null ? "" : r.user_ccbs).trim();
+              const nm = mgr[qlKey] || mgr[ucKey] || "";
+              for (const kk of ["ma_kenh", "iddaily", "id_hrm"]) {
+                const kv = String(r[kk] == null ? "" : r[kk]).trim();
+                if (kv && !chanMgr[kv]) chanMgr[kv] = nm;
+              }
+              const e2 = normE(r.so_eload);
+              if (e2 && !chanMgr[e2]) chanMgr[e2] = nm;
+            }
+          }
+        } catch (e2) { /* bo qua khi chua co bang thang */ }
+        // Quy mo NVKD theo don vi: so ma NV quan ly khac nhau trong bang kenh_ban
+        // cua thang dang xem (mau so cho ty le NVKD co PTM).
+        const nvkdRoster = {};
+        try {
+          const kbT2 = await monthTableExists(env, KENH_BAN_PREFIX, thang);
+          if (kbT2) {
+            const krs2 = (await env.DB.prepare('SELECT don_vi, don_vi_id, ma_nv_quan_ly FROM "' + kbT2 + '"').all()).results || [];
+            const seen = {};
+            for (const r of krs2) {
+              const code = String(r.ma_nv_quan_ly == null ? "" : r.ma_nv_quan_ly).trim();
+              if (!code) continue;
+              let duid = r.don_vi_id != null && r.don_vi_id !== "" ? Number(r.don_vi_id) : unitNameToId[normU(r.don_vi || "")];
+              if (duid == null) continue;
+              if (scopeUnitIds !== null && !scopeUnitIds.includes(duid)) continue;
+              const s = seen[duid] || (seen[duid] = new Set());
+              s.add(code);
+            }
+            for (const k in seen) nvkdRoster[k] = seen[k].size;
+          }
+        } catch (e3) { /* bo qua */ }
+        const newAgg = () => ({ subs: 0, subs_tt: 0, subs_ts: 0, subs_khac: 0, revenue: 0, rev_tt: 0, rev_ts: 0, rev_khac: 0 });
+        const perMonth = {};
+        const pkgAgg = {};
+        let pkgCol = null;
+        const stSet = new Set();
+        let hasSubtypeCol = false;
+        for (const t of stypes) {
+          const isSubsSrc = t.sales_kind === "san_luong";
+          const needPrice = !isSubsSrc;
+          const isSubsRevSrc = isSubsSrc && !!t.sales_price_col;
+          const needCols = [t.sales_unit_col, t.sales_eload_col];
+          if (t.sales_price_col && needPrice) needCols.push(t.sales_price_col);
+          if (t.sales_qty_col) needCols.push(t.sales_qty_col);
+          if (t.sales_result_col) needCols.push(t.sales_result_col);
+          if (t.sales_subtype_col) { needCols.push(t.sales_subtype_col); hasSubtypeCol = true; }
+          const tables = await listMonthlyTables(env, t.prefix);
+          for (const tbl of tables) {
+            const mk = tableMonthKey(tbl);
+            if (!mk || !monthSet.has(mk)) continue;
+            const cols = (await env.DB.prepare("PRAGMA table_info(" + tbl + ")").all()).results || [];
+            const cn = new Set(cols.map((c) => c.name));
+            if (!needCols.every((c) => cn.has(c))) continue;
+            // Cot goi cuoc: ten cot chua "goi" (uu tien ten_goi / goi_cuoc).
+            let tblPkgCol = null;
+            {
+              let best = null, bestScore = -1;
+              for (const c of cn) {
+                const f = normFlat(c);
+                if (!f.includes("goi")) continue;
+                const score = f.startsWith("ten") ? 3 : f === "goicuoc" ? 2 : 1;
+                if (score > bestScore) { bestScore = score; best = c; }
+              }
+              if (best && !pkgCol) pkgCol = best;
+              tblPkgCol = best;
+            }
+            let loaiDonCol = null, vaiTroCol = null;
+            if (isSubsSrc) {
+              for (const c of cn) {
+                const cl = String(c).toLowerCase();
+                if (cl === "loai_don") loaiDonCol = c;
+                else if (cl === "vai_tro" || cl === "vaitro") vaiTroCol = c;
+              }
+            }
+            const rows = (await env.DB.prepare("SELECT * FROM " + tbl).all()).results || [];
+            for (const r of rows) {
+              let e = normE(r[t.sales_eload_col]);
+              let pos = posByEload[e];
+              if (!pos && t.sales_kenh_col && cn.has(t.sales_kenh_col)) {
+                const code = normE(r[t.sales_kenh_col]);
+                if (code) { pos = posByCode[code]; if (pos) e = normE(pos.so_eload); }
+              }
+              if (!pos) continue;
+              const rawU = String(r[t.sales_unit_col] == null ? "" : r[t.sales_unit_col]).trim();
+              const nu = normU(rawU);
+              if (scopeNames && !scopeNames.has(nu)) continue;
+              if (ownOnly && e !== meEload) continue;
+              const duid = unitNameToId[nu];
+              if (filterDuid != null && duid !== filterDuid) continue;
+              const kq = t.sales_result_col ? String(r[t.sales_result_col] == null ? "" : r[t.sales_result_col]).trim() : "";
+              if (kq && kq.toLowerCase() === "đăng ký không thành công") continue;
+              const st = t.sales_subtype_col ? String(r[t.sales_subtype_col] == null ? "" : r[t.sales_subtype_col]).trim() : "";
+              if (t.sales_subtype_col) stSet.add(st || "(Trống)");
+              if (isSubsSrc && loaiDonCol) {
+                const ld = r[loaiDonCol];
+                if (ld == null || String(ld).trim() === "") continue;
+              }
+              let isDuqRow = true;
+              if (isSubsSrc && vaiTroCol) isDuqRow = normLoaiKenh(r[vaiTroCol]) === "DUQ";
+              const price = toNumber(r[t.sales_price_col]);
+              let qty = t.sales_qty_col ? toNumber(r[t.sales_qty_col]) : 0;
+              if (!qty || qty <= 0) qty = 1;
+              const subAdd = isSubsSrc && isDuqRow ? qty : 0;
+              const hasPriceCol = t.sales_price_col && cn.has(t.sales_price_col);
+              const revAdd = ((!isSubsSrc && needPrice) || (isSubsRevSrc && isDuqRow && hasPriceCol)) ? Math.round(price / 1.1 * qty) : 0;
+              if (!subAdd && !revAdd) continue;
+              // Phan loai tra truoc / tra sau theo cot subtype (neu co).
+              const stf = normFlat(st);
+              const cls = stf.includes("truoc") ? "tt" : stf.includes("sau") ? "ts" : "khac";
+              const pm = perMonth[mk] || (perMonth[mk] = { ...newAgg(), units: {}, pos: {} });
+              pm.subs += subAdd; pm.revenue += revAdd;
+              if (cls === "tt") { pm.subs_tt += subAdd; pm.rev_tt += revAdd; }
+              else if (cls === "ts") { pm.subs_ts += subAdd; pm.rev_ts += revAdd; }
+              else { pm.subs_khac += subAdd; pm.rev_khac += revAdd; }
+              const u = pm.units[nu] || (pm.units[nu] = { name: rawU || "(Chưa xác định)", duid: duid != null ? duid : null, ...newAgg() });
+              u.subs += subAdd; u.revenue += revAdd;
+              if (cls === "tt") { u.subs_tt += subAdd; u.rev_tt += revAdd; }
+              else if (cls === "ts") { u.subs_ts += subAdd; u.rev_ts += revAdd; }
+              else { u.subs_khac += subAdd; u.rev_khac += revAdd; }
+              const pp = pm.pos[e] || (pm.pos[e] = { subs: 0, revenue: 0 });
+              pp.subs += subAdd; pp.revenue += revAdd;
+              if (tblPkgCol && mk === thang) {
+                const gv = String(r[tblPkgCol] == null ? "" : r[tblPkgCol]).trim();
+                if (gv) {
+                  const g = pkgAgg[gv] || (pkgAgg[gv] = { goi: gv, subs: 0, revenue: 0 });
+                  g.subs += subAdd; g.revenue += revAdd;
+                }
+              }
+            }
+          }
+        }
+        const aggMonths = (mks) => {
+          const a = { ...newAgg(), units: {}, pos: {} };
+          for (const mk of mks) {
+            const pm = perMonth[mk]; if (!pm) continue;
+            a.subs += pm.subs; a.subs_tt += pm.subs_tt; a.subs_ts += pm.subs_ts; a.subs_khac += pm.subs_khac;
+            a.revenue += pm.revenue; a.rev_tt += pm.rev_tt; a.rev_ts += pm.rev_ts; a.rev_khac += pm.rev_khac;
+            for (const nu in pm.units) {
+              const s = pm.units[nu];
+              const u = a.units[nu] || (a.units[nu] = { name: s.name, duid: s.duid, ...newAgg() });
+              u.subs += s.subs; u.subs_tt += s.subs_tt; u.subs_ts += s.subs_ts; u.subs_khac += s.subs_khac;
+              u.revenue += s.revenue; u.rev_tt += s.rev_tt; u.rev_ts += s.rev_ts; u.rev_khac += s.rev_khac;
+            }
+            for (const e in pm.pos) {
+              const s = pm.pos[e];
+              const pp = a.pos[e] || (a.pos[e] = { subs: 0, revenue: 0 });
+              pp.subs += s.subs; pp.revenue += s.revenue;
+            }
+          }
+          return a;
+        };
+        const cur = aggMonths([thang]), prev = aggMonths([prevM]), c2 = aggMonths([c2M]);
+        const pct = (a, b) => b > 0 ? Math.round((a - b) / b * 1000) / 10 : null;
+        const tyle = (actual, kh) => kh > 0 ? Math.round(actual / kh * 1000) / 10 : null;
+        await ensureKeHoach(env);
+        const planRows = ((await env.DB.prepare("SELECT thang, don_vi_id, loai, so_luong FROM ke_hoach").all()).results || []);
+        const planSum = (mks, loai) => {
+          let total = 0, hasUnit = false;
+          for (const mk of mks) {
+            const rows = planRows.filter((r) => r.thang === mk && r.loai === loai);
+            const urows = rows.filter((r) => r.don_vi_id !== 0 && (scopeUnitIds === null || scopeUnitIds.includes(r.don_vi_id)) && (filterDuid == null || r.don_vi_id === filterDuid));
+            if (urows.length) { hasUnit = true; total += urows.reduce((a, r) => a + (Number(r.so_luong) || 0), 0); }
+          }
+          if (!hasUnit && scopeUnitIds === null && filterDuid == null) {
+            for (const mk of mks) {
+              const g = planRows.find((r) => r.thang === mk && r.loai === loai && r.don_vi_id === 0);
+              if (g) total += Number(g.so_luong) || 0;
+            }
+          }
+          return total;
+        };
+        const unitPlan = (nu, mks, loai) => {
+          const uid = unitNameToId[nu];
+          if (!uid) return 0;
+          let s = 0;
+          for (const mk of mks) {
+            const r = planRows.find((x) => x.thang === mk && x.loai === loai && x.don_vi_id === uid);
+            if (r) s += Number(r.so_luong) || 0;
+          }
+          return s;
+        };
+        const khSubs = planSum([thang], "subs"), khRev = planSum([thang], "revenue");
+        // NVKD: gom theo NV quan ly cua diem ban (ten tu chanMgr, fallback
+        // ten_nhan_vien tren tai khoan diem ban — giong by_pos cua sales-overview).
+        const nvkdMap = {};
+        for (const e in cur.pos) {
+          const p = posByEload[e] || {};
+          const nm = chanMgr[p.ma_kenh || ""] || chanMgr[e] || p.ten_nhan_vien || "(Chưa xác định)";
+          const duid = p.don_vi_id != null ? p.don_vi_id : null;
+          const key = nm + "|" + (duid == null ? "" : duid);
+          const n = nvkdMap[key] || (nvkdMap[key] = { ten: nm, don_vi_id: duid, don_vi: duid != null ? (duidToName[duid] || "") : (p.don_vi_ten || ""), subs: 0, revenue: 0 });
+          n.subs += cur.pos[e].subs; n.revenue += cur.pos[e].revenue;
+        }
+        const nvkdList = Object.values(nvkdMap).filter((n) => n.subs > 0 || n.revenue > 0);
+        const topNvkd = [...nvkdList].sort((a, b) => b.revenue - a.revenue || b.subs - a.subs || a.ten.localeCompare(b.ten, "vi")).slice(0, 10)
+          .map((n) => ({ ten: n.ten, don_vi: n.don_vi, subs: n.subs, revenue: Math.round(n.revenue) }));
+        const bottomNvkd = [...nvkdList].sort((a, b) => a.revenue - b.revenue || a.subs - b.subs || a.ten.localeCompare(b.ten, "vi")).slice(0, 10)
+          .map((n) => ({ ten: n.ten, don_vi: n.don_vi, subs: n.subs, revenue: Math.round(n.revenue) }));
+        const SUBS_GROUPS = [[0, 25], [25, 30], [30, 35], [35, 40], [40, 45], [45, Infinity]];
+        const REV_GROUPS = [[0, 5000000], [5000000, 10000000], [10000000, 15000000], [15000000, Infinity]];
+        const groupsSubs = {}, groupsRev = {};
+        for (const n of nvkdList) {
+          const key = n.don_vi || "(Chưa xác định)";
+          const gs = groupsSubs[key] || (groupsSubs[key] = { don_vi: key, g: [0, 0, 0, 0, 0, 0], total: 0 });
+          const gr = groupsRev[key] || (groupsRev[key] = { don_vi: key, g: [0, 0, 0, 0], total: 0 });
+          for (let i = 0; i < SUBS_GROUPS.length; i++) if (n.subs >= SUBS_GROUPS[i][0] && n.subs < SUBS_GROUPS[i][1]) { gs.g[i]++; break; }
+          for (let i = 0; i < REV_GROUPS.length; i++) if (n.revenue >= REV_GROUPS[i][0] && n.revenue < REV_GROUPS[i][1]) { gr.g[i]++; break; }
+          gs.total++; gr.total++;
+        }
+        const groupsSubsArr = Object.values(groupsSubs).sort((a, b) => unitRank(a.don_vi) - unitRank(b.don_vi) || a.don_vi.localeCompare(b.don_vi, "vi"));
+        const groupsRevArr = Object.values(groupsRev).sort((a, b) => unitRank(a.don_vi) - unitRank(b.don_vi) || a.don_vi.localeCompare(b.don_vi, "vi"));
+        const groupsSubsTotal = [0, 0, 0, 0, 0, 0];
+        const groupsRevTotal = [0, 0, 0, 0];
+        for (const g of groupsSubsArr) g.g.forEach((v, i) => groupsSubsTotal[i] += v);
+        for (const g of groupsRevArr) g.g.forEach((v, i) => groupsRevTotal[i] += v);
+        // Goi cuoc: top 5 theo san luong, con lai gom "Cac goi khac" (chi tinh
+        // thang dang xem — giong cac bang top 10).
+        const pkgRows = Object.values(pkgAgg).filter((g) => g.subs > 0 || g.revenue > 0).sort((a, b) => b.subs - a.subs || b.revenue - a.revenue);
+        let packages = [];
+        if (pkgRows.length > 5) {
+          const top = pkgRows.slice(0, 5);
+          const rest = pkgRows.slice(5);
+          packages = top.map((g) => ({ goi: g.goi, subs: g.subs, revenue: Math.round(g.revenue) }));
+          packages.push({ goi: "Các gói khác", subs: rest.reduce((a, g) => a + g.subs, 0), revenue: Math.round(rest.reduce((a, g) => a + g.revenue, 0)) });
+        } else {
+          packages = pkgRows.map((g) => ({ goi: g.goi, subs: g.subs, revenue: Math.round(g.revenue) }));
+        }
+        const byUnit = Object.keys(cur.units).map((nu) => {
+          const a = cur.units[nu], b = prev.units[nu] || { ...newAgg() };
+          const kS = unitPlan(nu, [thang], "subs"), kR = unitPlan(nu, [thang], "revenue");
+          const roster = a.duid != null ? (nvkdRoster[a.duid] || 0) : 0;
+          const ptmCount = nvkdList.filter((n) => n.don_vi_id === a.duid || (a.duid == null && n.don_vi === a.name)).length;
+          return { don_vi_id: a.duid, name: a.name,
+            subs: a.subs, subs_tt: a.subs_tt, subs_ts: a.subs_ts, subs_khac: a.subs_khac,
+            revenue: Math.round(a.revenue), rev_tt: Math.round(a.rev_tt), rev_ts: Math.round(a.rev_ts), rev_khac: Math.round(a.rev_khac),
+            subs_c1: b.subs, subs_c1_pct: pct(a.subs, b.subs),
+            rev_c1: Math.round(b.revenue), rev_c1_pct: pct(a.revenue, b.revenue),
+            kh_subs: kS, tyle_subs: tyle(a.subs, kS),
+            kh_rev: Math.round(kR), tyle_rev: tyle(a.revenue, kR),
+            nvkd_total: roster, nvkd_ptm: ptmCount,
+            tyle_nvkd_ptm: roster > 0 ? Math.round(ptmCount / roster * 1000) / 10 : null,
+            avg_subs: ptmCount > 0 ? Math.round(a.subs / ptmCount * 10) / 10 : null,
+            avg_rev: ptmCount > 0 ? Math.round(a.revenue / ptmCount) : null };
+        }).sort(unitSort);
+        const trend = ytd.map((mk) => {
+          const a = aggMonths([mk]);
+          return { month: mk, subs: a.subs, revenue: Math.round(a.revenue),
+            kh_subs: planSum([mk], "subs"), kh_rev: Math.round(planSum([mk], "revenue")) };
+        });
+        const nvkdTotal = filterDuid != null ? (nvkdRoster[filterDuid] || 0) : Object.values(nvkdRoster).reduce((a, v) => a + v, 0);
+        return json({
+          ok: true, thang, period_label: "tháng " + m + "/" + y,
+          don_vi: filterDuid, has_subtype_col: hasSubtypeCol,
+          subtypes: [...stSet].sort((a, b) => String(a).localeCompare(String(b), "vi")),
+          pkg_col: pkgCol,
+          kpi: { subs: cur.subs, subs_tt: cur.subs_tt, subs_ts: cur.subs_ts, subs_khac: cur.subs_khac,
+            rev: Math.round(cur.revenue), rev_tt: Math.round(cur.rev_tt), rev_ts: Math.round(cur.rev_ts), rev_khac: Math.round(cur.rev_khac),
+            subs_c1: prev.subs, subs_c1_pct: pct(cur.subs, prev.subs),
+            rev_c1: Math.round(prev.revenue), rev_c1_pct: pct(cur.revenue, prev.revenue),
+            subs_c2: c2.subs, subs_c2_pct: pct(cur.subs, c2.subs),
+            rev_c2: Math.round(c2.revenue), rev_c2_pct: pct(cur.revenue, c2.revenue),
+            kh_subs: khSubs, tyle_subs: tyle(cur.subs, khSubs),
+            kh_rev: Math.round(khRev), tyle_rev: tyle(cur.revenue, khRev) },
+          by_unit: byUnit, trend, packages,
+          top_nvkd: topNvkd, bottom_nvkd: bottomNvkd,
+          groups_subs: groupsSubsArr, groups_subs_total: groupsSubsTotal,
+          groups_rev: groupsRevArr, groups_rev_total: groupsRevTotal,
+          nvkd_total: nvkdTotal, nvkd_ptm_total: nvkdList.length,
         });
       }
       if (path === "/api/sales-dashboard" && method === "GET") {

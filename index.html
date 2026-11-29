@@ -498,8 +498,12 @@
 #appRoot .delta.flat {background:#eef1f6;color:#64748b}
 #appRoot .kpi-note {font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
 #appRoot .chart-row {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+#appRoot .chart-row.cols3 {grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:900px){
 #appRoot .chart-row {grid-template-columns:1fr}
+}
+@media(max-width:900px){
+#appRoot .chart-row.cols3 {grid-template-columns:1fr}
 }
 #appRoot .chart-row.care-row {grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
 @media(max-width:900px){
@@ -522,7 +526,8 @@
 #appRoot svg.chart .bar-pssl {fill:#14b8a6}
 #appRoot svg.chart .line-plan {fill:none;stroke:#ef4444;stroke-width:2;stroke-dasharray:6 4}
 #appRoot #ovTrendChart, #appRoot #ovPsslChart, #appRoot #ovCarePieChart {position:relative}
-#appRoot #mobTrendChart, #appRoot #mobShareChart, #appRoot #mobObChart, #appRoot #mobConvChart {position:relative}
+#appRoot #mobTrendChart, #appRoot #mobShareChart, #appRoot #mobObChart, #appRoot #mobConvChart, #appRoot #ptmSubsChart, #appRoot #ptmRevChart, #appRoot #ptmPkgChart, #appRoot #ptmRateChart, #appRoot #ptmAvgSubsChart, #appRoot #ptmAvgRevChart {position:relative}
+#appRoot .nowrap-num td, #appRoot .nowrap-num th {white-space:nowrap}
 #appRoot #dashTrendChart, #appRoot #dashShareChart {position:relative}
 #appRoot #dashShareChart {max-width:340px;margin:0 auto}
 #appRoot .dash-filters {display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;background:var(--blue-light);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0}
@@ -1433,6 +1438,7 @@ html.is-mobile #appRoot #careNvBody td:nth-child(3),html.is-mobile #appRoot #ovP
           </div>
         </div>
         <button class="nav-btn" data-panel="panel-mobile">📱 Dashboard TTCSKH</button>
+        <button class="nav-btn" data-panel="panel-ptm">📈 Dashboard di động PTM</button>
         <div class="nav-group closed" data-group="policy">
           <button class="nav-group-head" type="button">📋 Cơ chế chính sách <span class="nav-caret">▾</span></button>
           <div class="nav-group-body">
@@ -1727,6 +1733,87 @@ html.is-mobile #appRoot #careNvBody td:nth-child(3),html.is-mobile #appRoot #ovP
 
           <h3 class="sec-title">👤 Chất lượng cuộc gọi OB theo điện thoại viên</h3>
           <div class="tbl-wrap"><table class="data"><thead><tr><th>Điện thoại viên</th><th>Tỷ lệ TB được OB</th><th>OB thành công CKN</th><th>OB thành công CKD</th><th>OB thành công BG</th><th>OB thành công HVC</th><th>BQ số lần gọi/TB</th></tr></thead><tbody id="mobQualBody"><tr><td colspan="7">Chưa có dữ liệu.</td></tr></tbody></table></div>
+        </section>
+
+        <section class="panel hidden" id="panel-ptm">
+          <h2>📈 Dashboard di động PTM</h2>
+          <div class="card" id="ptmEvalCard">
+            <h3>📋 Đánh giá nhanh <span class="sec-sub" id="ptmEvalPeriod"></span></h3>
+            <div id="ptmEval"><p class="muted">Chưa có dữ liệu để đánh giá.</p></div>
+          </div>
+          <div class="form-grid">
+            <div><label>Tháng đánh giá</label><input type="month" id="ptmMonth" /></div>
+            <div><label>Đơn vị</label><select id="ptmUnit"><option value="">Toàn tỉnh</option></select></div>
+            <div style="align-self:end"><button class="btn blue" id="ptmBtn">Xem tổng hợp</button></div>
+          </div>
+          <div id="ptmMsg" style="margin-top:8px"></div>
+          <div id="ptmNoData" class="mob-note hidden"></div>
+
+          <!-- 1. DIEM TIN TONG HOP -->
+          <h3 class="sec-title">📌 Điểm tin tổng hợp <span class="sec-sub" id="ptmPeriodSub"></span></h3>
+          <div class="ov-kpis" id="ptmKpis"></div>
+          <div class="tbl-wrap"><table class="data nowrap-num"><thead><tr><th>Đơn vị</th><th>SL trả trước</th><th>SL trả sau</th><th>Tổng SL</th><th>DT trả trước</th><th>DT trả sau</th><th>Tổng DT</th><th>KH SL</th><th>% KH SL</th><th>KH DT</th><th>% KH DT</th><th>SL T-1</th><th>% T-1</th><th>DT T-1</th><th>% T-1</th></tr></thead><tbody id="ptmUnitBody"><tr><td colspan="15">Chưa có dữ liệu.</td></tr></tbody></table></div>
+
+          <!-- 2. BIEU DO NAM HIEN TAI VS KH -->
+          <h3 class="sec-title">📊 Sản lượng và doanh thu PTM năm hiện tại so với kế hoạch <span class="sec-sub" id="ptmYearSub"></span></h3>
+          <div class="chart-row">
+            <div class="chart-card">
+              <h4>Tổng sản lượng thuê bao PTM theo tháng</h4>
+              <div class="chart-legend"><span><i class="lg" style="background:#2f7cf6"></i>Sản lượng thực hiện</span><span><i class="lg line" style="background:#ef4444"></i>Kế hoạch tháng</span></div>
+              <div id="ptmSubsChart"></div>
+            </div>
+            <div class="chart-card">
+              <h4>Tổng doanh thu di động PTM theo tháng</h4>
+              <div class="chart-legend"><span><i class="lg" style="background:#f59e0b"></i>Doanh thu thực hiện</span><span><i class="lg line" style="background:#ef4444"></i>Kế hoạch tháng</span></div>
+              <div id="ptmRevChart"></div>
+            </div>
+          </div>
+
+          <!-- 3. PIE GOI CUOC + HIEU QUA TB PTM -->
+          <div class="chart-row">
+            <div class="chart-card">
+              <h4>Top 5 gói cước PTM
+                <span style="float:right"><button class="btn blue" type="button" id="ptmPkgSubsBtn" style="padding:4px 10px;font-size:12.5px">Sản lượng</button> <button class="btn gray" type="button" id="ptmPkgRevBtn" style="padding:4px 10px;font-size:12.5px">Doanh thu</button></span>
+              </h4>
+              <div id="ptmPkgChart"></div>
+            </div>
+            <div class="chart-card">
+              <h4>Hiệu quả thuê bao PTM</h4>
+              <div id="ptmEffBox" style="padding:18px 6px">
+                <p style="line-height:1.8">Tỷ lệ thuê bao duy trì hoạt động của các thuê bao PTM đến tháng hiện tại (ví dụ: thuê bao phát triển vào tháng 1/2026 thì đến tháng hiện tại nếu chưa hủy thì coi như vẫn đang hoạt động).</p>
+                <p class="muted" style="line-height:1.8">Cách thức map số liệu đang chờ anh Tuấn hướng dẫn nên mục này tạm thời chưa có số liệu.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. TOP 10 NVKD -->
+          <h3 class="sec-title">🏆 Top 10 NVKD có doanh thu di động PTM cao nhất <span class="sec-sub" id="ptmTopSub"></span></h3>
+          <div class="tbl-wrap"><table class="data"><thead><tr><th>Hạng</th><th>NVKD</th><th>Đơn vị</th><th>Sản lượng PTM</th><th>Doanh thu PTM</th></tr></thead><tbody id="ptmTopBody"><tr><td colspan="5">Chưa có dữ liệu.</td></tr></tbody></table></div>
+          <h3 class="sec-title">📉 Top 10 NVKD có doanh thu di động PTM thấp nhất <span class="sec-sub" id="ptmBottomSub"></span></h3>
+          <div class="tbl-wrap"><table class="data"><thead><tr><th>Hạng</th><th>NVKD</th><th>Đơn vị</th><th>Sản lượng PTM</th><th>Doanh thu PTM</th></tr></thead><tbody id="ptmBottomBody"><tr><td colspan="5">Chưa có dữ liệu.</td></tr></tbody></table></div>
+
+          <!-- 5. PHAN NHOM NVKD -->
+          <h3 class="sec-title">📊 Phân nhóm NVKD theo sản lượng PTTB <span class="sec-sub" id="ptmGrpSubsSub"></span></h3>
+          <div class="tbl-wrap"><table class="data"><thead><tr><th rowspan="2">Đơn vị</th><th colspan="6">Phân nhóm NVKD theo thuê bao di động</th><th rowspan="2">Tổng cộng</th></tr><tr><th>Dưới 25 TB<br />Nhóm 1</th><th>25 ≤ TB &lt; 30<br />Nhóm 2</th><th>30 ≤ TB &lt; 35<br />Nhóm 3</th><th>35 ≤ TB &lt; 40<br />Nhóm 4</th><th>40 ≤ TB &lt; 45<br />Nhóm 5</th><th>TB ≥ 45<br />Nhóm 6</th></tr></thead><tbody id="ptmGrpSubsBody"><tr><td colspan="8">Chưa có dữ liệu.</td></tr></tbody></table></div>
+          <h3 class="sec-title">📊 Phân nhóm NVKD theo doanh thu <span class="sec-sub" id="ptmGrpRevSub"></span></h3>
+          <div class="tbl-wrap"><table class="data"><thead><tr><th rowspan="2">Đơn vị</th><th colspan="4">Phân nhóm NVKD theo mức doanh thu di động</th><th rowspan="2">Tổng cộng</th></tr><tr><th>DT dưới 5Tr<br />Nhóm 1</th><th>5 triệu ≤ DT &lt; 10 triệu<br />Nhóm 2</th><th>10 triệu ≤ DT &lt; 15 triệu<br />Nhóm 3</th><th>Trên 15tr<br />Nhóm 4</th></tr></thead><tbody id="ptmGrpRevBody"><tr><td colspan="6">Chưa có dữ liệu.</td></tr></tbody></table></div>
+
+          <!-- 6. CHI SO NVKD THEO DON VI -->
+          <h3 class="sec-title">📈 Chỉ số NVKD theo đơn vị <span class="sec-sub" id="ptmIdxSub"></span></h3>
+          <div class="chart-row cols3">
+            <div class="chart-card">
+              <h4>Tỷ lệ NVKD có PTM thuê bao di động</h4>
+              <div id="ptmRateChart"></div>
+            </div>
+            <div class="chart-card">
+              <h4>Sản lượng bình quân TB PTM / NVKD</h4>
+              <div id="ptmAvgSubsChart"></div>
+            </div>
+            <div class="chart-card">
+              <h4>Doanh thu bình quân TB PTM / NVKD</h4>
+              <div id="ptmAvgRevChart"></div>
+            </div>
+          </div>
         </section>
         <section class="panel hidden" id="panel-policy-new">
           <h2>🌱 Cơ chế chính sách — Thuê bao phát triển mới</h2>
@@ -2697,7 +2784,7 @@ function toText(v) {
 // modules luu dang JSON trong cot nguoi_dung.modules. NULL = chua thiet lap
 // rieng -&gt; giu quyen cu theo vai tro (khong khoa gi them). Admin luon duoc
 // phep dung moi module bat ke modules ghi gi.
-const MODULE_KEYS = [&quot;dashboard&quot;, &quot;salesdash&quot;, &quot;mobiledash&quot;, &quot;units&quot;, &quot;users&quot;, &quot;import&quot;, &quot;config&quot;, &quot;reports&quot;, &quot;packages&quot;, &quot;loginstats&quot;, &quot;settings&quot;, &quot;care&quot;, &quot;channelmap&quot;, &quot;staff&quot;, &quot;policy&quot;, &quot;gsheet&quot;, &quot;khoso&quot;, &quot;thuvien&quot;];
+const MODULE_KEYS = [&quot;dashboard&quot;, &quot;salesdash&quot;, &quot;mobiledash&quot;, &quot;ptmdash&quot;, &quot;units&quot;, &quot;users&quot;, &quot;import&quot;, &quot;config&quot;, &quot;reports&quot;, &quot;packages&quot;, &quot;loginstats&quot;, &quot;settings&quot;, &quot;care&quot;, &quot;channelmap&quot;, &quot;staff&quot;, &quot;policy&quot;, &quot;gsheet&quot;, &quot;khoso&quot;, &quot;thuvien&quot;];
 
 // Chuan hoa loai kenh ban: nhan ma (DUQ/DBL/GARA/DDV) hoac ten day du
 // (khong phan biet hoa/thuong, khong dau). Chuan hoa ve dang khong dau
@@ -6832,6 +6919,356 @@ function normKbKey(s) {
           loai_tb_values: [...stSet].sort(sortVi),
         });
       }
+
+      if (path === &quot;/api/ptm-dashboard&quot; &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;ptmdash&quot;)) return err(&quot;Tai khoan khong co quyen xem Dashboard di dong PTM&quot;, 403);
+        const types = await getDataTypes(env);
+        const stypes = types.filter((x) =&gt; {
+          if (x.sales_kind === &quot;san_luong&quot;) return x.sales_unit_col &amp;&amp; x.sales_eload_col;
+          return (x.sales_kind === &quot;doanh_thu&quot; || !x.sales_kind) &amp;&amp; x.sales_unit_col &amp;&amp; x.sales_eload_col &amp;&amp; x.sales_price_col;
+        });
+        if (!stypes.length) return err(&quot;Chua co loai du lieu nao duoc khai bao dung cho Dashboard di dong PTM. Vao Quan ly du lieu dau vao &gt; Quan ly loai du lieu de thiet lap.&quot;, 422);
+        const nowS = saigonNow();
+        let thang = String(url.searchParams.get(&quot;thang&quot;) || &quot;&quot;).trim();
+        if (!/^\d{4}-\d{2}$/.test(thang)) thang = nowS.slice(0, 7);
+        const y = Number(thang.slice(0, 4)), m = Number(thang.slice(5, 7));
+        // Cua so: tu dau nam den thang dang xem + thang truoc (T-1) + cung ky nam truoc.
+        const ytd = [];
+        for (let mm = 1; mm &lt;= m; mm++) ytd.push(y + &quot;-&quot; + String(mm).padStart(2, &quot;0&quot;));
+        const prevM = m === 1 ? (y - 1) + &quot;-12&quot; : y + &quot;-&quot; + String(m - 1).padStart(2, &quot;0&quot;);
+        const c2M = (y - 1) + &quot;-&quot; + String(m).padStart(2, &quot;0&quot;);
+        const monthSet = new Set([...ytd, prevM, c2M]);
+        const normE = (s) =&gt; String(s == null ? &quot;&quot; : s).trim().toUpperCase().replace(/\s+/g, &quot;&quot;);
+        const normU = (s) =&gt; String(s == null ? &quot;&quot; : s).trim().toLowerCase()
+          .normalize(&quot;NFD&quot;).replace(/[\u0300-\u036f]/g, &quot;&quot;).replace(/đ/g, &quot;d&quot;)
+          .replace(/[–—−‐‒]/g, &quot;-&quot;).replace(/\s+/g, &quot; &quot;).replace(/\s*-\s*/g, &quot;-&quot;);
+        const normFlat = (s) =&gt; normU(s).replace(/[^a-z0-9]/g, &quot;&quot;);
+        const allUnits = (await env.DB.prepare(&quot;SELECT id, ten_don_vi FROM don_vi&quot;).all()).results || [];
+        const unitNameToId = {};
+        for (const u of allUnits) unitNameToId[normU(u.ten_don_vi)] = u.id;
+        const duidToName = {};
+        for (const u of allUnits) duidToName[u.id] = u.ten_don_vi;
+        // Thu tu don vi co dinh (giong bang diem tin): Ha Long, Uong Bi, Cam Pha,
+        // Tien Yen, Mong Cai, Bai Chay, Dong Trieu, Van Don - Co To, roi cac don vi khac.
+        const UNIT_ORDER = [&quot;vnpt ha long&quot;, &quot;vnpt uong bi&quot;, &quot;vnpt cam pha&quot;, &quot;vnpt tien yen&quot;, &quot;vnpt mong cai&quot;, &quot;vnpt bai chay&quot;, &quot;vnpt dong trieu&quot;, &quot;vnpt van don-co to&quot;];
+        const unitRank = (name) =&gt; { const i = UNIT_ORDER.indexOf(normU(name)); return i === -1 ? 99 : i; };
+        const unitSort = (a, b) =&gt; unitRank(a.name) - unitRank(b.name) || String(a.name).localeCompare(String(b.name), &quot;vi&quot;);
+        let scopeUnitIds = null, scopeNames = null;
+        const leaderScoped = isLeaderLike &amp;&amp; me.don_vi_id;
+        if (leaderScoped) {
+          const urs = (await env.DB.prepare(unitSubtreeCTE() + &quot; SELECT d.id, d.ten_don_vi FROM don_vi d WHERE d.id IN (SELECT id FROM subtree)&quot;).bind(me.don_vi_id).all()).results || [];
+          scopeUnitIds = urs.map((u) =&gt; u.id);
+          scopeNames = new Set(urs.map((u) =&gt; normU(u.ten_don_vi)));
+        } else if (!isPrivileged) {
+          scopeUnitIds = me.don_vi_id ? [me.don_vi_id] : [];
+        }
+        const ownOnly = !isPrivileged &amp;&amp; !leaderScoped;
+        const meEload = normE(me.so_eload || &quot;&quot;);
+        let filterDuid = null;
+        const dvParam = String(url.searchParams.get(&quot;don_vi&quot;) || &quot;&quot;).trim();
+        if (dvParam &amp;&amp; /^\d+$/.test(dvParam)) filterDuid = Number(dvParam);
+        if (filterDuid != null &amp;&amp; scopeUnitIds !== null &amp;&amp; !scopeUnitIds.includes(filterDuid)) return err(&quot;Don vi nam ngoai pham vi xem cua tai khoan&quot;, 403);
+        const posRows = (await env.DB.prepare(
+          &quot;SELECT u.id, u.ho_ten, u.ten_nhan_vien, u.ma_kenh, u.so_eload, u.don_vi_id, u.loai_kenh, d.ten_don_vi AS don_vi_ten &quot; +
+          &quot;FROM nguoi_dung u LEFT JOIN don_vi d ON d.id = u.don_vi_id &quot; +
+          &quot;WHERE u.role = &#x27;user&#x27; AND u.so_eload IS NOT NULL AND TRIM(u.so_eload) != &#x27;&#x27;&quot;
+        ).all()).results || [];
+        const posByEload = {};
+        for (const pr2 of posRows) { const e = normE(pr2.so_eload); if (e &amp;&amp; !posByEload[e]) posByEload[e] = pr2; }
+        const posByCode = await buildPosCodeMap(env, posByEload, normE, thang);
+        const isDuqPos = (p) =&gt; normLoaiKenh(p.loai_kenh) === &quot;DUQ&quot;;
+        // NV quan ly (NVKD) cua tung diem ban theo bang kenh_ban + cbcnv cua thang
+        // dang xem (giong chanInfo cua /api/sales-overview).
+        const chanMgr = {};
+        try {
+          const kbT = await monthTableExists(env, KENH_BAN_PREFIX, thang);
+          if (kbT) {
+            const cbT = await monthTableExists(env, CBCNV_PREFIX, thang);
+            const mgr = {};
+            if (cbT) {
+              const mrs = (await env.DB.prepare(&#x27;SELECT * FROM &quot;&#x27; + cbT + &#x27;&quot;&#x27;).all()).results || [];
+              for (const mm2 of mrs) {
+                const nm = mm2.ho_ten || &quot;&quot;;
+                if (!nm) continue;
+                for (const kk of [&quot;ma_smcs&quot;, &quot;ma_hrm&quot;, &quot;user_ccbs&quot;]) {
+                  const kv = String(mm2[kk] == null ? &quot;&quot; : mm2[kk]).trim();
+                  if (kv &amp;&amp; !mgr[kv]) mgr[kv] = nm;
+                }
+              }
+            }
+            const krs = (await env.DB.prepare(&#x27;SELECT * FROM &quot;&#x27; + kbT + &#x27;&quot;&#x27;).all()).results || [];
+            for (const r of krs) {
+              const qlKey = String(r.ma_nv_quan_ly == null ? &quot;&quot; : r.ma_nv_quan_ly).trim();
+              const ucKey = String(r.user_ccbs == null ? &quot;&quot; : r.user_ccbs).trim();
+              const nm = mgr[qlKey] || mgr[ucKey] || &quot;&quot;;
+              for (const kk of [&quot;ma_kenh&quot;, &quot;iddaily&quot;, &quot;id_hrm&quot;]) {
+                const kv = String(r[kk] == null ? &quot;&quot; : r[kk]).trim();
+                if (kv &amp;&amp; !chanMgr[kv]) chanMgr[kv] = nm;
+              }
+              const e2 = normE(r.so_eload);
+              if (e2 &amp;&amp; !chanMgr[e2]) chanMgr[e2] = nm;
+            }
+          }
+        } catch (e2) { /* bo qua khi chua co bang thang */ }
+        // Quy mo NVKD theo don vi: so ma NV quan ly khac nhau trong bang kenh_ban
+        // cua thang dang xem (mau so cho ty le NVKD co PTM).
+        const nvkdRoster = {};
+        try {
+          const kbT2 = await monthTableExists(env, KENH_BAN_PREFIX, thang);
+          if (kbT2) {
+            const krs2 = (await env.DB.prepare(&#x27;SELECT don_vi, don_vi_id, ma_nv_quan_ly FROM &quot;&#x27; + kbT2 + &#x27;&quot;&#x27;).all()).results || [];
+            const seen = {};
+            for (const r of krs2) {
+              const code = String(r.ma_nv_quan_ly == null ? &quot;&quot; : r.ma_nv_quan_ly).trim();
+              if (!code) continue;
+              let duid = r.don_vi_id != null &amp;&amp; r.don_vi_id !== &quot;&quot; ? Number(r.don_vi_id) : unitNameToId[normU(r.don_vi || &quot;&quot;)];
+              if (duid == null) continue;
+              if (scopeUnitIds !== null &amp;&amp; !scopeUnitIds.includes(duid)) continue;
+              const s = seen[duid] || (seen[duid] = new Set());
+              s.add(code);
+            }
+            for (const k in seen) nvkdRoster[k] = seen[k].size;
+          }
+        } catch (e3) { /* bo qua */ }
+        const newAgg = () =&gt; ({ subs: 0, subs_tt: 0, subs_ts: 0, subs_khac: 0, revenue: 0, rev_tt: 0, rev_ts: 0, rev_khac: 0 });
+        const perMonth = {};
+        const pkgAgg = {};
+        let pkgCol = null;
+        const stSet = new Set();
+        let hasSubtypeCol = false;
+        for (const t of stypes) {
+          const isSubsSrc = t.sales_kind === &quot;san_luong&quot;;
+          const needPrice = !isSubsSrc;
+          const isSubsRevSrc = isSubsSrc &amp;&amp; !!t.sales_price_col;
+          const needCols = [t.sales_unit_col, t.sales_eload_col];
+          if (t.sales_price_col &amp;&amp; needPrice) needCols.push(t.sales_price_col);
+          if (t.sales_qty_col) needCols.push(t.sales_qty_col);
+          if (t.sales_result_col) needCols.push(t.sales_result_col);
+          if (t.sales_subtype_col) { needCols.push(t.sales_subtype_col); hasSubtypeCol = true; }
+          const tables = await listMonthlyTables(env, t.prefix);
+          for (const tbl of tables) {
+            const mk = tableMonthKey(tbl);
+            if (!mk || !monthSet.has(mk)) continue;
+            const cols = (await env.DB.prepare(&quot;PRAGMA table_info(&quot; + tbl + &quot;)&quot;).all()).results || [];
+            const cn = new Set(cols.map((c) =&gt; c.name));
+            if (!needCols.every((c) =&gt; cn.has(c))) continue;
+            // Cot goi cuoc: ten cot chua &quot;goi&quot; (uu tien ten_goi / goi_cuoc).
+            let tblPkgCol = null;
+            {
+              let best = null, bestScore = -1;
+              for (const c of cn) {
+                const f = normFlat(c);
+                if (!f.includes(&quot;goi&quot;)) continue;
+                const score = f.startsWith(&quot;ten&quot;) ? 3 : f === &quot;goicuoc&quot; ? 2 : 1;
+                if (score &gt; bestScore) { bestScore = score; best = c; }
+              }
+              if (best &amp;&amp; !pkgCol) pkgCol = best;
+              tblPkgCol = best;
+            }
+            let loaiDonCol = null, vaiTroCol = null;
+            if (isSubsSrc) {
+              for (const c of cn) {
+                const cl = String(c).toLowerCase();
+                if (cl === &quot;loai_don&quot;) loaiDonCol = c;
+                else if (cl === &quot;vai_tro&quot; || cl === &quot;vaitro&quot;) vaiTroCol = c;
+              }
+            }
+            const rows = (await env.DB.prepare(&quot;SELECT * FROM &quot; + tbl).all()).results || [];
+            for (const r of rows) {
+              let e = normE(r[t.sales_eload_col]);
+              let pos = posByEload[e];
+              if (!pos &amp;&amp; t.sales_kenh_col &amp;&amp; cn.has(t.sales_kenh_col)) {
+                const code = normE(r[t.sales_kenh_col]);
+                if (code) { pos = posByCode[code]; if (pos) e = normE(pos.so_eload); }
+              }
+              if (!pos) continue;
+              const rawU = String(r[t.sales_unit_col] == null ? &quot;&quot; : r[t.sales_unit_col]).trim();
+              const nu = normU(rawU);
+              if (scopeNames &amp;&amp; !scopeNames.has(nu)) continue;
+              if (ownOnly &amp;&amp; e !== meEload) continue;
+              const duid = unitNameToId[nu];
+              if (filterDuid != null &amp;&amp; duid !== filterDuid) continue;
+              const kq = t.sales_result_col ? String(r[t.sales_result_col] == null ? &quot;&quot; : r[t.sales_result_col]).trim() : &quot;&quot;;
+              if (kq &amp;&amp; kq.toLowerCase() === &quot;đăng ký không thành công&quot;) continue;
+              const st = t.sales_subtype_col ? String(r[t.sales_subtype_col] == null ? &quot;&quot; : r[t.sales_subtype_col]).trim() : &quot;&quot;;
+              if (t.sales_subtype_col) stSet.add(st || &quot;(Trống)&quot;);
+              if (isSubsSrc &amp;&amp; loaiDonCol) {
+                const ld = r[loaiDonCol];
+                if (ld == null || String(ld).trim() === &quot;&quot;) continue;
+              }
+              let isDuqRow = true;
+              if (isSubsSrc &amp;&amp; vaiTroCol) isDuqRow = normLoaiKenh(r[vaiTroCol]) === &quot;DUQ&quot;;
+              const price = toNumber(r[t.sales_price_col]);
+              let qty = t.sales_qty_col ? toNumber(r[t.sales_qty_col]) : 0;
+              if (!qty || qty &lt;= 0) qty = 1;
+              const subAdd = isSubsSrc &amp;&amp; isDuqRow ? qty : 0;
+              const hasPriceCol = t.sales_price_col &amp;&amp; cn.has(t.sales_price_col);
+              const revAdd = ((!isSubsSrc &amp;&amp; needPrice) || (isSubsRevSrc &amp;&amp; isDuqRow &amp;&amp; hasPriceCol)) ? Math.round(price / 1.1 * qty) : 0;
+              if (!subAdd &amp;&amp; !revAdd) continue;
+              // Phan loai tra truoc / tra sau theo cot subtype (neu co).
+              const stf = normFlat(st);
+              const cls = stf.includes(&quot;truoc&quot;) ? &quot;tt&quot; : stf.includes(&quot;sau&quot;) ? &quot;ts&quot; : &quot;khac&quot;;
+              const pm = perMonth[mk] || (perMonth[mk] = { ...newAgg(), units: {}, pos: {} });
+              pm.subs += subAdd; pm.revenue += revAdd;
+              if (cls === &quot;tt&quot;) { pm.subs_tt += subAdd; pm.rev_tt += revAdd; }
+              else if (cls === &quot;ts&quot;) { pm.subs_ts += subAdd; pm.rev_ts += revAdd; }
+              else { pm.subs_khac += subAdd; pm.rev_khac += revAdd; }
+              const u = pm.units[nu] || (pm.units[nu] = { name: rawU || &quot;(Chưa xác định)&quot;, duid: duid != null ? duid : null, ...newAgg() });
+              u.subs += subAdd; u.revenue += revAdd;
+              if (cls === &quot;tt&quot;) { u.subs_tt += subAdd; u.rev_tt += revAdd; }
+              else if (cls === &quot;ts&quot;) { u.subs_ts += subAdd; u.rev_ts += revAdd; }
+              else { u.subs_khac += subAdd; u.rev_khac += revAdd; }
+              const pp = pm.pos[e] || (pm.pos[e] = { subs: 0, revenue: 0 });
+              pp.subs += subAdd; pp.revenue += revAdd;
+              if (tblPkgCol &amp;&amp; mk === thang) {
+                const gv = String(r[tblPkgCol] == null ? &quot;&quot; : r[tblPkgCol]).trim();
+                if (gv) {
+                  const g = pkgAgg[gv] || (pkgAgg[gv] = { goi: gv, subs: 0, revenue: 0 });
+                  g.subs += subAdd; g.revenue += revAdd;
+                }
+              }
+            }
+          }
+        }
+        const aggMonths = (mks) =&gt; {
+          const a = { ...newAgg(), units: {}, pos: {} };
+          for (const mk of mks) {
+            const pm = perMonth[mk]; if (!pm) continue;
+            a.subs += pm.subs; a.subs_tt += pm.subs_tt; a.subs_ts += pm.subs_ts; a.subs_khac += pm.subs_khac;
+            a.revenue += pm.revenue; a.rev_tt += pm.rev_tt; a.rev_ts += pm.rev_ts; a.rev_khac += pm.rev_khac;
+            for (const nu in pm.units) {
+              const s = pm.units[nu];
+              const u = a.units[nu] || (a.units[nu] = { name: s.name, duid: s.duid, ...newAgg() });
+              u.subs += s.subs; u.subs_tt += s.subs_tt; u.subs_ts += s.subs_ts; u.subs_khac += s.subs_khac;
+              u.revenue += s.revenue; u.rev_tt += s.rev_tt; u.rev_ts += s.rev_ts; u.rev_khac += s.rev_khac;
+            }
+            for (const e in pm.pos) {
+              const s = pm.pos[e];
+              const pp = a.pos[e] || (a.pos[e] = { subs: 0, revenue: 0 });
+              pp.subs += s.subs; pp.revenue += s.revenue;
+            }
+          }
+          return a;
+        };
+        const cur = aggMonths([thang]), prev = aggMonths([prevM]), c2 = aggMonths([c2M]);
+        const pct = (a, b) =&gt; b &gt; 0 ? Math.round((a - b) / b * 1000) / 10 : null;
+        const tyle = (actual, kh) =&gt; kh &gt; 0 ? Math.round(actual / kh * 1000) / 10 : null;
+        await ensureKeHoach(env);
+        const planRows = ((await env.DB.prepare(&quot;SELECT thang, don_vi_id, loai, so_luong FROM ke_hoach&quot;).all()).results || []);
+        const planSum = (mks, loai) =&gt; {
+          let total = 0, hasUnit = false;
+          for (const mk of mks) {
+            const rows = planRows.filter((r) =&gt; r.thang === mk &amp;&amp; r.loai === loai);
+            const urows = rows.filter((r) =&gt; r.don_vi_id !== 0 &amp;&amp; (scopeUnitIds === null || scopeUnitIds.includes(r.don_vi_id)) &amp;&amp; (filterDuid == null || r.don_vi_id === filterDuid));
+            if (urows.length) { hasUnit = true; total += urows.reduce((a, r) =&gt; a + (Number(r.so_luong) || 0), 0); }
+          }
+          if (!hasUnit &amp;&amp; scopeUnitIds === null &amp;&amp; filterDuid == null) {
+            for (const mk of mks) {
+              const g = planRows.find((r) =&gt; r.thang === mk &amp;&amp; r.loai === loai &amp;&amp; r.don_vi_id === 0);
+              if (g) total += Number(g.so_luong) || 0;
+            }
+          }
+          return total;
+        };
+        const unitPlan = (nu, mks, loai) =&gt; {
+          const uid = unitNameToId[nu];
+          if (!uid) return 0;
+          let s = 0;
+          for (const mk of mks) {
+            const r = planRows.find((x) =&gt; x.thang === mk &amp;&amp; x.loai === loai &amp;&amp; x.don_vi_id === uid);
+            if (r) s += Number(r.so_luong) || 0;
+          }
+          return s;
+        };
+        const khSubs = planSum([thang], &quot;subs&quot;), khRev = planSum([thang], &quot;revenue&quot;);
+        // NVKD: gom theo NV quan ly cua diem ban (ten tu chanMgr, fallback
+        // ten_nhan_vien tren tai khoan diem ban — giong by_pos cua sales-overview).
+        const nvkdMap = {};
+        for (const e in cur.pos) {
+          const p = posByEload[e] || {};
+          const nm = chanMgr[p.ma_kenh || &quot;&quot;] || chanMgr[e] || p.ten_nhan_vien || &quot;(Chưa xác định)&quot;;
+          const duid = p.don_vi_id != null ? p.don_vi_id : null;
+          const key = nm + &quot;|&quot; + (duid == null ? &quot;&quot; : duid);
+          const n = nvkdMap[key] || (nvkdMap[key] = { ten: nm, don_vi_id: duid, don_vi: duid != null ? (duidToName[duid] || &quot;&quot;) : (p.don_vi_ten || &quot;&quot;), subs: 0, revenue: 0 });
+          n.subs += cur.pos[e].subs; n.revenue += cur.pos[e].revenue;
+        }
+        const nvkdList = Object.values(nvkdMap).filter((n) =&gt; n.subs &gt; 0 || n.revenue &gt; 0);
+        const topNvkd = [...nvkdList].sort((a, b) =&gt; b.revenue - a.revenue || b.subs - a.subs || a.ten.localeCompare(b.ten, &quot;vi&quot;)).slice(0, 10)
+          .map((n) =&gt; ({ ten: n.ten, don_vi: n.don_vi, subs: n.subs, revenue: Math.round(n.revenue) }));
+        const bottomNvkd = [...nvkdList].sort((a, b) =&gt; a.revenue - b.revenue || a.subs - b.subs || a.ten.localeCompare(b.ten, &quot;vi&quot;)).slice(0, 10)
+          .map((n) =&gt; ({ ten: n.ten, don_vi: n.don_vi, subs: n.subs, revenue: Math.round(n.revenue) }));
+        const SUBS_GROUPS = [[0, 25], [25, 30], [30, 35], [35, 40], [40, 45], [45, Infinity]];
+        const REV_GROUPS = [[0, 5000000], [5000000, 10000000], [10000000, 15000000], [15000000, Infinity]];
+        const groupsSubs = {}, groupsRev = {};
+        for (const n of nvkdList) {
+          const key = n.don_vi || &quot;(Chưa xác định)&quot;;
+          const gs = groupsSubs[key] || (groupsSubs[key] = { don_vi: key, g: [0, 0, 0, 0, 0, 0], total: 0 });
+          const gr = groupsRev[key] || (groupsRev[key] = { don_vi: key, g: [0, 0, 0, 0], total: 0 });
+          for (let i = 0; i &lt; SUBS_GROUPS.length; i++) if (n.subs &gt;= SUBS_GROUPS[i][0] &amp;&amp; n.subs &lt; SUBS_GROUPS[i][1]) { gs.g[i]++; break; }
+          for (let i = 0; i &lt; REV_GROUPS.length; i++) if (n.revenue &gt;= REV_GROUPS[i][0] &amp;&amp; n.revenue &lt; REV_GROUPS[i][1]) { gr.g[i]++; break; }
+          gs.total++; gr.total++;
+        }
+        const groupsSubsArr = Object.values(groupsSubs).sort((a, b) =&gt; unitRank(a.don_vi) - unitRank(b.don_vi) || a.don_vi.localeCompare(b.don_vi, &quot;vi&quot;));
+        const groupsRevArr = Object.values(groupsRev).sort((a, b) =&gt; unitRank(a.don_vi) - unitRank(b.don_vi) || a.don_vi.localeCompare(b.don_vi, &quot;vi&quot;));
+        const groupsSubsTotal = [0, 0, 0, 0, 0, 0];
+        const groupsRevTotal = [0, 0, 0, 0];
+        for (const g of groupsSubsArr) g.g.forEach((v, i) =&gt; groupsSubsTotal[i] += v);
+        for (const g of groupsRevArr) g.g.forEach((v, i) =&gt; groupsRevTotal[i] += v);
+        // Goi cuoc: top 5 theo san luong, con lai gom &quot;Cac goi khac&quot; (chi tinh
+        // thang dang xem — giong cac bang top 10).
+        const pkgRows = Object.values(pkgAgg).filter((g) =&gt; g.subs &gt; 0 || g.revenue &gt; 0).sort((a, b) =&gt; b.subs - a.subs || b.revenue - a.revenue);
+        let packages = [];
+        if (pkgRows.length &gt; 5) {
+          const top = pkgRows.slice(0, 5);
+          const rest = pkgRows.slice(5);
+          packages = top.map((g) =&gt; ({ goi: g.goi, subs: g.subs, revenue: Math.round(g.revenue) }));
+          packages.push({ goi: &quot;Các gói khác&quot;, subs: rest.reduce((a, g) =&gt; a + g.subs, 0), revenue: Math.round(rest.reduce((a, g) =&gt; a + g.revenue, 0)) });
+        } else {
+          packages = pkgRows.map((g) =&gt; ({ goi: g.goi, subs: g.subs, revenue: Math.round(g.revenue) }));
+        }
+        const byUnit = Object.keys(cur.units).map((nu) =&gt; {
+          const a = cur.units[nu], b = prev.units[nu] || { ...newAgg() };
+          const kS = unitPlan(nu, [thang], &quot;subs&quot;), kR = unitPlan(nu, [thang], &quot;revenue&quot;);
+          const roster = a.duid != null ? (nvkdRoster[a.duid] || 0) : 0;
+          const ptmCount = nvkdList.filter((n) =&gt; n.don_vi_id === a.duid || (a.duid == null &amp;&amp; n.don_vi === a.name)).length;
+          return { don_vi_id: a.duid, name: a.name,
+            subs: a.subs, subs_tt: a.subs_tt, subs_ts: a.subs_ts, subs_khac: a.subs_khac,
+            revenue: Math.round(a.revenue), rev_tt: Math.round(a.rev_tt), rev_ts: Math.round(a.rev_ts), rev_khac: Math.round(a.rev_khac),
+            subs_c1: b.subs, subs_c1_pct: pct(a.subs, b.subs),
+            rev_c1: Math.round(b.revenue), rev_c1_pct: pct(a.revenue, b.revenue),
+            kh_subs: kS, tyle_subs: tyle(a.subs, kS),
+            kh_rev: Math.round(kR), tyle_rev: tyle(a.revenue, kR),
+            nvkd_total: roster, nvkd_ptm: ptmCount,
+            tyle_nvkd_ptm: roster &gt; 0 ? Math.round(ptmCount / roster * 1000) / 10 : null,
+            avg_subs: ptmCount &gt; 0 ? Math.round(a.subs / ptmCount * 10) / 10 : null,
+            avg_rev: ptmCount &gt; 0 ? Math.round(a.revenue / ptmCount) : null };
+        }).sort(unitSort);
+        const trend = ytd.map((mk) =&gt; {
+          const a = aggMonths([mk]);
+          return { month: mk, subs: a.subs, revenue: Math.round(a.revenue),
+            kh_subs: planSum([mk], &quot;subs&quot;), kh_rev: Math.round(planSum([mk], &quot;revenue&quot;)) };
+        });
+        const nvkdTotal = filterDuid != null ? (nvkdRoster[filterDuid] || 0) : Object.values(nvkdRoster).reduce((a, v) =&gt; a + v, 0);
+        return json({
+          ok: true, thang, period_label: &quot;tháng &quot; + m + &quot;/&quot; + y,
+          don_vi: filterDuid, has_subtype_col: hasSubtypeCol,
+          subtypes: [...stSet].sort((a, b) =&gt; String(a).localeCompare(String(b), &quot;vi&quot;)),
+          pkg_col: pkgCol,
+          kpi: { subs: cur.subs, subs_tt: cur.subs_tt, subs_ts: cur.subs_ts, subs_khac: cur.subs_khac,
+            rev: Math.round(cur.revenue), rev_tt: Math.round(cur.rev_tt), rev_ts: Math.round(cur.rev_ts), rev_khac: Math.round(cur.rev_khac),
+            subs_c1: prev.subs, subs_c1_pct: pct(cur.subs, prev.subs),
+            rev_c1: Math.round(prev.revenue), rev_c1_pct: pct(cur.revenue, prev.revenue),
+            subs_c2: c2.subs, subs_c2_pct: pct(cur.subs, c2.subs),
+            rev_c2: Math.round(c2.revenue), rev_c2_pct: pct(cur.revenue, c2.revenue),
+            kh_subs: khSubs, tyle_subs: tyle(cur.subs, khSubs),
+            kh_rev: Math.round(khRev), tyle_rev: tyle(cur.revenue, khRev) },
+          by_unit: byUnit, trend, packages,
+          top_nvkd: topNvkd, bottom_nvkd: bottomNvkd,
+          groups_subs: groupsSubsArr, groups_subs_total: groupsSubsTotal,
+          groups_rev: groupsRevArr, groups_rev_total: groupsRevTotal,
+          nvkd_total: nvkdTotal, nvkd_ptm_total: nvkdList.length,
+        });
+      }
       if (path === &quot;/api/sales-dashboard&quot; &amp;&amp; method === &quot;GET&quot;) {
         if (!hasModule(me, &quot;salesdash&quot;)) return err(&quot;Tai khoan khong co quyen xem Dashboard ban hang&quot;, 403);
         const types = await getDataTypes(env);
@@ -9568,13 +10005,13 @@ function applyUserFormPerms() {
 }
 // Danh sach module + mac dinh khi tao moi (Dashboard, Bao cao, Goi cuoc, Cai dat)
 const MODULE_DEFS = [
-  ["dashboard", "Dashboard chi trả hoa hồng"], ["salesdash", "Dashboard KBH"], ["mobiledash", "Dashboard TTCSKH"], ["units", "Quản lý đơn vị"], ["users", "Quản lý kênh bán"], ["staff", "Quản lý người dùng"],
+  ["dashboard", "Dashboard chi trả hoa hồng"], ["salesdash", "Dashboard KBH"], ["mobiledash", "Dashboard TTCSKH"], ["ptmdash", "Dashboard di động PTM"], ["units", "Quản lý đơn vị"], ["users", "Quản lý kênh bán"], ["staff", "Quản lý người dùng"],
   ["import", "Quản lý dữ liệu đầu vào"], ["config", "Cấu hình kết nối D1"], ["reports", "Báo cáo thống kê"],
   ["packages", "Danh mục gói cước"], ["loginstats", "Thống kê đăng nhập"], ["care", "Chăm sóc điểm bán"], ["channelmap", "Bản đồ kênh bán"], ["settings", "Cài đặt"],
   ["policy", "Cơ chế chính sách"], ["khoso", "Quản lý hồ sơ KH"], ["thuvien", "Thư viện biểu mẫu"],
 ];
 const PANEL_MODULES = {
-  "panel-dashboard": "dashboard", "panel-salesdash": "salesdash", "panel-mobile": "mobiledash", "panel-units": "units", "panel-users": "users", "panel-staff": "staff", "panel-import": "import",
+  "panel-dashboard": "dashboard", "panel-salesdash": "salesdash", "panel-mobile": "mobiledash", "panel-ptm": "ptmdash", "panel-units": "units", "panel-users": "users", "panel-staff": "staff", "panel-import": "import",
   "panel-config": "config", "panel-reports": "reports", "panel-salesreport": "salesdash", "panel-salescare-nv": "salesdash", "panel-carereport": "reports", "panel-report-tttb": "reports", "panel-packages": "packages",
   "panel-import-sales": "import", "panel-import-kb": "import", "panel-import-cb": "import", "panel-import-plan": "import", "panel-import-types": "import", "panel-import-loaikenh": "import", "panel-import-ttcskh": "import", "panel-import-ttcskh-data": "import", "panel-import-cskbh": "import",
   "panel-gsheet": "gsheet",
@@ -9854,6 +10291,7 @@ function openPanel(panelId, btn) {
   if (panelId === "panel-salesdash") { initSalesDash(); loadSalesOverview(); }
   if (panelId === "panel-salescare-nv") { initCareNv(); loadCareNv(); }
   if (panelId === "panel-mobile") { initMobileDash(); }
+  if (panelId === "panel-ptm") { initPtmDash(); }
   if (panelId === "panel-loginstats") loadLoginStats();
   if (panelId === "panel-packages") { $("pkgAdminBox").classList.toggle("hidden", !(me && (me.role === "admin" || me.role === "subadmin"))); loadPackages(); }
   if (panelId === "panel-units") loadUnits();
@@ -12834,6 +13272,351 @@ function mobRateChart(el, rates, label) {
   el.querySelectorAll(".cbar").forEach((elm) => {
     const r = rows[Number(elm.getAttribute("data-i"))];
     items.push({ elm, html: "<div class='tt'>" + esc(r.name) + "</div><div class='tr'><i class='dot' style='background:" + r.color + "'></i>" + label + ": <b>" + (r.v == null ? "—" : fmtPct2(r.v)) + "</b></div>" });
+  });
+  bindChartTips(el, tip, items);
+}
+
+// ===== Dashboard di dong PTM (29/11/2026) =====
+// Nguon so lieu (tam thoi, cho anh Tuan mo ta cach map tung muc sau):
+// - San luong PTM: loai "san_luong" (TNTTTB), loai_don day du + Vai tro DUQ.
+// - Doanh thu PTM: SMCS + TNTTTB (gia_tien_vnd / 1,1, lam tron tung giao dich).
+// - Tra truoc / tra sau: cot subtype cua loai du lieu (chua "truoc" -> TT,
+//   chua "sau" -> TS; khong xep duoc -> "chua phan loai").
+// - NVKD: NV quan ly cua diem ban (bang kenh_ban + cbcnv cua thang dang xem,
+//   fallback ten_nhan_vien tren tai khoan diem ban). Mau so ty le NVKD co PTM:
+//   so ma NV quan ly khac nhau trong bang kenh_ban cua thang dang xem.
+// - Goi cuoc: cot co ten chua "goi" trong bang TNTTTB/SMCS (tu nhan dien).
+// - Hieu qua TB PTM: cho anh Tuan huong dan cach map so lieu.
+let ptmData = null, ptmPkgMode = "subs";
+const PTM_PIE_COLORS = ["#2f7cf6", "#14b8a6", "#f59e0b", "#8b5cf6", "#ef4444", "#94a3b8"];
+function ptmShortUnit(name) {
+  let s = String(name || "").replace(/^VNPT\s+/i, "").trim();
+  if (s === "Vân Đồn - Cô Tô") s = "Vân Đồn";
+  return s || name;
+}
+async function initPtmDash() {
+  const now = new Date(); const p2 = (x) => String(x).padStart(2, "0");
+  if (!$("ptmMonth").value) $("ptmMonth").value = now.getFullYear() + "-" + p2(now.getMonth() + 1);
+  if ($("ptmUnit").options.length <= 1) {
+    try {
+      const d = await api("/api/units");
+      (d.units || []).forEach((u) => { const o = document.createElement("option"); o.value = u.id; o.textContent = u.ten_don_vi; $("ptmUnit").appendChild(o); });
+    } catch (e) { /* bo qua */ }
+  }
+  loadPtmDash();
+}
+$("ptmBtn").addEventListener("click", loadPtmDash);
+$("ptmPkgSubsBtn").addEventListener("click", () => { ptmPkgMode = "subs"; if (ptmData) renderPtmPkg(ptmData); });
+$("ptmPkgRevBtn").addEventListener("click", () => { ptmPkgMode = "rev"; if (ptmData) renderPtmPkg(ptmData); });
+async function loadPtmDash() {
+  if (!$("ptmMonth").value) { setMsg($("ptmMsg"), "Hãy chọn tháng đánh giá.", false); return; }
+  const q = new URLSearchParams({ thang: $("ptmMonth").value });
+  if ($("ptmUnit").value) q.set("don_vi", $("ptmUnit").value);
+  setMsg($("ptmMsg"), "Đang tổng hợp…");
+  try {
+    const d = await api("/api/ptm-dashboard?" + q);
+    setMsg($("ptmMsg"), "");
+    ptmData = d;
+    renderPtmAll(d);
+  } catch (e) { setMsg($("ptmMsg"), e.message, false); }
+}
+function renderPtmAll(d) {
+  $("ptmPeriodSub").textContent = "— " + d.period_label;
+  $("ptmYearSub").textContent = "— năm " + String(d.thang).slice(0, 4);
+  $("ptmTopSub").textContent = "— " + d.period_label;
+  $("ptmBottomSub").textContent = "— " + d.period_label;
+  $("ptmGrpSubsSub").textContent = "— " + d.period_label;
+  $("ptmGrpRevSub").textContent = "— " + d.period_label;
+  $("ptmIdxSub").textContent = "— " + d.period_label;
+  const hasData = ((d.kpi || {}).subs || 0) > 0 || ((d.kpi || {}).rev || 0) > 0;
+  $("ptmNoData").classList.toggle("hidden", hasData);
+  if (!hasData) $("ptmNoData").textContent = "Chưa có dữ liệu PTM " + d.period_label + " — import dữ liệu bán hàng ở mục Quản lý dữ liệu đầu vào (loại Sản lượng PTTB / Doanh thu).";
+  renderPtmEval(d);
+  renderPtmKpis(d);
+  renderPtmUnitTable(d);
+  ptmTrendChart($("ptmSubsChart"), d.trend || [], "subs", "kh_subs", "#2f7cf6", fmtInt, "Sản lượng");
+  ptmTrendChart($("ptmRevChart"), d.trend || [], "revenue", "kh_rev", "#f59e0b", fmt, "Doanh thu");
+  renderPtmPkg(d);
+  renderPtmTop(d);
+  renderPtmBottom(d);
+  renderPtmGroups(d);
+  const units = sortUnitsFixed(d.by_unit || [], (x) => x.name);
+  ptmBarChart($("ptmRateChart"), units.map((u) => ({ label: ptmShortUnit(u.name), value: u.tyle_nvkd_ptm, tip: u.name + ": " + (u.nvkd_ptm || 0) + "/" + (u.nvkd_total || 0) + " NVKD có PTM" })), (v) => v == null ? "—" : fmtPct2(v), "#0ea5e9", true);
+  ptmBarChart($("ptmAvgSubsChart"), units.map((u) => ({ label: ptmShortUnit(u.name), value: u.avg_subs, tip: u.name + ": bình quân " + (u.avg_subs == null ? "—" : u.avg_subs) + " TB/NVKD" })), (v) => v == null ? "—" : Number(v).toLocaleString("vi-VN", { maximumFractionDigits: 1 }), "#2f7cf6", false);
+  ptmBarChart($("ptmAvgRevChart"), units.map((u) => ({ label: ptmShortUnit(u.name), value: u.avg_rev, tip: u.name + ": bình quân " + fmt(u.avg_rev || 0) + "/NVKD" })), (v) => v == null ? "—" : fmtCompact(v), "#f59e0b", false);
+}
+function renderPtmEval(d) {
+  const el = $("ptmEval");
+  $("ptmEvalPeriod").textContent = "— " + d.period_label;
+  const k = d.kpi || {};
+  const pct1 = (n) => Number(n).toLocaleString("vi-VN", { maximumFractionDigits: 1 }) + "%";
+  const deltaTxt = (pct) => pct == null ? "" : pct === 0 ? "không đổi" : (pct >= 0 ? "tăng " : "giảm ") + pct1(Math.abs(pct));
+  const planTxt = (tyle) => tyle == null ? " (chưa có kế hoạch)" : ", đạt <b>" + pct1(tyle) + "</b> kế hoạch";
+  const units = sortUnitsFixed(d.by_unit || [], (x) => x.name);
+  const scopeName = (d.don_vi && units.length === 1) ? units[0].name : "toàn tỉnh";
+  const ranked = (key, khKey) => units.filter((x) => x[khKey] > 0).map((x) => ({ name: x.name, v: x[key] })).sort((a, b) => b.v - a.v);
+  const rankTxt = (arr) => {
+    if (arr.length < 2) return "";
+    const best = arr.slice(0, 3), worst = arr.slice(-2).reverse();
+    let s = " 3 đơn vị làm tốt nhất so với kế hoạch: " + best.map((x) => "<b>" + esc(x.name) + "</b> (" + pct1(x.v) + ")").join(", ") + ".";
+    s += " 2 đơn vị làm chưa tốt: " + worst.map((x) => "<b>" + esc(x.name) + "</b> (" + pct1(x.v) + ")").join(", ") + ".";
+    return s;
+  };
+  const items = [];
+  {
+    let s = "Sản lượng thuê bao PTM " + esc(scopeName) + ": <b>" + fmtInt(k.subs) + " thuê bao</b>" + planTxt(k.tyle_subs) + ".";
+    if (k.subs_c1_pct != null) s += " So với tháng trước " + deltaTxt(k.subs_c1_pct) + ".";
+    if (k.subs_c2_pct != null) s += " So với cùng kỳ năm trước " + deltaTxt(k.subs_c2_pct) + ".";
+    s += rankTxt(ranked("tyle_subs", "kh_subs"));
+    items.push({ icon: "📱", title: "Sản lượng thuê bao PTM", html: s });
+  }
+  {
+    let s = "Doanh thu thuê bao PTM " + esc(scopeName) + ": <b>" + fmt(k.rev) + "</b>" + planTxt(k.tyle_rev) + ".";
+    if (k.rev_c1_pct != null) s += " So với tháng trước " + deltaTxt(k.rev_c1_pct) + ".";
+    if (k.rev_c2_pct != null) s += " So với cùng kỳ năm trước " + deltaTxt(k.rev_c2_pct) + ".";
+    s += rankTxt(ranked("tyle_rev", "kh_rev"));
+    items.push({ icon: "💰", title: "Doanh thu thuê bao PTM", html: s });
+  }
+  el.innerHTML = '<ul class="eval-list">' + items.map((it) => "<li><b>" + it.icon + " " + it.title + ":</b> " + it.html + "</li>").join("") + "</ul>";
+}
+function renderPtmKpis(d) {
+  const k = d.kpi || {};
+  const pct1 = (n) => n == null ? "—" : Number(n).toLocaleString("vi-VN", { maximumFractionDigits: 1 }) + "%";
+  const share = (part, total) => total > 0 ? pct1(Math.round(part / total * 1000) / 10) + " tổng" : "—";
+  const card = (color, label, val, sub) => '<div class="ov-kpi" style="--kc:' + color + '"><div class="kpi-label">' + label + '</div><b>' + val + '</b><div class="kpi-deltas"><span class="delta flat">' + sub + '</span></div></div>';
+  const dSubs = (c) => c == null ? "—" : (c >= 0 ? "+" : "") + pct1(c);
+  let h = "";
+  h += card("#0ea5e9", "📱 Sản lượng trả trước", fmtInt(k.subs_tt), share(k.subs_tt, k.subs) + " sản lượng");
+  h += card("#14b8a6", "📱 Sản lượng trả sau", fmtInt(k.subs_ts), share(k.subs_ts, k.subs) + " sản lượng");
+  h += card("#2f7cf6", "📱 Tổng sản lượng PTM", fmtInt(k.subs), "KH: " + pct1(k.tyle_subs) + " · T-1: " + dSubs(k.subs_c1_pct));
+  h += card("#f59e0b", "💰 Doanh thu trả trước", fmt(k.rev_tt), share(k.rev_tt, k.rev) + " doanh thu");
+  h += card("#8b5cf6", "💰 Doanh thu trả sau", fmt(k.rev_ts), share(k.rev_ts, k.rev) + " doanh thu");
+  h += card("#ef4444", "💰 Tổng doanh thu PTM", fmt(k.rev), "KH: " + pct1(k.tyle_rev) + " · T-1: " + dSubs(k.rev_c1_pct));
+  if ((k.subs_khac || 0) > 0 || (k.rev_khac || 0) > 0) h += '<p class="muted" style="grid-column:1/-1">Có ' + fmtInt(k.subs_khac || 0) + ' thuê bao / ' + fmt(k.rev_khac || 0) + ' doanh thu chưa phân loại được trả trước/trả sau (cột loại thuê bao trong file dữ liệu không ghi rõ).</p>';
+  $("ptmKpis").innerHTML = h;
+}
+function renderPtmUnitTable(d) {
+  const tb = $("ptmUnitBody");
+  const units = sortUnitsFixed(d.by_unit || [], (x) => x.name);
+  const k = d.kpi || {};
+  const pct1 = (n) => n == null ? "—" : Number(n).toLocaleString("vi-VN", { maximumFractionDigits: 1 }) + "%";
+  const pctD = (c) => c == null ? "—" : (c >= 0 ? "+" : "") + pct1(c);
+  if (!units.length) { tb.innerHTML = '<tr><td colspan="15">Chưa có dữ liệu.</td></tr>'; return; }
+  let h = units.map((u) => "<tr><td>" + esc(u.name) + "</td><td>" + fmtInt(u.subs_tt) + "</td><td>" + fmtInt(u.subs_ts) + "</td><td><b>" + fmtInt(u.subs) + "</b></td><td>" + fmt(u.rev_tt) + "</td><td>" + fmt(u.rev_ts) + "</td><td><b>" + fmt(u.revenue) + "</b></td><td>" + fmtInt(u.kh_subs) + "</td><td>" + pct1(u.tyle_subs) + "</td><td>" + fmt(u.kh_rev) + "</td><td>" + pct1(u.tyle_rev) + "</td><td>" + fmtInt(u.subs_c1) + "</td><td>" + pctD(u.subs_c1_pct) + "</td><td>" + fmt(u.rev_c1) + "</td><td>" + pctD(u.rev_c1_pct) + "</td></tr>").join("");
+  h += "<tr><td><b>Tổng cộng</b></td><td><b>" + fmtInt(k.subs_tt) + "</b></td><td><b>" + fmtInt(k.subs_ts) + "</b></td><td><b>" + fmtInt(k.subs) + "</b></td><td><b>" + fmt(k.rev_tt) + "</b></td><td><b>" + fmt(k.rev_ts) + "</b></td><td><b>" + fmt(k.rev) + "</b></td><td><b>" + fmtInt(k.kh_subs) + "</b></td><td><b>" + pct1(k.tyle_subs) + "</b></td><td><b>" + fmt(k.kh_rev) + "</b></td><td><b>" + pct1(k.tyle_rev) + "</b></td><td><b>" + fmtInt(k.subs_c1) + "</b></td><td><b>" + pctD(k.subs_c1_pct) + "</b></td><td><b>" + fmt(k.rev_c1) + "</b></td><td><b>" + pctD(k.rev_c1_pct) + "</b></td></tr>";
+  tb.innerHTML = h;
+}
+// Bieu do cot theo thang + duong ke hoach (bien the cua mobRevChart).
+function ptmTrendChart(el, trend, key, planKey, color, fmtFn, tipLabel) {
+  const W = 660, H = 300, P = { l: 56, r: 16, t: 14, b: 32 };
+  if (!trend.length) { el.innerHTML = '<div class="muted" style="padding:60px 0;text-align:center">Chưa có dữ liệu.</div>'; return; }
+  const maxV = Math.max(1, ...trend.map((d) => Math.max(d[key] || 0, d[planKey] || 0)));
+  const n = trend.length, cw = (W - P.l - P.r) / Math.max(1, n);
+  const X = (i) => P.l + i * cw + cw / 2;
+  const Y = (v) => H - P.b - ((H - P.t - P.b) * v) / maxV;
+  let s = '<svg viewBox="0 0 ' + W + " " + H + '" class="chart" role="img">';
+  for (let i = 0; i <= 4; i++) {
+    const y = (P.t + ((H - P.t - P.b) * i) / 4).toFixed(1);
+    s += '<line x1="' + P.l + '" y1="' + y + '" x2="' + (W - P.r) + '" y2="' + y + '" class="grid"/>';
+    s += '<text x="' + (P.l - 6) + '" y="' + (Number(y) + 4).toFixed(1) + '" class="ylab" text-anchor="end">' + fmtCompact((maxV * (4 - i)) / 4) + "</text>";
+  }
+  trend.forEach((d, i) => {
+    const bw = Math.min(34, cw * 0.6), x = X(i) - bw / 2;
+    const h = Math.max(0, H - P.b - Y(d[key] || 0));
+    s += '<rect x="' + x.toFixed(1) + '" y="' + Y(d[key] || 0).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(h, 2).toFixed(1) + '" rx="3" class="cbar" data-i="' + i + '" fill="' + color + '"/>';
+    if (i % 2 === 0 || n <= 8) s += '<text x="' + X(i).toFixed(1) + '" y="' + (H - 10) + '" class="xlab" text-anchor="middle">' + d.month.slice(5) + "/" + d.month.slice(2, 4) + "</text>";
+  });
+  if (trend.some((d) => (d[planKey] || 0) > 0)) {
+    s += '<polyline points="' + trend.map((d, i) => X(i).toFixed(1) + "," + Y(d[planKey] || 0).toFixed(1)).join(" ") + '" class="line-plan" style="pointer-events:none"/>';
+    trend.forEach((d, i) => { s += '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(d[planKey] || 0).toFixed(1) + '" r="4" class="cdot" data-i="' + i + '" fill="#ef4444" stroke="#fff" stroke-width="1.5"/>'; });
+  }
+  s += "</svg>";
+  el.innerHTML = s + '<div class="chart-tip" style="display:none"></div>';
+  const tip = el.querySelector(".chart-tip");
+  const items = [];
+  el.querySelectorAll(".cbar,.cdot").forEach((elm) => {
+    const i = Number(elm.getAttribute("data-i")); const d = trend[i];
+    const pct = (d[planKey] || 0) > 0 ? Math.round(((d[key] || 0) / d[planKey]) * 1000) / 10 : null;
+    items.push({ elm, html: "<div class='tt'>" + monthLabel(d.month) + "</div><div class='tr'><i class='dot' style='background:" + color + "'></i>" + tipLabel + ": <b>" + fmtFn(d[key] || 0) + "</b></div><div class='tr'><i class='dot' style='background:#ef4444'></i>Kế hoạch: <b>" + fmtFn(d[planKey] || 0) + "</b></div><div class='tr'>Tỷ lệ hoàn thành KH: <b>" + (pct == null ? "—" : fmtPct2(pct)) + "</b></div>" });
+  });
+  bindChartTips(el, tip, items);
+}
+// Bieu do Pie 3D: top 5 goi cuoc + "Cac goi khac" — hinh hoc giong mobShareChart.
+function ptmPie3d(el, slices, mode) {
+  const total = slices.reduce((a, s) => a + (s.value || 0), 0);
+  if (el._pieRaf) { cancelAnimationFrame(el._pieRaf); el._pieRaf = null; }
+  if (total <= 0) {
+    el.innerHTML = '<div class="muted" style="padding:60px 0;text-align:center">Chưa có dữ liệu gói cước.</div>';
+    return;
+  }
+  const W = 660, H = 340, CX = 330, CY = 148, RX = 200, RY = 106, D = 20;
+  const shade = (hex, f) => {
+    const n = parseInt(hex.slice(1), 16);
+    const c = (v) => Math.max(0, Math.min(255, Math.round(v * f)));
+    return "rgb(" + c((n >> 16) & 255) + "," + c((n >> 8) & 255) + "," + c(n & 255) + ")";
+  };
+  const pt = (a, rx, ry, dy) => { const r = (a * Math.PI) / 180; return { x: CX + rx * Math.cos(r), y: CY + ry * Math.sin(r) + (dy || 0) }; };
+  const fx = (n) => n.toFixed(1);
+  let acc = -90;
+  const sls = slices.map((r) => {
+    const span = (r.value / total) * 360;
+    const s = { ...r, a0: acc, a1: acc + span, span };
+    acc += span;
+    return s;
+  });
+  let s = '<svg viewBox="0 0 ' + W + " " + H + '" class="chart" role="img">';
+  sls.forEach((sl, i) => { s += '<path class="pie-side" data-i="' + i + '" fill="' + shade(sl.color, 0.62) + '"/>'; });
+  sls.forEach((sl, i) => { s += '<path class="pie-top" data-i="' + i + '" fill="' + sl.color + '" stroke="#fff" stroke-width="1.5"/>'; });
+  sls.forEach((sl, i) => {
+    s += '<g class="pie-call" data-i="' + i + '"><polyline fill="none" stroke="' + sl.color + '" stroke-width="1.5"/>' +
+      '<text style="font-size:15px;fill:#334155"><tspan class="pc-code" font-weight="700"></tspan><tspan class="pc-rev"></tspan><tspan class="pc-pct" dy="17"></tspan></text></g>';
+  });
+  s += "</svg>";
+  el.innerHTML = s + '<div class="chart-tip" style="display:none"></div>';
+  const tip = el.querySelector(".chart-tip");
+  const sideEls = [...el.querySelectorAll(".pie-side")];
+  const topEls = [...el.querySelectorAll(".pie-top")];
+  const callEls = [...el.querySelectorAll(".pie-call")];
+  const draw = (p) => {
+    const calls = [];
+    sls.forEach((sl, i) => {
+      const a0 = sl.a0, a1 = sl.a0 + sl.span * p;
+      const span = a1 - a0;
+      if (span <= 0.01) { topEls[i].setAttribute("d", ""); sideEls[i].setAttribute("d", ""); callEls[i].style.opacity = "0"; return; }
+      if (span >= 359.9) {
+        topEls[i].setAttribute("d", "M " + fx(CX - RX) + "," + fx(CY) + " A " + RX + "," + RY + " 0 1,1 " + fx(CX + RX) + "," + fx(CY) + " A " + RX + "," + RY + " 0 1,1 " + fx(CX - RX) + "," + fx(CY) + " Z");
+        sideEls[i].setAttribute("d", "M " + fx(CX + RX) + "," + fx(CY) + " A " + RX + "," + RY + " 0 0,1 " + fx(CX - RX) + "," + fx(CY) + " L " + fx(CX - RX) + "," + fx(CY + D) + " A " + RX + "," + RY + " 0 0,0 " + fx(CX + RX) + "," + fx(CY + D) + " Z");
+      } else {
+        const p0 = pt(a0, RX, RY), p1 = pt(a1, RX, RY);
+        topEls[i].setAttribute("d", "M " + CX + "," + CY + " L " + fx(p0.x) + "," + fx(p0.y) + " A " + RX + "," + RY + " 0 " + (span > 180 ? 1 : 0) + ",1 " + fx(p1.x) + "," + fx(p1.y) + " Z");
+        const f0 = Math.max(a0, 0), f1x = Math.min(a1, 180);
+        if (f1x - f0 > 0.5) {
+          const q0 = pt(f0, RX, RY), q1 = pt(f1x, RX, RY);
+          sideEls[i].setAttribute("d", "M " + fx(q0.x) + "," + fx(q0.y) + " A " + RX + "," + RY + " 0 0,1 " + fx(q1.x) + "," + fx(q1.y) + " L " + fx(q1.x) + "," + fx(q1.y + D) + " A " + RX + "," + RY + " 0 0,0 " + fx(q0.x) + "," + fx(q0.y + D) + " Z");
+        } else sideEls[i].setAttribute("d", "");
+      }
+      const mid = (a0 + a1) / 2, mr = (mid * Math.PI) / 180;
+      const ex = CX + (RX + 26) * Math.cos(mr), ey = CY + (RY + 14) * Math.sin(mr);
+      const dir = Math.cos(mr) >= 0 ? 1 : -1;
+      calls.push({ i, sl, edge: pt(mid, RX, RY), ex, ey, dir, tx: ex + dir * 30, pctNow: (sl.value / total) * 100 * p });
+    });
+    // Chong lan callout: 2 lat nho canh nhau o dinh bieu do co nhan cach nhau
+    // < 34px se de len nhau — day nhan xuong theo tung phia (trai/phai).
+    [1, -1].forEach((dir) => {
+      const side = calls.filter((c) => c.dir === dir).sort((a, b) => a.ey - b.ey);
+      for (let j = 1; j < side.length; j++) {
+        const gap = side[j].ey - side[j - 1].ey;
+        if (gap < 34) side[j].ey = side[j - 1].ey + 34;
+      }
+    });
+    calls.forEach((c) => {
+      const g = callEls[c.i];
+      g.style.opacity = String(Math.min(1, p * 1.6));
+      g.querySelector("polyline").setAttribute("points", fx(c.edge.x) + "," + fx(c.edge.y) + " " + fx(c.ex) + "," + fx(c.ey) + " " + fx(c.tx) + "," + fx(c.ey));
+      const t = g.querySelector("text");
+      t.setAttribute("x", c.tx + (c.dir > 0 ? 6 : -6));
+      t.setAttribute("y", (c.ey - 4).toFixed(1));
+      t.setAttribute("text-anchor", c.dir > 0 ? "start" : "end");
+      g.querySelector(".pc-code").textContent = c.sl.label;
+      g.querySelector(".pc-rev").textContent = " " + (mode === "subs" ? fmtInt(c.sl.value) : fmtCompact(c.sl.value));
+      const pctEl = g.querySelector(".pc-pct");
+      pctEl.setAttribute("x", c.tx + (c.dir > 0 ? 6 : -6));
+      pctEl.textContent = "(" + c.pctNow.toLocaleString("vi-VN", { maximumFractionDigits: 1 }) + "%)";
+    });
+  };
+  const items = [];
+  topEls.forEach((elm) => {
+    const r = sls[Number(elm.getAttribute("data-i"))];
+    const pct = total > 0 ? (r.value / total) * 100 : 0;
+    items.push({ elm, html: "<div class='tt'>" + esc(r.label) + "</div><div class='tr'><i class='dot' style='background:" + r.color + "'></i>Sản lượng: <b>" + fmtInt(r.subs) + " TB</b></div><div class='tr'>Doanh thu: <b>" + fmt(r.revenue) + "</b></div><div class='tr'>Tỷ trọng: <b>" + pct.toLocaleString("vi-VN", { maximumFractionDigits: 1 }) + "%</b></div>" });
+  });
+  bindChartTips(el, tip, items);
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) { draw(1); return; }
+  const t0 = performance.now(), DUR = 900;
+  const step = (now) => {
+    const raw = Math.min(1, (now - t0) / DUR);
+    const e = 1 - Math.pow(1 - raw, 3);
+    draw(e);
+    if (raw < 1) el._pieRaf = requestAnimationFrame(step);
+    else el._pieRaf = null;
+  };
+  el._pieRaf = requestAnimationFrame(step);
+}
+function renderPtmPkg(d) {
+  const el = $("ptmPkgChart");
+  const rows = d.packages || [];
+  $("ptmPkgSubsBtn").classList.toggle("blue", ptmPkgMode === "subs");
+  $("ptmPkgSubsBtn").classList.toggle("gray", ptmPkgMode !== "subs");
+  $("ptmPkgRevBtn").classList.toggle("blue", ptmPkgMode === "rev");
+  $("ptmPkgRevBtn").classList.toggle("gray", ptmPkgMode !== "rev");
+  if (!rows.length) {
+    el.innerHTML = '<div class="muted" style="padding:60px 0;text-align:center">' + (d.pkg_col ? "Chưa có dữ liệu gói cước." : "Chưa xác định được cột gói cước trong bảng TNTTTB/SMCS — chờ anh Tuấn hướng dẫn cách map.") + "</div>";
+    return;
+  }
+  const slices = rows.map((r, i) => ({ label: r.goi, value: ptmPkgMode === "subs" ? r.subs : r.revenue, subs: r.subs, revenue: r.revenue, color: PTM_PIE_COLORS[i % PTM_PIE_COLORS.length] }));
+  ptmPie3d(el, slices, ptmPkgMode);
+}
+function renderPtmTop(d) {
+  const tb = $("ptmTopBody");
+  const rows = d.top_nvkd || [];
+  if (!rows.length) { tb.innerHTML = '<tr><td colspan="5">Chưa có dữ liệu.</td></tr>'; return; }
+  tb.innerHTML = rows.map((r, i) => "<tr><td>" + (i + 1) + "</td><td>" + esc(r.ten) + "</td><td>" + esc(r.don_vi) + "</td><td>" + fmtInt(r.subs) + "</td><td>" + fmt(r.revenue) + "</td></tr>").join("");
+}
+function renderPtmBottom(d) {
+  const tb = $("ptmBottomBody");
+  const rows = d.bottom_nvkd || [];
+  if (!rows.length) { tb.innerHTML = '<tr><td colspan="5">Chưa có dữ liệu.</td></tr>'; return; }
+  tb.innerHTML = rows.map((r, i) => "<tr><td>" + (i + 1) + "</td><td>" + esc(r.ten) + "</td><td>" + esc(r.don_vi) + "</td><td>" + fmtInt(r.subs) + "</td><td>" + fmt(r.revenue) + "</td></tr>").join("");
+}
+function renderPtmGroups(d) {
+  const tbS = $("ptmGrpSubsBody");
+  const rowsS = d.groups_subs || [];
+  if (!rowsS.length) { tbS.innerHTML = '<tr><td colspan="8">Chưa có dữ liệu.</td></tr>'; }
+  else {
+    let h = rowsS.map((r) => "<tr><td>" + esc(r.don_vi) + "</td>" + r.g.map((v) => "<td>" + fmtInt(v) + "</td>").join("") + "<td><b>" + fmtInt(r.total) + "</b></td></tr>").join("");
+    const tot = d.groups_subs_total || [0, 0, 0, 0, 0, 0];
+    h += "<tr><td><b>Tổng cộng</b></td>" + tot.map((v) => "<td><b>" + fmtInt(v) + "</b></td>").join("") + "<td><b>" + fmtInt(tot.reduce((a, v) => a + v, 0)) + "</b></td></tr>";
+    tbS.innerHTML = h;
+  }
+  const tbR = $("ptmGrpRevBody");
+  const rowsR = d.groups_rev || [];
+  if (!rowsR.length) { tbR.innerHTML = '<tr><td colspan="6">Chưa có dữ liệu.</td></tr>'; }
+  else {
+    let h = rowsR.map((r) => "<tr><td>" + esc(r.don_vi) + "</td>" + r.g.map((v) => "<td>" + fmtInt(v) + "</td>").join("") + "<td><b>" + fmtInt(r.total) + "</b></td></tr>").join("");
+    const tot = d.groups_rev_total || [0, 0, 0, 0];
+    h += "<tr><td><b>Tổng cộng</b></td>" + tot.map((v) => "<td><b>" + fmtInt(v) + "</b></td>").join("") + "<td><b>" + fmtInt(tot.reduce((a, v) => a + v, 0)) + "</b></td></tr>";
+    tbR.innerHTML = h;
+  }
+}
+// Bieu do cot theo don vi (gia tri tuy y, khong phai % — bien the cua mobRateChart).
+function ptmBarChart(el, rows, fmtFn, color, isPct) {
+  const W = 660, H = 300, P = { l: 56, r: 16, t: 14, b: 32 };
+  if (!rows.length) { el.innerHTML = '<div class="muted" style="padding:60px 0;text-align:center">Chưa có dữ liệu.</div>'; return; }
+  const maxV = Math.max(1, ...rows.map((r) => r.value || 0));
+  const n = rows.length, cw = (W - P.l - P.r) / Math.max(1, n);
+  const Y = (v) => H - P.b - ((H - P.t - P.b) * Math.max(0, v || 0)) / (isPct ? 100 : maxV);
+  let s = '<svg viewBox="0 0 ' + W + " " + H + '" class="chart" role="img">';
+  for (let i = 0; i <= 4; i++) {
+    const y = (P.t + ((H - P.t - P.b) * i) / 4).toFixed(1);
+    s += '<line x1="' + P.l + '" y1="' + y + '" x2="' + (W - P.r) + '" y2="' + y + '" class="grid"/>';
+    const gv = isPct ? (100 - i * 25) + "%" : fmtCompact((maxV * (4 - i)) / 4);
+    s += '<text x="' + (P.l - 6) + '" y="' + (Number(y) + 4).toFixed(1) + '" class="ylab" text-anchor="end">' + gv + "</text>";
+  }
+  rows.forEach((r, i) => {
+    const x = P.l + i * cw + cw / 2, bw = Math.min(64, cw * 0.5);
+    const h = Math.max(0, H - P.b - Y(r.value));
+    s += '<rect x="' + (x - bw / 2).toFixed(1) + '" y="' + Y(r.value).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(h, 2).toFixed(1) + '" rx="4" class="cbar" data-i="' + i + '" fill="' + color + '"/>';
+    s += '<text x="' + x.toFixed(1) + '" y="' + (H - 10) + '" class="xlab" text-anchor="middle">' + esc(r.label) + "</text>";
+    s += '<text x="' + x.toFixed(1) + '" y="' + (Y(r.value) - 6).toFixed(1) + '" class="ylab" text-anchor="middle" style="font-weight:700;fill:#334155">' + fmtFn(r.value) + "</text>";
+  });
+  s += "</svg>";
+  el.innerHTML = s + '<div class="chart-tip" style="display:none"></div>';
+  const tip = el.querySelector(".chart-tip");
+  const items = [];
+  el.querySelectorAll(".cbar").forEach((elm) => {
+    const r = rows[Number(elm.getAttribute("data-i"))];
+    items.push({ elm, html: "<div class='tt'>" + esc(r.tip || r.label) + "</div><div class='tr'><i class='dot' style='background:" + color + "'></i>Giá trị: <b>" + fmtFn(r.value) + "</b></div>" });
   });
   bindChartTips(el, tip, items);
 }
