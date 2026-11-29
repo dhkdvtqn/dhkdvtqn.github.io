@@ -1488,6 +1488,13 @@ html.is-mobile #appRoot #careNvBody td:nth-child(3),html.is-mobile #appRoot #ovP
             <button class="nav-btn nav-sub" data-panel="panel-kh-goi">📦 Hồ sơ KH yêu cầu đăng ký gói cước/nâng gói cước</button>
           </div>
         </div>
+        <div class="nav-group closed" data-group="thuvien">
+          <button class="nav-group-head" type="button">📚 Thư viện biểu mẫu <span class="nav-caret">▾</span></button>
+          <div class="nav-group-body">
+            <button class="nav-btn nav-sub" data-panel="panel-thuvien-didong">📱 Thư viện mẫu biểu dịch vụ di động</button>
+            <button class="nav-btn nav-sub" data-panel="panel-thuvien-brcd">🌐 Thư viện mẫu biểu dịch vụ BRCĐ</button>
+          </div>
+        </div>
         <button class="nav-btn" data-panel="panel-settings">⚙️ Cài đặt</button>
       </aside>
       <div>
@@ -2690,7 +2697,7 @@ function toText(v) {
 // modules luu dang JSON trong cot nguoi_dung.modules. NULL = chua thiet lap
 // rieng -&gt; giu quyen cu theo vai tro (khong khoa gi them). Admin luon duoc
 // phep dung moi module bat ke modules ghi gi.
-const MODULE_KEYS = [&quot;dashboard&quot;, &quot;salesdash&quot;, &quot;mobiledash&quot;, &quot;units&quot;, &quot;users&quot;, &quot;import&quot;, &quot;config&quot;, &quot;reports&quot;, &quot;packages&quot;, &quot;loginstats&quot;, &quot;settings&quot;, &quot;care&quot;, &quot;channelmap&quot;, &quot;staff&quot;, &quot;policy&quot;, &quot;gsheet&quot;, &quot;khoso&quot;];
+const MODULE_KEYS = [&quot;dashboard&quot;, &quot;salesdash&quot;, &quot;mobiledash&quot;, &quot;units&quot;, &quot;users&quot;, &quot;import&quot;, &quot;config&quot;, &quot;reports&quot;, &quot;packages&quot;, &quot;loginstats&quot;, &quot;settings&quot;, &quot;care&quot;, &quot;channelmap&quot;, &quot;staff&quot;, &quot;policy&quot;, &quot;gsheet&quot;, &quot;khoso&quot;, &quot;thuvien&quot;];
 
 // Chuan hoa loai kenh ban: nhan ma (DUQ/DBL/GARA/DDV) hoac ten day du
 // (khong phan biet hoa/thuong, khong dau). Chuan hoa ve dang khong dau
@@ -2706,7 +2713,7 @@ function normLoaiKenh(v) {
   if (s.includes(&quot;DUQ&quot;) || s.includes(&quot;UY QUYEN&quot;) || s.includes(&quot;PHAP NHAN&quot;)) return &quot;DUQ&quot;;
   return &quot;&quot;;
 }
-const DEFAULT_MODULES = [&quot;dashboard&quot;, &quot;reports&quot;, &quot;packages&quot;, &quot;settings&quot;, &quot;policy&quot;];
+const DEFAULT_MODULES = [&quot;dashboard&quot;, &quot;reports&quot;, &quot;packages&quot;, &quot;settings&quot;, &quot;policy&quot;, &quot;thuvien&quot;];
 // Lanh dao don vi mac dinh them module Cham soc diem ban
 const LEADER_MODULES = [...DEFAULT_MODULES, &quot;care&quot;];
 // Danh sach chuc danh trong module Quan ly nguoi dung (nhan su noi bo)
@@ -3546,6 +3553,22 @@ async function putKhGoiMau(env, loai, file) {
   const ext = (mime === &quot;application/pdf&quot; || ext0 === &quot;pdf&quot;) ? &quot;pdf&quot; : &quot;docx&quot;;
   const key = &quot;kh-goi/mau/&quot; + loai + &quot;-&quot; + Date.now() + &quot;.&quot; + ext;
   await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime || (ext === &quot;pdf&quot; ? &quot;application/pdf&quot; : &quot;application/vnd.openxmlformats-officedocument.wordprocessingml.document&quot;) } });
+  return key;
+}
+async function ensureThuVienTable(env) {
+  await env.DB.prepare(
+    &quot;CREATE TABLE IF NOT EXISTS thu_vien_bieu_mau (id INTEGER PRIMARY KEY AUTOINCREMENT, loai TEXT NOT NULL, ma TEXT NOT NULL, ten TEXT NOT NULL, r2_key TEXT, ten_file TEXT, mime TEXT, kich_thuoc INTEGER, created_by INTEGER, created_at TEXT, updated_at TEXT, UNIQUE(loai, ma))&quot;
+  ).run();
+}
+async function putThuVienFile(env, loai, file) {
+  if (!env.ANH) throw new Error(&quot;Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker)&quot;);
+  const mime = file.type || &quot;&quot;;
+  const name = file.name || &quot;&quot;;
+  const ext0 = name.split(&quot;.&quot;).pop().toLowerCase();
+  if (![&quot;pdf&quot;, &quot;docx&quot;, &quot;doc&quot;, &quot;xlsx&quot;, &quot;xls&quot;].includes(ext0)) throw new Error(&quot;Mau bieu chi nhan file PDF, Word hoac Excel&quot;);
+  if (file.size &gt; 10 * 1024 * 1024) throw new Error(&quot;File mau bieu vuot qua 10MB&quot;);
+  const key = &quot;thu-vien/&quot; + loai + &quot;-&quot; + Date.now() + &quot;.&quot; + ext0;
+  await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime || &quot;application/octet-stream&quot; } });
   return key;
 }
 
@@ -8490,6 +8513,68 @@ function normKbKey(s) {
         headers.set(&quot;Content-Disposition&quot;, &#x27;attachment; filename=&quot;&#x27; + String(tpl.ten_file || &quot;mau&quot;).replace(/&quot;/g, &quot;&quot;) + &#x27;&quot;&#x27;);
         return new Response(obj.body, { headers });
       }
+      const TV_LOAI = [&quot;didong&quot;, &quot;brcd&quot;];
+      const tvMatch = path.match(/^\/api\/thu-vien\/(\d+)$/);
+      const tvFileMatch = path.match(/^\/api\/thu-vien\/(\d+)\/file$/);
+      if (path === &quot;/api/thu-vien&quot; &amp;&amp; method === &quot;POST&quot;) {
+        if (!isAdminLike) return err(&quot;Chi admin moi duoc upload mau bieu&quot;, 403);
+        await ensureThuVienTable(env);
+        const ct = request.headers.get(&quot;content-type&quot;) || &quot;&quot;;
+        if (!ct.includes(&quot;multipart/form-data&quot;)) return err(&quot;Du lieu gui len phai la multipart&quot;, 422);
+        const fd = await request.formData();
+        const loai = toText(fd.get(&quot;loai&quot;));
+        if (!TV_LOAI.includes(loai)) return err(&quot;Loai thu vien khong hop le&quot;, 422);
+        const ma = toText(fd.get(&quot;ma&quot;));
+        const ten = toText(fd.get(&quot;ten&quot;));
+        if (!ma) return err(&quot;Chua nhap ma bieu mau&quot;, 422);
+        if (!ten) return err(&quot;Chua nhap ten bieu mau&quot;, 422);
+        const f = fd.get(&quot;file&quot;);
+        if (!f || !f.size) return err(&quot;Chua chon file mau bieu&quot;, 422);
+        const fExt = String(f.name || &quot;&quot;).split(&quot;.&quot;).pop().toLowerCase();
+        if (![&quot;pdf&quot;, &quot;docx&quot;, &quot;doc&quot;, &quot;xlsx&quot;, &quot;xls&quot;].includes(fExt)) return err(&quot;Mau bieu chi nhan file PDF, Word hoac Excel&quot;, 422);
+        if (f.size &gt; 10 * 1024 * 1024) return err(&quot;File mau bieu vuot qua 10MB&quot;, 422);
+        const key = await putThuVienFile(env, loai, f);
+        try {
+          const r = await env.DB.prepare(&quot;INSERT INTO thu_vien_bieu_mau (loai, ma, ten, r2_key, ten_file, mime, kich_thuoc, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)&quot;).bind(loai, ma, ten, key, f.name || &quot;&quot;, f.type || &quot;&quot;, f.size, me.id, saigonNow(), saigonNow()).run();
+          return json({ ok: true, id: r.meta.last_row_id });
+        } catch (e) {
+          if (env.ANH) { try { await env.ANH.delete(key); } catch (e2) { /* bo qua */ } }
+          if (String(e.message || &quot;&quot;).includes(&quot;UNIQUE&quot;)) return err(&quot;Ma bieu mau nay da ton tai trong thu vien&quot;, 409);
+          throw e;
+        }
+      }
+      if (path === &quot;/api/thu-vien&quot; &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;thuvien&quot;)) return err(&quot;Tai khoan khong co quyen xem Thu vien bieu mau&quot;, 403);
+        const loai = url.searchParams.get(&quot;loai&quot;) || &quot;&quot;;
+        if (!TV_LOAI.includes(loai)) return err(&quot;Loai thu vien khong hop le&quot;, 422);
+        await ensureThuVienTable(env);
+        const res = await env.DB.prepare(&quot;SELECT id, loai, ma, ten, ten_file, mime, kich_thuoc, created_at, updated_at FROM thu_vien_bieu_mau WHERE loai = ? ORDER BY ma&quot;).bind(loai).all();
+        return json({ ok: true, rows: res.results || [] });
+      }
+      if (tvFileMatch &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;thuvien&quot;)) return err(&quot;Tai khoan khong co quyen xem Thu vien bieu mau&quot;, 403);
+        await ensureThuVienTable(env);
+        const rec = await env.DB.prepare(&quot;SELECT r2_key, ten_file, mime FROM thu_vien_bieu_mau WHERE id = ?&quot;).bind(Number(tvFileMatch[1])).first();
+        if (!rec || !rec.r2_key) return err(&quot;Khong tim thay file mau bieu&quot;, 404);
+        if (!env.ANH) return err(&quot;Chua cau hinh R2 Object Storage&quot;, 501);
+        const obj = await env.ANH.get(rec.r2_key);
+        if (!obj) return err(&quot;Khong tim thay file mau bieu&quot;, 404);
+        const headers = new Headers();
+        obj.writeHttpMetadata(headers);
+        headers.set(&quot;Cache-Control&quot;, &quot;no-store&quot;);
+        headers.set(&quot;Access-Control-Allow-Origin&quot;, &quot;*&quot;);
+        headers.set(&quot;Content-Disposition&quot;, &#x27;attachment; filename=&quot;&#x27; + String(rec.ten_file || &quot;mau-bieu&quot;).replace(/&quot;/g, &quot;&quot;) + &#x27;&quot;&#x27;);
+        return new Response(obj.body, { headers });
+      }
+      if (tvMatch &amp;&amp; method === &quot;DELETE&quot;) {
+        if (!isAdminLike) return err(&quot;Chi admin moi duoc xoa mau bieu&quot;, 403);
+        await ensureThuVienTable(env);
+        const rec = await env.DB.prepare(&quot;SELECT r2_key FROM thu_vien_bieu_mau WHERE id = ?&quot;).bind(Number(tvMatch[1])).first();
+        if (!rec) return err(&quot;Khong tim thay mau bieu&quot;, 404);
+        if (rec.r2_key &amp;&amp; env.ANH) { try { await env.ANH.delete(rec.r2_key); } catch (e) { /* bo qua */ } }
+        await env.DB.prepare(&quot;DELETE FROM thu_vien_bieu_mau WHERE id = ?&quot;).bind(Number(tvMatch[1])).run();
+        return json({ ok: true });
+      }
       // ---- Bao cao cham soc diem ban (trong muc Bao cao thong ke) ----
       // Chi admin/subadmin/lanh dao don vi duoc xem (diem ban thuong khong duoc,
       // ke ca khi modules NULL) — pham vi: lanh dao chi thay cay don vi cua minh.
@@ -8901,6 +8986,46 @@ function normKbKey(s) {
           </div>
           <div class="desc" id="kgListCount" style="margin-bottom:8px"></div>
           <div class="tbl-wrap"><table class="data"><thead><tr><th data-sort="don_vi_ten">Đơn vị</th><th data-sort="ma_hrm">Mã HRM NV</th><th data-sort="created_by_ten">Tên NV</th><th data-sort="so_thue_bao">Số thuê bao</th><th data-sort="giao_dich">Giao dịch</th><th data-sort="goi_cu">Gói đang dùng</th><th data-sort="goi_moi">Gói đăng ký/chuyển đổi</th><th data-sort="ngay_gui">Ngày gửi</th><th></th></tr></thead><tbody id="kgListBody"><tr><td colspan="9">Chưa có hồ sơ.</td></tr></tbody></table></div><div class="pager" id="kgPager"></div>
+        </section>
+
+        <section class="panel hidden" id="panel-thuvien-didong">
+          <h2>📱 Thư viện mẫu biểu dịch vụ di động</h2>
+          <p class="desc">Nơi lưu trữ các mẫu biểu dịch vụ di động để nhân viên tải về sử dụng. Chỉ admin mới được upload mẫu biểu mới lên hệ thống.</p>
+          <div id="tvDUpload" class="hidden">
+            <h3 style="margin:16px 0 8px;color:var(--blue-dark)">Upload mẫu biểu mới</h3>
+            <div class="form-grid">
+              <div><label>Chọn file mẫu biểu (chọn nhiều file cùng lúc)</label><input type="file" id="tvDFiles" multiple accept=".pdf,.docx,.doc,.xlsx,.xls" /></div>
+            </div>
+            <div id="tvDPending" style="margin-top:8px"></div>
+            <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn blue" type="button" id="tvDUploadBtn">⬆ Upload tất cả</button></div>
+          </div>
+          <div id="tvDMsg"></div>
+          <h3 style="margin:20px 0 8px;color:var(--blue-dark)">Danh sách mẫu biểu</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+            <input id="tvDSearch" placeholder="Tìm theo mã hoặc tên biểu mẫu…" style="flex:1;min-width:200px" />
+          </div>
+          <div class="desc" id="tvDListCount" style="margin-bottom:8px"></div>
+          <div class="tbl-wrap"><table class="data"><thead><tr><th>STT</th><th data-sort="ma">Mã biểu mẫu</th><th data-sort="ten">Tên biểu mẫu</th><th>Tải về</th><th id="tvDDelTh">Xóa</th></tr></thead><tbody id="tvDListBody"><tr><td colspan="5">Chưa có mẫu biểu.</td></tr></tbody></table></div><div class="pager" id="tvDPager"></div>
+        </section>
+
+        <section class="panel hidden" id="panel-thuvien-brcd">
+          <h2>🌐 Thư viện mẫu biểu dịch vụ BRCĐ</h2>
+          <p class="desc">Nơi lưu trữ các mẫu biểu dịch vụ BRCĐ để nhân viên tải về sử dụng. Chỉ admin mới được upload mẫu biểu mới lên hệ thống.</p>
+          <div id="tvBUpload" class="hidden">
+            <h3 style="margin:16px 0 8px;color:var(--blue-dark)">Upload mẫu biểu mới</h3>
+            <div class="form-grid">
+              <div><label>Chọn file mẫu biểu (chọn nhiều file cùng lúc)</label><input type="file" id="tvBFiles" multiple accept=".pdf,.docx,.doc,.xlsx,.xls" /></div>
+            </div>
+            <div id="tvBPending" style="margin-top:8px"></div>
+            <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn blue" type="button" id="tvBUploadBtn">⬆ Upload tất cả</button></div>
+          </div>
+          <div id="tvBMsg"></div>
+          <h3 style="margin:20px 0 8px;color:var(--blue-dark)">Danh sách mẫu biểu</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+            <input id="tvBSearch" placeholder="Tìm theo mã hoặc tên biểu mẫu…" style="flex:1;min-width:200px" />
+          </div>
+          <div class="desc" id="tvBListCount" style="margin-bottom:8px"></div>
+          <div class="tbl-wrap"><table class="data"><thead><tr><th>STT</th><th data-sort="ma">Mã biểu mẫu</th><th data-sort="ten">Tên biểu mẫu</th><th>Tải về</th><th id="tvBDelTh">Xóa</th></tr></thead><tbody id="tvBListBody"><tr><td colspan="5">Chưa có mẫu biểu.</td></tr></tbody></table></div><div class="pager" id="tvBPager"></div>
         </section>
 
         <section class="panel hidden" id="panel-loginstats">
@@ -9378,7 +9503,7 @@ const MODULE_DEFS = [
   ["dashboard", "Dashboard chi trả hoa hồng"], ["salesdash", "Dashboard KBH"], ["mobiledash", "Dashboard TTCSKH"], ["units", "Quản lý đơn vị"], ["users", "Quản lý kênh bán"], ["staff", "Quản lý người dùng"],
   ["import", "Quản lý dữ liệu đầu vào"], ["config", "Cấu hình kết nối D1"], ["reports", "Báo cáo thống kê"],
   ["packages", "Danh mục gói cước"], ["loginstats", "Thống kê đăng nhập"], ["care", "Chăm sóc điểm bán"], ["channelmap", "Bản đồ kênh bán"], ["settings", "Cài đặt"],
-  ["policy", "Cơ chế chính sách"], ["khoso", "Quản lý hồ sơ KH"],
+  ["policy", "Cơ chế chính sách"], ["khoso", "Quản lý hồ sơ KH"], ["thuvien", "Thư viện biểu mẫu"],
 ];
 const PANEL_MODULES = {
   "panel-dashboard": "dashboard", "panel-salesdash": "salesdash", "panel-mobile": "mobiledash", "panel-units": "units", "panel-users": "users", "panel-staff": "staff", "panel-import": "import",
@@ -9388,8 +9513,9 @@ const PANEL_MODULES = {
   "panel-loginstats": "loginstats", "panel-care": "care", "panel-channelmap": "channelmap", "panel-settings": "settings",
   "panel-policy-new": "policy", "panel-policy-existing": "policy",
   "panel-kh-sim": "khoso", "panel-kh-tttb": "khoso", "panel-kh-caplai": "khoso", "panel-kh-chuyenquyen": "khoso", "panel-kh-goi": "khoso",
+  "panel-thuvien-didong": "thuvien", "panel-thuvien-brcd": "thuvien",
 };
-const DEFAULT_MODULES = ["dashboard", "reports", "packages", "settings", "policy"];
+const DEFAULT_MODULES = ["dashboard", "reports", "packages", "settings", "policy", "thuvien"];
 const LEADER_MODULES = [...DEFAULT_MODULES, "care"];
 function setModulesBoxes(name, list) {
   document.querySelectorAll('input[name="' + name + '"]').forEach((c) => { c.checked = list.includes(c.value); });
@@ -9685,6 +9811,8 @@ function openPanel(panelId, btn) {
   if (panelId === "panel-kh-caplai") { loadKcList(); loadKcMau(); }
   if (panelId === "panel-kh-tttb") { loadKtList(); loadKtMau(); }
   if (panelId === "panel-kh-goi") { loadKgList(); loadKgMau(); }
+  if (panelId === "panel-thuvien-didong") tvLoad("didong");
+  if (panelId === "panel-thuvien-brcd") tvLoad("brcd");
   if (panelId === "panel-report-tttb") { const pn = new Date(), pp2 = (x) => String(x).padStart(2, "0"); if (!$("rtMonth").value) $("rtMonth").value = pn.getFullYear() + "-" + pp2(pn.getMonth() + 1); loadRtReport(); }
   if (panelId === "panel-config") $("cfgApiUrl").value = apiBase;
 }
@@ -16193,6 +16321,152 @@ async function kgUploadMau() {
 }
 $("kgMauPhieuBtn").addEventListener("click", () => kgDownloadMau());
 $("kgMauPhieuUpBtn").addEventListener("click", () => kgUploadMau());
+
+/* ---------------- Thu vien bieu mau ---------------- */
+const TV_CFG = {
+  didong: { p: "tvD" },
+  brcd: { p: "tvB" },
+};
+let tvRows = { didong: [], brcd: [] };
+let tvSort = { didong: { key: null, dir: 1 }, brcd: { key: null, dir: 1 } };
+let tvPage = { didong: 1, brcd: 1 };
+let tvSearch = { didong: "", brcd: "" };
+let tvPending = { didong: [], brcd: [] };
+function tvSortVal(r, k) {
+  if (k === "ma") return r.ma || "";
+  if (k === "ten") return r.ten || "";
+  return "";
+}
+function tvFiltered(loai) {
+  const q = khNormSearch(tvSearch[loai]);
+  let rows = tvRows[loai];
+  if (q) rows = rows.filter((r) => khNormSearch(r.ma + " " + r.ten).includes(q));
+  return khSortRows(rows, tvSort[loai].key, tvSort[loai].dir, tvSortVal);
+}
+function tvRender(loai) {
+  const cfg = TV_CFG[loai];
+  const body = $(cfg.p + "ListBody");
+  const rows = tvFiltered(loai);
+  const pages = khPageCount(rows.length);
+  if (tvPage[loai] > pages) tvPage[loai] = pages;
+  const pageRows = khPageRows(rows, tvPage[loai]);
+  const admin = khIsAdminLike();
+  const delTh = $(cfg.p + "DelTh");
+  if (delTh) delTh.style.display = admin ? "" : "none";
+  if (!pageRows.length) {
+    body.innerHTML = '<tr><td colspan="5">' + (tvRows[loai].length ? "Không tìm thấy mẫu biểu phù hợp." : "Chưa có mẫu biểu.") + "</td></tr>";
+  } else {
+    body.innerHTML = pageRows.map((r, i) => {
+      const stt = (tvPage[loai] - 1) * KH_PAGE_SIZE + i + 1;
+      const dl = '<button class="btn gray sm" type="button" data-tv-dl="' + r.id + '">📥 Tải về</button>';
+      const del = admin ? '<button class="btn gray sm" type="button" data-tv-del="' + r.id + '">🗑 Xóa</button>' : "";
+      return "<tr><td>" + stt + "</td><td>" + esc(r.ma) + "</td><td>" + esc(r.ten) + "</td><td>" + dl + "</td><td>" + del + "</td></tr>";
+    }).join("");
+  }
+  $(cfg.p + "ListCount").textContent = rows.length ? ("Hiển thị " + khRangeText(tvPage[loai], pageRows.length, rows.length) + " / " + rows.length + " mẫu biểu") : "";
+  khRenderPager($(cfg.p + "Pager"), tvPage[loai], pages, rows.length, (pg) => { tvPage[loai] = pg; tvRender(loai); });
+  khRefreshSortUI(body.closest("table"), tvSort[loai]);
+}
+async function tvLoad(loai) {
+  const cfg = TV_CFG[loai];
+  const admin = khIsAdminLike();
+  $(cfg.p + "Upload").classList.toggle("hidden", !admin);
+  try {
+    const d = await api("/api/thu-vien?loai=" + loai);
+    tvRows[loai] = d.rows || [];
+    tvPage[loai] = 1;
+    tvRender(loai);
+  } catch (e) { setMsg($(cfg.p + "Msg"), e.message, false); }
+}
+function tvBaseName(name) {
+  return String(name || "").replace(/\.[^.]+$/, "");
+}
+function tvRenderPending(loai) {
+  const cfg = TV_CFG[loai];
+  const box = $(cfg.p + "Pending");
+  if (!tvPending[loai].length) { box.innerHTML = ""; return; }
+  box.innerHTML = tvPending[loai].map((it, i) => {
+    return '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px"><span class="desc" style="min-width:180px;flex:1">' + esc(it.file.name) + '</span><input data-tv-ma="' + i + '" placeholder="Mã biểu mẫu (*)" value="' + esc(it.ma) + '" style="max-width:180px" /><input data-tv-ten="' + i + '" placeholder="Tên biểu mẫu (*)" value="' + esc(it.ten) + '" style="flex:1;min-width:200px" /><button class="btn gray sm" type="button" data-tv-rm="' + i + '">✕ Bỏ</button></div>';
+  }).join("");
+}
+async function tvUploadAll(loai) {
+  const cfg = TV_CFG[loai];
+  const items = tvPending[loai];
+  if (!items.length) { alert("Hãy chọn file mẫu biểu trước khi upload."); return; }
+  let ok = 0, bad = [];
+  const box = $(cfg.p + "Pending");
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    const maEl = box.querySelector('[data-tv-ma="' + i + '"]');
+    const tenEl = box.querySelector('[data-tv-ten="' + i + '"]');
+    const ma = maEl ? maEl.value.trim() : it.ma;
+    const ten = tenEl ? tenEl.value.trim() : it.ten;
+    if (!ma || !ten) { bad.push(it.file.name + ": chưa nhập mã/tên biểu mẫu"); continue; }
+    try {
+      const fd = new FormData();
+      fd.append("file", it.file);
+      fd.append("loai", loai);
+      fd.append("ma", ma);
+      fd.append("ten", ten);
+      const res = await fetch(apiBase + "/api/thu-vien", { method: "POST", headers: token ? { Authorization: "Bearer " + token } : {}, body: fd });
+      let data = {};
+      try { data = await res.json(); } catch (e) { /* bo qua */ }
+      if (!res.ok) throw new Error((data && data.error) || ("Upload thất bại (" + res.status + ")"));
+      ok++;
+    } catch (e) { bad.push(it.file.name + ": " + e.message); }
+  }
+  tvPending[loai] = [];
+  $(cfg.p + "Files").value = "";
+  tvRenderPending(loai);
+  setMsg($(cfg.p + "Msg"), "Đã upload " + ok + " mẫu biểu." + (bad.length ? " Lỗi " + bad.length + " file: " + bad.join("; ") : ""), bad.length === 0);
+  tvLoad(loai);
+}
+async function tvDownload(id, loai) {
+  try {
+    const res = await fetch(apiBase + "/api/thu-vien/" + id + "/file", { headers: token ? { Authorization: "Bearer " + token } : {} });
+    if (!res.ok) {
+      let m = "Không tải được file";
+      try { const j = await res.json(); if (j && j.error) m = j.error; } catch (e) { /* bo qua */ }
+      throw new Error(m);
+    }
+    const blob = await res.blob();
+    const cd = res.headers.get("Content-Disposition") || "";
+    const mm = cd.match(/filename="([^"]+)"/);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = mm ? mm[1] : "mau-bieu";
+    document.body.appendChild(a); a.click(); a.remove();
+  } catch (e) { setMsg($(TV_CFG[loai].p + "Msg"), e.message, false); }
+}
+async function tvDelete(id, loai) {
+  if (!confirm("Xóa mẫu biểu này khỏi thư viện? File trên server cũng sẽ bị xóa.")) return;
+  try {
+    await api("/api/thu-vien/" + id, { method: "DELETE" });
+    setMsg($(TV_CFG[loai].p + "Msg"), "Đã xóa mẫu biểu.", true);
+    tvLoad(loai);
+  } catch (e) { setMsg($(TV_CFG[loai].p + "Msg"), e.message, false); }
+}
+for (const loai of ["didong", "brcd"]) {
+  const cfg = TV_CFG[loai];
+  $(cfg.p + "Files").addEventListener("change", (e) => {
+    const files = [...(e.target.files || [])];
+    tvPending[loai] = files.map((f) => ({ file: f, ma: tvBaseName(f.name), ten: tvBaseName(f.name) }));
+    tvRenderPending(loai);
+  });
+  $(cfg.p + "UploadBtn").addEventListener("click", () => tvUploadAll(loai));
+  $(cfg.p + "Search").addEventListener("input", (e) => { tvSearch[loai] = e.target.value; tvPage[loai] = 1; tvRender(loai); });
+  khBindSort($(cfg.p + "ListBody").closest("table"), tvSort[loai], () => tvRender(loai));
+  $(cfg.p + "Pending").addEventListener("click", (e) => {
+    const rm = e.target.closest("[data-tv-rm]");
+    if (rm) { tvPending[loai].splice(Number(rm.dataset.tvRm), 1); tvRenderPending(loai); }
+  });
+  $(cfg.p + "ListBody").addEventListener("click", (e) => {
+    const dl = e.target.closest("[data-tv-dl]");
+    if (dl) { tvDownload(Number(dl.dataset.tvDl), loai); return; }
+    const del = e.target.closest("[data-tv-del]");
+    if (del) tvDelete(Number(del.dataset.tvDel), loai);
+  });
+}
 
 /* ---------------- Bao cao ho so cap nhat TTTB (4.4) ---------------- */
 let rtRows = [], rtByUnit = [], rtByStaff = [], rtThang = "", rtPage = 1;

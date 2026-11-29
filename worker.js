@@ -197,7 +197,7 @@ function toText(v) {
 // modules luu dang JSON trong cot nguoi_dung.modules. NULL = chua thiet lap
 // rieng -> giu quyen cu theo vai tro (khong khoa gi them). Admin luon duoc
 // phep dung moi module bat ke modules ghi gi.
-const MODULE_KEYS = ["dashboard", "salesdash", "mobiledash", "units", "users", "import", "config", "reports", "packages", "loginstats", "settings", "care", "channelmap", "staff", "policy", "gsheet", "khoso"];
+const MODULE_KEYS = ["dashboard", "salesdash", "mobiledash", "units", "users", "import", "config", "reports", "packages", "loginstats", "settings", "care", "channelmap", "staff", "policy", "gsheet", "khoso", "thuvien"];
 
 // Chuan hoa loai kenh ban: nhan ma (DUQ/DBL/GARA/DDV) hoac ten day du
 // (khong phan biet hoa/thuong, khong dau). Chuan hoa ve dang khong dau
@@ -213,7 +213,7 @@ function normLoaiKenh(v) {
   if (s.includes("DUQ") || s.includes("UY QUYEN") || s.includes("PHAP NHAN")) return "DUQ";
   return "";
 }
-const DEFAULT_MODULES = ["dashboard", "reports", "packages", "settings", "policy"];
+const DEFAULT_MODULES = ["dashboard", "reports", "packages", "settings", "policy", "thuvien"];
 // Lanh dao don vi mac dinh them module Cham soc diem ban
 const LEADER_MODULES = [...DEFAULT_MODULES, "care"];
 // Danh sach chuc danh trong module Quan ly nguoi dung (nhan su noi bo)
@@ -1053,6 +1053,22 @@ async function putKhGoiMau(env, loai, file) {
   const ext = (mime === "application/pdf" || ext0 === "pdf") ? "pdf" : "docx";
   const key = "kh-goi/mau/" + loai + "-" + Date.now() + "." + ext;
   await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime || (ext === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document") } });
+  return key;
+}
+async function ensureThuVienTable(env) {
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS thu_vien_bieu_mau (id INTEGER PRIMARY KEY AUTOINCREMENT, loai TEXT NOT NULL, ma TEXT NOT NULL, ten TEXT NOT NULL, r2_key TEXT, ten_file TEXT, mime TEXT, kich_thuoc INTEGER, created_by INTEGER, created_at TEXT, updated_at TEXT, UNIQUE(loai, ma))"
+  ).run();
+}
+async function putThuVienFile(env, loai, file) {
+  if (!env.ANH) throw new Error("Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker)");
+  const mime = file.type || "";
+  const name = file.name || "";
+  const ext0 = name.split(".").pop().toLowerCase();
+  if (!["pdf", "docx", "doc", "xlsx", "xls"].includes(ext0)) throw new Error("Mau bieu chi nhan file PDF, Word hoac Excel");
+  if (file.size > 10 * 1024 * 1024) throw new Error("File mau bieu vuot qua 10MB");
+  const key = "thu-vien/" + loai + "-" + Date.now() + "." + ext0;
+  await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime || "application/octet-stream" } });
   return key;
 }
 
@@ -5996,6 +6012,68 @@ function normKbKey(s) {
         headers.set("Access-Control-Allow-Origin", "*");
         headers.set("Content-Disposition", 'attachment; filename="' + String(tpl.ten_file || "mau").replace(/"/g, "") + '"');
         return new Response(obj.body, { headers });
+      }
+      const TV_LOAI = ["didong", "brcd"];
+      const tvMatch = path.match(/^\/api\/thu-vien\/(\d+)$/);
+      const tvFileMatch = path.match(/^\/api\/thu-vien\/(\d+)\/file$/);
+      if (path === "/api/thu-vien" && method === "POST") {
+        if (!isAdminLike) return err("Chi admin moi duoc upload mau bieu", 403);
+        await ensureThuVienTable(env);
+        const ct = request.headers.get("content-type") || "";
+        if (!ct.includes("multipart/form-data")) return err("Du lieu gui len phai la multipart", 422);
+        const fd = await request.formData();
+        const loai = toText(fd.get("loai"));
+        if (!TV_LOAI.includes(loai)) return err("Loai thu vien khong hop le", 422);
+        const ma = toText(fd.get("ma"));
+        const ten = toText(fd.get("ten"));
+        if (!ma) return err("Chua nhap ma bieu mau", 422);
+        if (!ten) return err("Chua nhap ten bieu mau", 422);
+        const f = fd.get("file");
+        if (!f || !f.size) return err("Chua chon file mau bieu", 422);
+        const fExt = String(f.name || "").split(".").pop().toLowerCase();
+        if (!["pdf", "docx", "doc", "xlsx", "xls"].includes(fExt)) return err("Mau bieu chi nhan file PDF, Word hoac Excel", 422);
+        if (f.size > 10 * 1024 * 1024) return err("File mau bieu vuot qua 10MB", 422);
+        const key = await putThuVienFile(env, loai, f);
+        try {
+          const r = await env.DB.prepare("INSERT INTO thu_vien_bieu_mau (loai, ma, ten, r2_key, ten_file, mime, kich_thuoc, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)").bind(loai, ma, ten, key, f.name || "", f.type || "", f.size, me.id, saigonNow(), saigonNow()).run();
+          return json({ ok: true, id: r.meta.last_row_id });
+        } catch (e) {
+          if (env.ANH) { try { await env.ANH.delete(key); } catch (e2) { /* bo qua */ } }
+          if (String(e.message || "").includes("UNIQUE")) return err("Ma bieu mau nay da ton tai trong thu vien", 409);
+          throw e;
+        }
+      }
+      if (path === "/api/thu-vien" && method === "GET") {
+        if (!hasModule(me, "thuvien")) return err("Tai khoan khong co quyen xem Thu vien bieu mau", 403);
+        const loai = url.searchParams.get("loai") || "";
+        if (!TV_LOAI.includes(loai)) return err("Loai thu vien khong hop le", 422);
+        await ensureThuVienTable(env);
+        const res = await env.DB.prepare("SELECT id, loai, ma, ten, ten_file, mime, kich_thuoc, created_at, updated_at FROM thu_vien_bieu_mau WHERE loai = ? ORDER BY ma").bind(loai).all();
+        return json({ ok: true, rows: res.results || [] });
+      }
+      if (tvFileMatch && method === "GET") {
+        if (!hasModule(me, "thuvien")) return err("Tai khoan khong co quyen xem Thu vien bieu mau", 403);
+        await ensureThuVienTable(env);
+        const rec = await env.DB.prepare("SELECT r2_key, ten_file, mime FROM thu_vien_bieu_mau WHERE id = ?").bind(Number(tvFileMatch[1])).first();
+        if (!rec || !rec.r2_key) return err("Khong tim thay file mau bieu", 404);
+        if (!env.ANH) return err("Chua cau hinh R2 Object Storage", 501);
+        const obj = await env.ANH.get(rec.r2_key);
+        if (!obj) return err("Khong tim thay file mau bieu", 404);
+        const headers = new Headers();
+        obj.writeHttpMetadata(headers);
+        headers.set("Cache-Control", "no-store");
+        headers.set("Access-Control-Allow-Origin", "*");
+        headers.set("Content-Disposition", 'attachment; filename="' + String(rec.ten_file || "mau-bieu").replace(/"/g, "") + '"');
+        return new Response(obj.body, { headers });
+      }
+      if (tvMatch && method === "DELETE") {
+        if (!isAdminLike) return err("Chi admin moi duoc xoa mau bieu", 403);
+        await ensureThuVienTable(env);
+        const rec = await env.DB.prepare("SELECT r2_key FROM thu_vien_bieu_mau WHERE id = ?").bind(Number(tvMatch[1])).first();
+        if (!rec) return err("Khong tim thay mau bieu", 404);
+        if (rec.r2_key && env.ANH) { try { await env.ANH.delete(rec.r2_key); } catch (e) { /* bo qua */ } }
+        await env.DB.prepare("DELETE FROM thu_vien_bieu_mau WHERE id = ?").bind(Number(tvMatch[1])).run();
+        return json({ ok: true });
       }
       // ---- Bao cao cham soc diem ban (trong muc Bao cao thong ke) ----
       // Chi admin/subadmin/lanh dao don vi duoc xem (diem ban thuong khong duoc,
