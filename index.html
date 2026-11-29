@@ -3494,6 +3494,24 @@ async function putKhGoiFile(env, slot, file) {
   await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime } });
   return key;
 }
+async function ensureKhGoiMauTable(env) {
+  await env.DB.prepare(
+    &quot;CREATE TABLE IF NOT EXISTS kh_goi_templates (loai TEXT PRIMARY KEY, r2_key TEXT, ten_file TEXT, mime TEXT, updated_by INTEGER, updated_at TEXT)&quot;
+  ).run();
+}
+async function putKhGoiMau(env, loai, file) {
+  if (!env.ANH) throw new Error(&quot;Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker)&quot;);
+  const mime = file.type || &quot;&quot;;
+  const name = file.name || &quot;&quot;;
+  const ext0 = name.split(&quot;.&quot;).pop().toLowerCase();
+  const okMime = mime === &quot;application/pdf&quot; || mime === &quot;application/vnd.openxmlformats-officedocument.wordprocessingml.document&quot; || mime === &quot;application/msword&quot; || ext0 === &quot;pdf&quot; || ext0 === &quot;docx&quot; || ext0 === &quot;doc&quot;;
+  if (!okMime) throw new Error(&quot;Mau phieu chi nhan file PDF hoac Docx&quot;);
+  if (file.size &gt; 10 * 1024 * 1024) throw new Error(&quot;File mau vuot qua 10MB&quot;);
+  const ext = (mime === &quot;application/pdf&quot; || ext0 === &quot;pdf&quot;) ? &quot;pdf&quot; : &quot;docx&quot;;
+  const key = &quot;kh-goi/mau/&quot; + loai + &quot;-&quot; + Date.now() + &quot;.&quot; + ext;
+  await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime || (ext === &quot;pdf&quot; ? &quot;application/pdf&quot; : &quot;application/vnd.openxmlformats-officedocument.wordprocessingml.document&quot;) } });
+  return key;
+}
 
 // ---- Dong bo du lieu tu Google Sheet (module 5.10) ----
 // Bang cau hinh dong bo: 1 dong / 1 mon du lieu (SMCS, TNTTTB + 9 loai
@@ -8212,6 +8230,7 @@ function normKbKey(s) {
       // ---- Ho so KH yeu cau dang ky goi cuoc / nang / ha / huy goi ----
       const kgMatch = path.match(/^\/api\/kh-goi\/(\d+)$/);
       const kgFileMatch = path.match(/^\/api\/kh-goi\/(\d+)\/file$/);
+      const kgMauMatch = path.match(/^\/api\/kh-goi\/mau\/([a-z]+)$/);
       const KG_SELECT = &quot;SELECT k.id, k.so_thue_bao, k.giao_dich, k.goi_cu, k.goi_moi, k.phieu_key, k.ghi_chu, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at FROM kh_goi_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)&quot;;
       // Pham vi xem ho so goi cuoc (giong thay SIM / cap lai so / TTTB):
       // admin/subadmin xem het; lanh dao xem cay don vi minh (ke ca ho so
@@ -8302,6 +8321,49 @@ function normKbKey(s) {
         obj.writeHttpMetadata(headers);
         headers.set(&quot;Cache-Control&quot;, &quot;no-store&quot;);
         headers.set(&quot;Access-Control-Allow-Origin&quot;, &quot;*&quot;);
+        return new Response(obj.body, { headers });
+      }
+      if (kgMauMatch &amp;&amp; method === &quot;POST&quot;) {
+        if (!isAdminLike) return err(&quot;Chi admin moi duoc upload mau phieu&quot;, 403);
+        if (kgMauMatch[1] !== &quot;phieu&quot;) return err(&quot;Loai mau khong hop le&quot;, 422);
+        await ensureKhGoiMauTable(env);
+        const ct = request.headers.get(&quot;content-type&quot;) || &quot;&quot;;
+        if (!ct.includes(&quot;multipart/form-data&quot;)) return err(&quot;Du lieu gui len phai la multipart&quot;, 422);
+        const fd = await request.formData();
+        const f = fd.get(&quot;mau&quot;);
+        if (!f || !f.size) return err(&quot;Chua chon file mau&quot;, 422);
+        const mExt = String(f.name || &quot;&quot;).split(&quot;.&quot;).pop().toLowerCase();
+        const mOk = f.type === &quot;application/pdf&quot; || f.type === &quot;application/vnd.openxmlformats-officedocument.wordprocessingml.document&quot; || f.type === &quot;application/msword&quot; || mExt === &quot;pdf&quot; || mExt === &quot;docx&quot; || mExt === &quot;doc&quot;;
+        if (!mOk) return err(&quot;Mau phieu chi nhan file PDF hoac Docx&quot;, 422);
+        if (f.size &gt; 10 * 1024 * 1024) return err(&quot;File mau vuot qua 10MB&quot;, 422);
+        const key = await putKhGoiMau(env, kgMauMatch[1], f);
+        const old = await env.DB.prepare(&quot;SELECT r2_key FROM kh_goi_templates WHERE loai = ?&quot;).bind(kgMauMatch[1]).first();
+        if (old &amp;&amp; old.r2_key &amp;&amp; old.r2_key !== key &amp;&amp; env.ANH) { try { await env.ANH.delete(old.r2_key); } catch (e) { /* bo qua */ } }
+        await env.DB.prepare(&quot;INSERT INTO kh_goi_templates (loai, r2_key, ten_file, mime, updated_by, updated_at) VALUES (?,?,?,?,?,?) ON CONFLICT(loai) DO UPDATE SET r2_key = excluded.r2_key, ten_file = excluded.ten_file, mime = excluded.mime, updated_by = excluded.updated_by, updated_at = excluded.updated_at&quot;).bind(kgMauMatch[1], key, f.name || &quot;&quot;, f.type || &quot;&quot;, me.id, saigonNow()).run();
+        return json({ ok: true, ten_file: f.name || &quot;&quot; });
+      }
+      if (path === &quot;/api/kh-goi/mau&quot; &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        await ensureKhGoiMauTable(env);
+        const res = await env.DB.prepare(&quot;SELECT loai, ten_file, updated_at FROM kh_goi_templates&quot;).all();
+        const out = { phieu: null };
+        for (const r of (res.results || [])) out[r.loai] = { ten_file: r.ten_file || &quot;&quot;, updated_at: r.updated_at || &quot;&quot; };
+        return json({ ok: true, mau: out });
+      }
+      if (kgMauMatch &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        if (kgMauMatch[1] !== &quot;phieu&quot;) return err(&quot;Loai mau khong hop le&quot;, 422);
+        await ensureKhGoiMauTable(env);
+        const tpl = await env.DB.prepare(&quot;SELECT r2_key, ten_file, mime FROM kh_goi_templates WHERE loai = ?&quot;).bind(kgMauMatch[1]).first();
+        if (!tpl || !tpl.r2_key) return err(&quot;Chua co mau phieu nay — vui long lien he admin de upload mau&quot;, 404);
+        if (!env.ANH) return err(&quot;Chua cau hinh R2 Object Storage&quot;, 501);
+        const obj = await env.ANH.get(tpl.r2_key);
+        if (!obj) return err(&quot;Khong tim thay file mau&quot;, 404);
+        const headers = new Headers();
+        obj.writeHttpMetadata(headers);
+        headers.set(&quot;Cache-Control&quot;, &quot;no-store&quot;);
+        headers.set(&quot;Access-Control-Allow-Origin&quot;, &quot;*&quot;);
+        headers.set(&quot;Content-Disposition&quot;, &#x27;attachment; filename=&quot;&#x27; + String(tpl.ten_file || &quot;mau&quot;).replace(/&quot;/g, &quot;&quot;) + &#x27;&quot;&#x27;);
         return new Response(obj.body, { headers });
       }
       // ---- Bao cao cham soc diem ban (trong muc Bao cao thong ke) ----
@@ -8698,7 +8760,7 @@ function normKbKey(s) {
             <div><label>Giao dịch thực hiện (*)</label><select id="kgGiaoDich" required><option value="">— Chọn giao dịch —</option><option value="Đăng ký mới">Đăng ký mới</option><option value="Nâng gói">Nâng gói</option><option value="Hạ gói">Hạ gói</option><option value="Hủy gói">Hủy gói</option></select></div>
             <div><label>Gói cước đang sử dụng <span id="kgGoiCuReq"></span></label><input id="kgGoiCu" placeholder="VD: D159V" /></div>
             <div><label>Gói cước đăng ký/chuyển đổi <span id="kgGoiMoiReq"></span></label><input id="kgGoiMoi" placeholder="VD: SODA125" /></div>
-            <div><label>Ảnh phiếu yêu cầu (*)</label><input type="file" id="kgPhieu" accept="image/*" capture="environment" required /><div class="desc" id="kgPhieuInfo">Chưa chọn ảnh.</div></div>
+            <div><label>Ảnh phiếu yêu cầu (*)</label><input type="file" id="kgPhieu" accept="image/*" capture="environment" required /><div class="desc" id="kgPhieuInfo">Chưa chọn ảnh.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="kgMauPhieuBtn">📥 Tải mẫu phiếu</button><span class="desc" id="kgMauPhieuInfo">Chưa có mẫu phiếu.</span><span id="kgMauPhieuUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="kgMauPhieuInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="kgMauPhieuUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
             <div style="grid-column:1/-1"><label>Ghi chú (*)</label><textarea id="kgNote" rows="2" placeholder="Nhập ghi chú…" required></textarea></div>
             <div style="grid-column:1/-1">
               <div id="kgMissing" class="desc" style="margin-top:8px"></div>
@@ -9498,7 +9560,7 @@ function openPanel(panelId, btn) {
   if (panelId === "panel-kh-sim") loadKhSimList();
   if (panelId === "panel-kh-caplai") loadKcList();
   if (panelId === "panel-kh-tttb") { loadKtList(); loadKtMau(); }
-  if (panelId === "panel-kh-goi") loadKgList();
+  if (panelId === "panel-kh-goi") { loadKgList(); loadKgMau(); }
   if (panelId === "panel-report-tttb") { const pn = new Date(), pp2 = (x) => String(x).padStart(2, "0"); if (!$("rtMonth").value) $("rtMonth").value = pn.getFullYear() + "-" + pp2(pn.getMonth() + 1); loadRtReport(); }
   if (panelId === "panel-config") $("cfgApiUrl").value = apiBase;
 }
@@ -15867,6 +15929,50 @@ let kgSearchTimer = null;
 $("kgSearch").addEventListener("input", () => { clearTimeout(kgSearchTimer); kgSearchTimer = setTimeout(() => { kgPage = 1; kgRenderList(); }, 300); });
 khBindSort($("kgListBody").closest("table"), kgSort, kgRenderList);
 kgSyncGiaoDich();
+async function loadKgMau() {
+  try {
+    const d = await api("/api/kh-goi/mau");
+    const m = d.mau || {};
+    $("kgMauPhieuInfo").textContent = m.phieu ? ("Đã có mẫu: " + m.phieu.ten_file) : "Chưa có mẫu phiếu.";
+  } catch (e) { /* giu nguyen */ }
+  const admin = khIsAdminLike();
+  $("kgMauPhieuUp").classList.toggle("hidden", !admin);
+}
+async function kgDownloadMau() {
+  try {
+    const res = await fetch(apiBase + "/api/kh-goi/mau/phieu", { headers: token ? { Authorization: "Bearer " + token } : {} });
+    if (!res.ok) {
+      let m = "Chưa có mẫu này";
+      try { const j = await res.json(); if (j && j.error) m = j.error; } catch (e) { /* bo qua */ }
+      throw new Error(m);
+    }
+    const blob = await res.blob();
+    const cd = res.headers.get("Content-Disposition") || "";
+    const mm = cd.match(/filename="([^"]+)"/);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = mm ? mm[1] : "mau-phieu";
+    document.body.appendChild(a); a.click(); a.remove();
+  } catch (e) { setMsg($("kgMsg"), e.message, false); }
+}
+async function kgUploadMau() {
+  const inp = $("kgMauPhieuInput");
+  const f = inp.files && inp.files[0];
+  if (!f) { alert("Hãy chọn file mẫu (PDF hoặc Docx) trước khi upload."); return; }
+  try {
+    const fd = new FormData();
+    fd.append("mau", f);
+    const res = await fetch(apiBase + "/api/kh-goi/mau/phieu", { method: "POST", headers: token ? { Authorization: "Bearer " + token } : {}, body: fd });
+    let data = {};
+    try { data = await res.json(); } catch (e) { /* bo qua */ }
+    if (!res.ok) throw new Error((data && data.error) || ("Upload mẫu thất bại (" + res.status + ")"));
+    setMsg($("kgMsg"), "Đã upload mẫu phiếu yêu cầu: " + (data.ten_file || f.name) + ".", true);
+    inp.value = "";
+    loadKgMau();
+  } catch (e) { setMsg($("kgMsg"), e.message, false); }
+}
+$("kgMauPhieuBtn").addEventListener("click", () => kgDownloadMau());
+$("kgMauPhieuUpBtn").addEventListener("click", () => kgUploadMau());
 
 /* ---------------- Bao cao ho so cap nhat TTTB (4.4) ---------------- */
 let rtRows = [], rtByUnit = [], rtByStaff = [], rtThang = "", rtPage = 1;

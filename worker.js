@@ -1001,6 +1001,24 @@ async function putKhGoiFile(env, slot, file) {
   await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime } });
   return key;
 }
+async function ensureKhGoiMauTable(env) {
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS kh_goi_templates (loai TEXT PRIMARY KEY, r2_key TEXT, ten_file TEXT, mime TEXT, updated_by INTEGER, updated_at TEXT)"
+  ).run();
+}
+async function putKhGoiMau(env, loai, file) {
+  if (!env.ANH) throw new Error("Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker)");
+  const mime = file.type || "";
+  const name = file.name || "";
+  const ext0 = name.split(".").pop().toLowerCase();
+  const okMime = mime === "application/pdf" || mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || mime === "application/msword" || ext0 === "pdf" || ext0 === "docx" || ext0 === "doc";
+  if (!okMime) throw new Error("Mau phieu chi nhan file PDF hoac Docx");
+  if (file.size > 10 * 1024 * 1024) throw new Error("File mau vuot qua 10MB");
+  const ext = (mime === "application/pdf" || ext0 === "pdf") ? "pdf" : "docx";
+  const key = "kh-goi/mau/" + loai + "-" + Date.now() + "." + ext;
+  await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime || (ext === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document") } });
+  return key;
+}
 
 // ---- Dong bo du lieu tu Google Sheet (module 5.10) ----
 // Bang cau hinh dong bo: 1 dong / 1 mon du lieu (SMCS, TNTTTB + 9 loai
@@ -5719,6 +5737,7 @@ function normKbKey(s) {
       // ---- Ho so KH yeu cau dang ky goi cuoc / nang / ha / huy goi ----
       const kgMatch = path.match(/^\/api\/kh-goi\/(\d+)$/);
       const kgFileMatch = path.match(/^\/api\/kh-goi\/(\d+)\/file$/);
+      const kgMauMatch = path.match(/^\/api\/kh-goi\/mau\/([a-z]+)$/);
       const KG_SELECT = "SELECT k.id, k.so_thue_bao, k.giao_dich, k.goi_cu, k.goi_moi, k.phieu_key, k.ghi_chu, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten, k.created_at, k.updated_at FROM kh_goi_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)";
       // Pham vi xem ho so goi cuoc (giong thay SIM / cap lai so / TTTB):
       // admin/subadmin xem het; lanh dao xem cay don vi minh (ke ca ho so
@@ -5809,6 +5828,49 @@ function normKbKey(s) {
         obj.writeHttpMetadata(headers);
         headers.set("Cache-Control", "no-store");
         headers.set("Access-Control-Allow-Origin", "*");
+        return new Response(obj.body, { headers });
+      }
+      if (kgMauMatch && method === "POST") {
+        if (!isAdminLike) return err("Chi admin moi duoc upload mau phieu", 403);
+        if (kgMauMatch[1] !== "phieu") return err("Loai mau khong hop le", 422);
+        await ensureKhGoiMauTable(env);
+        const ct = request.headers.get("content-type") || "";
+        if (!ct.includes("multipart/form-data")) return err("Du lieu gui len phai la multipart", 422);
+        const fd = await request.formData();
+        const f = fd.get("mau");
+        if (!f || !f.size) return err("Chua chon file mau", 422);
+        const mExt = String(f.name || "").split(".").pop().toLowerCase();
+        const mOk = f.type === "application/pdf" || f.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || f.type === "application/msword" || mExt === "pdf" || mExt === "docx" || mExt === "doc";
+        if (!mOk) return err("Mau phieu chi nhan file PDF hoac Docx", 422);
+        if (f.size > 10 * 1024 * 1024) return err("File mau vuot qua 10MB", 422);
+        const key = await putKhGoiMau(env, kgMauMatch[1], f);
+        const old = await env.DB.prepare("SELECT r2_key FROM kh_goi_templates WHERE loai = ?").bind(kgMauMatch[1]).first();
+        if (old && old.r2_key && old.r2_key !== key && env.ANH) { try { await env.ANH.delete(old.r2_key); } catch (e) { /* bo qua */ } }
+        await env.DB.prepare("INSERT INTO kh_goi_templates (loai, r2_key, ten_file, mime, updated_by, updated_at) VALUES (?,?,?,?,?,?) ON CONFLICT(loai) DO UPDATE SET r2_key = excluded.r2_key, ten_file = excluded.ten_file, mime = excluded.mime, updated_by = excluded.updated_by, updated_at = excluded.updated_at").bind(kgMauMatch[1], key, f.name || "", f.type || "", me.id, saigonNow()).run();
+        return json({ ok: true, ten_file: f.name || "" });
+      }
+      if (path === "/api/kh-goi/mau" && method === "GET") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
+        await ensureKhGoiMauTable(env);
+        const res = await env.DB.prepare("SELECT loai, ten_file, updated_at FROM kh_goi_templates").all();
+        const out = { phieu: null };
+        for (const r of (res.results || [])) out[r.loai] = { ten_file: r.ten_file || "", updated_at: r.updated_at || "" };
+        return json({ ok: true, mau: out });
+      }
+      if (kgMauMatch && method === "GET") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
+        if (kgMauMatch[1] !== "phieu") return err("Loai mau khong hop le", 422);
+        await ensureKhGoiMauTable(env);
+        const tpl = await env.DB.prepare("SELECT r2_key, ten_file, mime FROM kh_goi_templates WHERE loai = ?").bind(kgMauMatch[1]).first();
+        if (!tpl || !tpl.r2_key) return err("Chua co mau phieu nay — vui long lien he admin de upload mau", 404);
+        if (!env.ANH) return err("Chua cau hinh R2 Object Storage", 501);
+        const obj = await env.ANH.get(tpl.r2_key);
+        if (!obj) return err("Khong tim thay file mau", 404);
+        const headers = new Headers();
+        obj.writeHttpMetadata(headers);
+        headers.set("Cache-Control", "no-store");
+        headers.set("Access-Control-Allow-Origin", "*");
+        headers.set("Content-Disposition", 'attachment; filename="' + String(tpl.ten_file || "mau").replace(/"/g, "") + '"');
         return new Response(obj.body, { headers });
       }
       // ---- Bao cao cham soc diem ban (trong muc Bao cao thong ke) ----
