@@ -7419,7 +7419,7 @@ function normKbKey(s) {
         const fNddTruoc = fd.get(&quot;ndd_truoc&quot;);
         const fNddSau = fd.get(&quot;ndd_sau&quot;);
         const fGioiThieu = fd.get(&quot;gioi_thieu&quot;);
-        const fXacNhan = fd.get(&quot;xac_nhan&quot;);
+        const fXacNhan = fd.get(&quot;xac_nhan_dn&quot;);
         if (!fPhieu || !fPhieu.size) return err(&quot;Chua co anh phieu yeu cau thay SIM&quot;, 422);
         if (!fTruoc || !fTruoc.size) return err(&quot;Chua co anh mat truoc giay to&quot;, 422);
         if (loaiGiayTo === &quot;CCCD&quot; &amp;&amp; (!fSau || !fSau.size)) return err(&quot;CCCD/CC gan chip can du anh mat truoc va mat sau&quot;, 422);
@@ -7630,7 +7630,7 @@ function normKbKey(s) {
         const fNddTruoc = fd.get(&quot;ndd_truoc&quot;);
         const fNddSau = fd.get(&quot;ndd_sau&quot;);
         const fGioiThieu = fd.get(&quot;gioi_thieu&quot;);
-        const fXacNhan = fd.get(&quot;xac_nhan&quot;);
+        const fXacNhan = fd.get(&quot;xac_nhan_dn&quot;);
         const hasNew = (f) =&gt; !!(f &amp;&amp; f.size);
         const oldKhac = (() =&gt; { try { return JSON.parse(rec.khac_keys || &quot;[]&quot;); } catch (e) { return []; } })();
         const oldLoi = (() =&gt; { try { return JSON.parse(rec.loi_keys || &quot;[]&quot;); } catch (e) { return []; } })();
@@ -14863,7 +14863,7 @@ $("khSubmitBtn").addEventListener("click", async () => {
     if (khNddTruoc) fd.append("ndd_truoc", khNddTruoc.blob, "nddtruoc.jpg");
     if (khNddSau) fd.append("ndd_sau", khNddSau.blob, "nddsau.jpg");
     if (khGioiThieu) fd.append("gioi_thieu", khGioiThieu.blob, "gioithieu.jpg");
-    if (khXacNhan) fd.append("xac_nhan", khXacNhan.blob, "xacnhan.jpg");
+    if (khXacNhan) fd.append("xac_nhan_dn", khXacNhan.blob, "xacnhan.jpg");
     khOther.forEach((o) => fd.append("khac", o.blob, o.isPdf ? o.name : "khac.jpg"));
     khErr.forEach((o) => fd.append("loi", o.blob, o.name));
     const res = await fetch(apiBase + (khEditId ? "/api/kh-sim/" + khEditId : "/api/kh-sim"), { method: khEditId ? "PUT" : "POST", headers: token ? { Authorization: "Bearer " + token } : {}, body: fd });
