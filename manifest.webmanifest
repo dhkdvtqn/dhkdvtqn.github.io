@@ -1,7 +1,7 @@
 {
   "name": "VNPT Quảng Ninh - Quản lý kênh bán hàng",
   "short_name": "Kênh bán VNPT",
-  "description": "Hệ thống quản lý kênh bán hàng - Viễn thông Quảng Ninh",
+  "description": "Hệ thống quản lý kênh bán hàng - VNPT Quảng Ninh",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
