@@ -2415,13 +2415,15 @@ html.is-mobile #appRoot #careNvBody td:nth-child(3),html.is-mobile #appRoot #ovP
         </section>
         <section class="panel hidden" id="panel-import-bris">
           <h2>Import số liệu di động PTM</h2>
-            <p class="desc">Import 3 biểu BRIS (file Excel .xls/.xlsx/.csv) lên CSDL D1 theo từng tháng — nguồn số liệu duy nhất cho Dashboard di động PTM. Mỗi tháng mỗi biểu tạo một bảng riêng: <code class="inl">BRIS_P01_MMYYYY</code> (di động trả trước PTM, 70 cột), <code class="inl">BRIS_P03_MMYYYY</code> (di động trả sau PTM, 61 cột), <code class="inl">BRIS_P04_MMYYYY</code> (TB di động mua gói, 37 cột). Hệ thống <b>tự tìm hàng tiêu đề</b> (hàng chứa cột Số TB / Thuê bao) trong 12 hàng đầu và <b>map cột theo tên</b>. Dòng thiếu Số TB/Thuê bao sẽ bị bỏ qua. 3 chế độ import: <b>Tạo mới</b> (bảng tháng chưa có mới import được), <b>Cập nhật</b> (nạp thêm dòng vào bảng tháng đã có), <b>Thay thế</b> (xóa toàn bộ bảng tháng rồi nạp lại). Lưu ý: biểu P01 có 2 cột trùng nội dung "Chu kỳ gói" và "CHU_KY_GOI" — hệ thống lấy cột đầu, cột sau được báo trong danh sách cột bỏ qua.</p>
+            <p class="desc">Import 3 biểu BRIS (file Excel .xls/.xlsx/.csv) lên CSDL D1 theo từng tháng — nguồn số liệu duy nhất cho Dashboard di động PTM. Mỗi tháng mỗi biểu tạo một bảng riêng: <code class="inl">BRIS_P01_MMYYYY</code> (di động trả trước PTM, 70 cột), <code class="inl">BRIS_P03_MMYYYY</code> (di động trả sau PTM, 61 cột), <code class="inl">BRIS_P04_MMYYYY</code> (TB di động mua gói, 37 cột). Hệ thống <b>tự tìm hàng tiêu đề</b> (hàng chứa cột Số TB / Thuê bao) trong 12 hàng đầu và <b>map cột theo tên</b>. Nếu file có khối tiêu đề báo cáo ở trên, nhập <b>vị trí tiêu đề</b> (vd B4 hoặc B4:BS4) và <b>ô dữ liệu đầu tiên</b> (vd B6) để đọc đúng vùng dữ liệu; để trống 2 ô này để hệ thống tự tìm như trước. Dòng thiếu Số TB/Thuê bao sẽ bị bỏ qua. 3 chế độ import: <b>Tạo mới</b> (bảng tháng chưa có mới import được), <b>Cập nhật</b> (nạp thêm dòng vào bảng tháng đã có), <b>Thay thế</b> (xóa toàn bộ bảng tháng rồi nạp lại). Lưu ý: biểu P01 có 2 cột trùng nội dung "Chu kỳ gói" và "CHU_KY_GOI" — hệ thống lấy cột đầu, cột sau được báo trong danh sách cột bỏ qua.</p>
             <div class="form-grid">
               <div><label>Loại biểu</label><select id="brisType"><option value="BRIS_P01">Số liệu biểu di động trả trước PTM (BRIS P01)</option><option value="BRIS_P03">Số liệu biểu di động trả sau PTM (BRIS P03)</option><option value="BRIS_P04">Số liệu biểu TB di động mua gói (BRIS P04)</option></select></div>
               <div><label>Tháng</label><input type="number" id="brisMonth" min="1" max="12" /></div>
               <div><label>Năm</label><input type="number" id="brisYear" min="2000" max="2100" /></div>
               <div><label>Chế độ import</label><select id="brisMode"><option value="create">Tạo mới</option><option value="update">Cập nhật</option><option value="replace">Thay thế</option></select></div>
               <div><label>File Excel dữ liệu</label><input type="file" id="brisFile" accept=".xlsx,.xls,.csv" /></div>
+              <div><label>Vị trí tiêu đề (vd B4 hoặc B4:BS4)</label><input id="brisHdrPos" placeholder="Để trống = tự tìm trong 12 hàng đầu" /></div>
+              <div><label>Dữ liệu bắt đầu từ ô (vd B6)</label><input id="brisDataPos" placeholder="Để trống = hàng ngay sau tiêu đề" /></div>
             </div>
             <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn gray" type="button" id="brisPreviewBtn">Xem trước</button><button class="btn blue" type="button" id="brisImpBtn">Import dữ liệu</button></div>
             <div id="brisMsg" style="margin-top:6px"></div>
@@ -14332,29 +14334,72 @@ const BRIS_PHONE = { BRIS_P01: "so_tb", BRIS_P03: "thue_bao", BRIS_P04: "so_tb" 
 const BRIS_ANCHOR = { BRIS_P01: "sotb", BRIS_P03: "thuebao", BRIS_P04: "sotb" };
 const BRIS_PHONE_LABEL = { BRIS_P01: "Số TB", BRIS_P03: "Thuê bao", BRIS_P04: "Số TB" };
 let brisParsed = null;
+function brisColLetter(c) { let s = ""; c += 1; while (c > 0) { const m = (c - 1) % 26; s = String.fromCharCode(65 + m) + s; c = Math.floor((c - 1) / 26); } return s; }
+function brisPosKey(type) { return type + "|" + ($("brisHdrPos").value || "").replace(/\s+/g, "").toUpperCase() + "|" + ($("brisDataPos").value || "").replace(/\s+/g, "").toUpperCase(); }
 function readBrisFile(file, type) {
   return new Promise((resolve, reject) => {
     const rd = new FileReader();
     rd.onload = () => {
       try {
+        const hdrPos = ($("brisHdrPos").value || "").replace(/\s+/g, "").toUpperCase();
+        const dataPos = ($("brisDataPos").value || "").replace(/\s+/g, "").toUpperCase();
+        if (hdrPos && !/^[A-Z]+[0-9]+(:[A-Z]+[0-9]+)?$/.test(hdrPos)) throw new Error("Vị trí tiêu đề không hợp lệ — nhập dạng B4 hoặc B4:BS4.");
+        if (dataPos && !/^[A-Z]+[0-9]+$/.test(dataPos)) throw new Error("Ô dữ liệu bắt đầu không hợp lệ — nhập dạng B6.");
         const wb = XLSX.read(rd.result, { type: "array", cellDates: true });
         const ws = wb.Sheets[wb.SheetNames[0]];
         const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+        // SheetJS tra mang theo vung su dung (!ref): chi so mang = vi tri tuyet doi tru diem bat dau vung.
+        const ref = XLSX.utils.decode_range(ws["!ref"] || "A1");
+        const rowOff = ref.s.r, colOff = ref.s.c;
+        const totalRows = aoa.length + rowOff;
         const anchor = BRIS_ANCHOR[type];
-        let hi = -1;
-        for (let i = 0; i < Math.min(12, aoa.length); i++) {
-          if ((aoa[i] || []).some((c) => normHdr(c) === anchor)) { hi = i; break; }
+        let hi = -1, startCol = 0, endCol = -1;
+        if (hdrPos) {
+          let rg;
+          try { rg = XLSX.utils.decode_range(hdrPos); } catch (e) { throw new Error("Vị trí tiêu đề không hợp lệ — nhập dạng B4 hoặc B4:BS4."); }
+          if (rg.s.r !== rg.e.r) throw new Error("Vị trí tiêu đề phải nằm trên cùng một hàng (vd B4:BS4).");
+          if (rg.e.c < rg.s.c) throw new Error("Vị trí tiêu đề không hợp lệ — cột kết thúc phải sau cột bắt đầu (vd B4:BS4).");
+          hi = rg.s.r; startCol = rg.s.c;
+          if (hdrPos.indexOf(":") !== -1) endCol = rg.e.c;
+          if (hi < rowOff || hi - rowOff >= aoa.length) throw new Error("Hàng tiêu đề đã chọn (hàng " + (hi + 1) + ") nằm ngoài file (file chỉ có " + totalRows + " hàng).");
+          if (startCol < colOff) throw new Error("Vùng tiêu đề đã chọn nằm ngoài vùng dữ liệu của file (file bắt đầu từ cột " + brisColLetter(colOff) + ").");
+        } else {
+          for (let r = 0; r < Math.min(12, totalRows); r++) {
+            if (r < rowOff) continue;
+            if ((aoa[r - rowOff] || []).some((c) => normHdr(c) === anchor)) { hi = r; break; }
+          }
+          if (hi < 0) { reject(new Error("Không tìm thấy hàng tiêu đề chứa cột '" + BRIS_PHONE_LABEL[type] + "' trong 12 hàng đầu.")); return; }
         }
-        if (hi < 0) { reject(new Error("Không tìm thấy hàng tiêu đề chứa cột '" + BRIS_PHONE_LABEL[type] + "' trong 12 hàng đầu.")); return; }
-        const headers = (aoa[hi] || []).map((h) => String(h).trim());
-        const rows = aoa.slice(hi + 1).filter((r) => (r || []).some((c) => String(c).trim() !== "")).map((r) => r.map((c) => c instanceof Date ? (String(c.getDate()).padStart(2, "0") + "/" + String(c.getMonth() + 1).padStart(2, "0") + "/" + c.getFullYear()) : c));
-        resolve({ headers, rows, headerRow: hi + 1 });
+        let dataRow0 = hi + 1, dataCol = -1;
+        if (dataPos) {
+          let dc;
+          try { dc = XLSX.utils.decode_cell(dataPos); } catch (e) { throw new Error("Ô dữ liệu bắt đầu không hợp lệ — nhập dạng B6."); }
+          dataRow0 = dc.r; dataCol = dc.c;
+          if (dataRow0 <= hi) throw new Error("Ô dữ liệu bắt đầu phải ở hàng sau hàng tiêu đề (hàng " + (hi + 1) + ").");
+          if (dataRow0 - rowOff >= aoa.length) throw new Error("Ô dữ liệu bắt đầu nằm sau hàng cuối của file (file chỉ có " + totalRows + " hàng).");
+          if (hdrPos) {
+            if (dataCol !== startCol) throw new Error("Ô dữ liệu bắt đầu phải cùng cột với ô tiêu đề (cột " + brisColLetter(startCol) + ").");
+          } else {
+            if (dataCol < colOff) throw new Error("Ô dữ liệu bắt đầu nằm ngoài vùng dữ liệu của file (file bắt đầu từ cột " + brisColLetter(colOff) + ").");
+            startCol = dataCol;
+          }
+        }
+        const hdrRowArr = aoa[hi - rowOff] || [];
+        if (endCol < 0) { endCol = hdrRowArr.length - 1 + colOff; while (endCol > startCol && String(hdrRowArr[endCol - colOff] || "").trim() === "") endCol--; }
+        if (endCol < startCol) throw new Error("Hàng tiêu đề đã chọn không có dữ liệu.");
+        const headers = hdrRowArr.slice(startCol - colOff, endCol - colOff + 1).map((h) => String(h == null ? "" : h).trim());
+        if (!headers.some((h) => normHdr(h) === anchor)) throw new Error("Không tìm thấy cột '" + BRIS_PHONE_LABEL[type] + "' trong vùng tiêu đề đã chọn (hàng " + (hi + 1) + ", cột " + brisColLetter(startCol) + "–" + brisColLetter(endCol) + "). Kiểm tra lại vị trí tiêu đề.");
+        const rows = aoa.slice(dataRow0 - rowOff).map((r) => (r || []).slice(startCol - colOff, endCol - colOff + 1)).filter((r) => r.some((c) => String(c == null ? "" : c).trim() !== "")).map((r) => r.map((c) => c instanceof Date ? (String(c.getDate()).padStart(2, "0") + "/" + String(c.getMonth() + 1).padStart(2, "0") + "/" + c.getFullYear()) : c));
+        resolve({ headers, rows, headerRow: hi + 1, headerCol: brisColLetter(startCol) + "–" + brisColLetter(endCol), dataRow: dataRow0 + 1, posKey: brisPosKey(type) });
       } catch (e) { reject(e); }
     };
     rd.onerror = () => reject(new Error("Không đọc được file."));
     rd.readAsArrayBuffer(file);
   });
 }
+let brisPos = {};
+function brisSavePos() { brisPos[$("brisType").value] = { hdr: $("brisHdrPos").value, data: $("brisDataPos").value }; }
+function brisRestorePos() { const p = brisPos[$("brisType").value] || { hdr: "", data: "" }; $("brisHdrPos").value = p.hdr; $("brisDataPos").value = p.data; }
 async function previewBris() {
   const file = $("brisFile").files[0];
   const type = $("brisType").value;
@@ -14369,7 +14414,7 @@ async function previewBris() {
     const phoneKey = BRIS_PHONE[type];
     const phoneIdx = parsed.headers.indexOf(map[phoneKey]);
     const emptyPhone = phoneIdx < 0 ? 0 : parsed.rows.filter((r) => String((r || [])[phoneIdx] || "").trim() === "").length;
-    let extra = "<div class='note' style='margin-top:8px'>Tìm thấy hàng tiêu đề ở <b>hàng " + parsed.headerRow + "</b>; tổng <b>" + parsed.rows.length + "</b> dòng dữ liệu; đã map <b>" + Object.keys(map).length + "/" + fields.length + "</b> cột.";
+    let extra = "<div class='note' style='margin-top:8px'>Tiêu đề ở <b>hàng " + parsed.headerRow + "</b> (cột " + parsed.headerCol + "); dữ liệu từ <b>hàng " + parsed.dataRow + "</b>; tổng <b>" + parsed.rows.length + "</b> dòng dữ liệu; đã map <b>" + Object.keys(map).length + "/" + fields.length + "</b> cột.";
     if (!map[phoneKey]) extra += "<br><span style='color:#b91c1c'><b>Lỗi:</b> bắt buộc phải map được cột <b>" + esc(BRIS_PHONE_LABEL[type]) + "</b> mới import được.</span>";
     if (emptyPhone > 0) extra += "<br><span style='color:#b45309'>Có <b>" + emptyPhone + "</b> dòng thiếu " + esc(BRIS_PHONE_LABEL[type]) + " — sẽ bị bỏ qua khi import.</span>";
     extra += "</div>";
@@ -14388,7 +14433,7 @@ async function importBris() {
   const file = $("brisFile").files[0];
   const type = $("brisType").value;
   if (!file) { setMsg($("brisMsg"), "Chọn file Excel dữ liệu trước.", false); return; }
-  let parsed = brisParsed && brisParsed.type === type ? brisParsed : null;
+  let parsed = brisParsed && brisParsed.type === type && brisParsed.posKey === brisPosKey(type) ? brisParsed : null;
   if (!parsed) { try { parsed = await readBrisFile(file, type); parsed.type = type; brisParsed = parsed; } catch (e) { setMsg($("brisMsg"), "Lỗi: " + e.message, false); return; } }
   const thang = Number($("brisMonth").value), nam = Number($("brisYear").value);
   if (!thang || thang < 1 || thang > 12 || !nam) { setMsg($("brisMsg"), "Chọn tháng/năm hợp lệ.", false); return; }
@@ -14415,6 +14460,11 @@ async function loadBrisTables() {
   }
 }
 $("brisPreviewBtn").addEventListener("click", previewBris);
+$("brisType").addEventListener("change", () => { brisRestorePos(); brisParsed = null; $("brisPreview").innerHTML = ""; });
+$("brisHdrPos").addEventListener("input", brisSavePos);
+$("brisDataPos").addEventListener("input", brisSavePos);
+$("brisHdrPos").addEventListener("change", () => { if ($("brisFile").files[0]) previewBris(); });
+$("brisDataPos").addEventListener("change", () => { if ($("brisFile").files[0]) previewBris(); });
 $("brisImpBtn").addEventListener("click", importBris);
 $("brisTablesBody").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-bris-del]"); if (!b) return;
