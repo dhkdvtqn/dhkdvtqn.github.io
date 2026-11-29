@@ -981,6 +981,27 @@ async function putKhTttbMau(env, loai, file) {
   return key;
 }
 
+// Ho so KH yeu cau dang ky goi cuoc / nang / ha / huy goi — chi luu tru
+// + tra cuu, KHONG co quy trinh duyet. Anh phieu luu R2 prefix kh-goi/.
+const KG_GIAO_DICH = ["Đăng ký mới", "Nâng gói", "Hạ gói", "Hủy gói"];
+async function ensureKhGoiTable(env) {
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS kh_goi_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, so_thue_bao TEXT NOT NULL, giao_dich TEXT NOT NULL, goi_cu TEXT, goi_moi TEXT, phieu_key TEXT, ghi_chu TEXT NOT NULL, created_by INTEGER, created_by_ten TEXT, ma_hrm TEXT, don_vi_id INTEGER, don_vi_ten TEXT, created_at TEXT, updated_at TEXT)"
+  ).run();
+}
+async function putKhGoiFile(env, slot, file) {
+  if (!env.ANH) throw new Error("Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker)");
+  const mime = file.type || "";
+  const isImg = mime.startsWith("image/");
+  if (!isImg) throw new Error("File " + slot + " phai la anh");
+  if (file.size > 5 * 1024 * 1024) throw new Error("File " + slot + " vuot qua 5MB");
+  const ext = mime === "image/jpeg" ? "jpg" : mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : mime === "image/gif" ? "gif" : "";
+  if (!ext) throw new Error("Dinh dang file " + slot + " khong duoc ho tro (chi nhan jpg, png, webp, gif)");
+  const key = "kh-goi/" + slot + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+  await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime } });
+  return key;
+}
+
 // ---- Dong bo du lieu tu Google Sheet (module 5.10) ----
 // Bang cau hinh dong bo: 1 dong / 1 mon du lieu (SMCS, TNTTTB + 9 loai
 // TTCSKH). Moi mon luu link sheet cong khai + vung lay du lieu + map cot.
@@ -5694,6 +5715,101 @@ function normKbKey(s) {
         }
         const by_staff = [...byStaffMap.values()].map((g) => ({ created_by: g.created_by, ten: g.ten, ma_hrm: g.ma_hrm, don_vi_ten: g.don_vi_ten, ...agg(g.list) })).sort((a, b) => b.tong - a.tong);
         return json({ ok: true, thang, ...agg(rows), by_unit, by_staff, rows });
+      }
+      // ---- Ho so KH yeu cau dang ky goi cuoc / nang / ha / huy goi ----
+      const kgMatch = path.match(/^\/api\/kh-goi\/(\d+)$/);
+      const kgFileMatch = path.match(/^\/api\/kh-goi\/(\d+)\/file$/);
+      const KG_SELECT = "SELECT k.id, k.so_thue_bao, k.giao_dich, k.goi_cu, k.goi_moi, k.phieu_key, k.ghi_chu, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten, k.created_at, k.updated_at FROM kh_goi_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)";
+      // Pham vi xem ho so goi cuoc (giong thay SIM / cap lai so / TTTB):
+      // admin/subadmin xem het; lanh dao xem cay don vi minh (ke ca ho so
+      // admin tao, don_vi NULL); nhan su khac chi xem ho so minh gui.
+      async function kgCanView(rec) {
+        if (isPrivileged) return true;
+        if (rec.created_by === me.id) return true;
+        if (isLeaderLike && me.don_vi_id) {
+          const ok = await env.DB.prepare(unitSubtreeCTE() + " SELECT 1 FROM kh_goi_requests WHERE id = ? AND (don_vi_id IS NULL OR don_vi_id IN (SELECT id FROM subtree))").bind(me.don_vi_id, rec.id).first();
+          return !!ok;
+        }
+        return false;
+      }
+      if (path === "/api/kh-goi" && method === "POST") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen dung module Quan ly ho so KH", 403);
+        await ensureKhGoiTable(env);
+        const ct = request.headers.get("content-type") || "";
+        if (!ct.includes("multipart/form-data")) return err("Du lieu gui len phai la multipart", 422);
+        const fd = await request.formData();
+        const soThueBao = toText(fd.get("so_thue_bao")).replace(/\D/g, "");
+        const giaoDich = toText(fd.get("giao_dich"));
+        const goiCu = toText(fd.get("goi_cu"));
+        const goiMoi = toText(fd.get("goi_moi"));
+        const ghiChu = toText(fd.get("ghi_chu"));
+        if (!/^\d{10}$/.test(soThueBao)) return err("So thue bao phai la 10 chu so", 422);
+        if (!KG_GIAO_DICH.includes(giaoDich)) return err("Giao dich thuc hien khong hop le", 422);
+        if (giaoDich !== "Đăng ký mới" && !goiCu) return err("Thieu goi cuoc dang su dung", 422);
+        if (giaoDich !== "Hủy gói" && !goiMoi) return err("Thieu goi cuoc dang ky/chuyen doi", 422);
+        const fPhieu = fd.get("phieu");
+        if (!fPhieu || !fPhieu.size) return err("Chua co anh phieu yeu cau", 422);
+        if (!ghiChu) return err("Thieu ghi chu", 422);
+        const fe = khSimFileError("phieu yeu cau", fPhieu, false);
+        if (fe) return err(fe, 422);
+        const phieuKey = await putKhGoiFile(env, "phieu", fPhieu);
+        let donViTen = "";
+        if (me.don_vi_id) {
+          const dv = await env.DB.prepare("SELECT ten_don_vi FROM don_vi WHERE id = ?").bind(me.don_vi_id).first();
+          if (dv) donViTen = dv.ten_don_vi || "";
+        }
+        const r = await env.DB.prepare(
+          "INSERT INTO kh_goi_requests (so_thue_bao, giao_dich, goi_cu, goi_moi, phieu_key, ghi_chu, created_by, created_by_ten, ma_hrm, don_vi_id, don_vi_ten, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)"
+        ).bind(soThueBao, giaoDich, goiCu || null, goiMoi || null, phieuKey, ghiChu, me.id, me.ho_ten, (me.ma_hrm || me.ma_nhan_vien || ""), me.don_vi_id || null, donViTen, saigonNow(), saigonNow()).run();
+        return json({ ok: true, id: r.meta.last_row_id });
+      }
+      if (path === "/api/kh-goi" && method === "GET") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
+        await ensureKhGoiTable(env);
+        const thang = url.searchParams.get("thang") || saigonNow().slice(0, 7);
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(thang)) return err("Thang khong hop le (YYYY-MM)", 422);
+        const limit = Math.min(200, Number(url.searchParams.get("limit")) || 100);
+        let sql = "SELECT k.id, k.so_thue_bao, k.giao_dich, k.goi_cu, k.goi_moi, k.ghi_chu, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten, k.created_at, k.updated_at FROM kh_goi_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)";
+        const where = ["substr(k.created_at, 1, 7) = ?"];
+        let binds = [thang];
+        if (!isPrivileged && !isLeaderLike) {
+          where.push("k.created_by = ?");
+          binds.push(me.id);
+        } else if (!isPrivileged && isLeaderLike) {
+          where.push("(k.don_vi_id IS NULL OR k.don_vi_id IN (SELECT id FROM subtree))");
+          binds.unshift(me.don_vi_id);
+          sql = unitSubtreeCTE() + " " + sql;
+        }
+        sql += " WHERE " + where.join(" AND ") + " ORDER BY k.id DESC LIMIT ?";
+        binds.push(limit);
+        const res = await env.DB.prepare(sql).bind(...binds).all();
+        return json({ ok: true, rows: res.results || [], thang });
+      }
+      if (kgMatch && method === "GET") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
+        await ensureKhGoiTable(env);
+        const rec = await env.DB.prepare(KG_SELECT + " WHERE k.id = ?").bind(Number(kgMatch[1])).first();
+        if (!rec) return err("Khong tim thay phieu", 404);
+        if (!(await kgCanView(rec))) return err("Phieu khong thuoc pham vi cua ban", 403);
+        return json({ ok: true, row: rec });
+      }
+      if (kgFileMatch && method === "GET") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
+        await ensureKhGoiTable(env);
+        const rec = await env.DB.prepare(KG_SELECT + " WHERE k.id = ?").bind(Number(kgFileMatch[1])).first();
+        if (!rec) return err("Khong tim thay phieu", 404);
+        if (!(await kgCanView(rec))) return err("Phieu khong thuoc pham vi cua ban", 403);
+        const slot = url.searchParams.get("slot") || "phieu";
+        if (slot !== "phieu") return err("Slot file khong hop le", 422);
+        const key = rec.phieu_key;
+        if (!key) return err("Phieu chua co file dinh kem", 404);
+        const obj = await env.ANH.get(key);
+        if (!obj) return err("Khong tim thay file tren kho luu tru", 404);
+        const headers = new Headers();
+        obj.writeHttpMetadata(headers);
+        headers.set("Cache-Control", "no-store");
+        headers.set("Access-Control-Allow-Origin", "*");
+        return new Response(obj.body, { headers });
       }
       // ---- Bao cao cham soc diem ban (trong muc Bao cao thong ke) ----
       // Chi admin/subadmin/lanh dao don vi duoc xem (diem ban thuong khong duoc,

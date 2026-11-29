@@ -453,6 +453,7 @@
 #appRoot #khDetailBody table.data td:first-child {white-space:nowrap;overflow-wrap:normal;word-break:normal;min-width:150px}
 #appRoot #kcDetailBody table.data td:first-child {white-space:nowrap;overflow-wrap:normal;word-break:normal;min-width:150px}
 #appRoot #ktDetailBody table.data td:first-child {white-space:nowrap;overflow-wrap:normal;word-break:normal;min-width:150px}
+#appRoot #kgDetailBody table.data td:first-child {white-space:nowrap;overflow-wrap:normal;word-break:normal;min-width:150px}
 #appRoot .field {margin-bottom:13px}
 #appRoot .form-err {background:#fdecec;color:var(--bad);border:1.5px solid #f3c2c6;border-radius:10px;padding:9px 12px;font-size:13.5px;margin-bottom:12px}
 #appRoot .form-ok {background:#e8f7ee;color:var(--ok);border:1.5px solid #bfe6cf;border-radius:10px;padding:9px 12px;font-size:13.5px;margin-bottom:12px}
@@ -3470,6 +3471,27 @@ async function putKhTttbMau(env, loai, file) {
   const ext = (mime === &quot;application/pdf&quot; || ext0 === &quot;pdf&quot;) ? &quot;pdf&quot; : &quot;docx&quot;;
   const key = &quot;kh-tttb/mau/&quot; + loai + &quot;-&quot; + Date.now() + &quot;.&quot; + ext;
   await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime || (ext === &quot;pdf&quot; ? &quot;application/pdf&quot; : &quot;application/vnd.openxmlformats-officedocument.wordprocessingml.document&quot;) } });
+  return key;
+}
+
+// Ho so KH yeu cau dang ky goi cuoc / nang / ha / huy goi — chi luu tru
+// + tra cuu, KHONG co quy trinh duyet. Anh phieu luu R2 prefix kh-goi/.
+const KG_GIAO_DICH = [&quot;Đăng ký mới&quot;, &quot;Nâng gói&quot;, &quot;Hạ gói&quot;, &quot;Hủy gói&quot;];
+async function ensureKhGoiTable(env) {
+  await env.DB.prepare(
+    &quot;CREATE TABLE IF NOT EXISTS kh_goi_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, so_thue_bao TEXT NOT NULL, giao_dich TEXT NOT NULL, goi_cu TEXT, goi_moi TEXT, phieu_key TEXT, ghi_chu TEXT NOT NULL, created_by INTEGER, created_by_ten TEXT, ma_hrm TEXT, don_vi_id INTEGER, don_vi_ten TEXT, created_at TEXT, updated_at TEXT)&quot;
+  ).run();
+}
+async function putKhGoiFile(env, slot, file) {
+  if (!env.ANH) throw new Error(&quot;Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker)&quot;);
+  const mime = file.type || &quot;&quot;;
+  const isImg = mime.startsWith(&quot;image/&quot;);
+  if (!isImg) throw new Error(&quot;File &quot; + slot + &quot; phai la anh&quot;);
+  if (file.size &gt; 5 * 1024 * 1024) throw new Error(&quot;File &quot; + slot + &quot; vuot qua 5MB&quot;);
+  const ext = mime === &quot;image/jpeg&quot; ? &quot;jpg&quot; : mime === &quot;image/png&quot; ? &quot;png&quot; : mime === &quot;image/webp&quot; ? &quot;webp&quot; : mime === &quot;image/gif&quot; ? &quot;gif&quot; : &quot;&quot;;
+  if (!ext) throw new Error(&quot;Dinh dang file &quot; + slot + &quot; khong duoc ho tro (chi nhan jpg, png, webp, gif)&quot;);
+  const key = &quot;kh-goi/&quot; + slot + &quot;-&quot; + Date.now() + &quot;-&quot; + Math.random().toString(36).slice(2, 8) + &quot;.&quot; + ext;
+  await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime } });
   return key;
 }
 
@@ -8187,6 +8209,101 @@ function normKbKey(s) {
         const by_staff = [...byStaffMap.values()].map((g) =&gt; ({ created_by: g.created_by, ten: g.ten, ma_hrm: g.ma_hrm, don_vi_ten: g.don_vi_ten, ...agg(g.list) })).sort((a, b) =&gt; b.tong - a.tong);
         return json({ ok: true, thang, ...agg(rows), by_unit, by_staff, rows });
       }
+      // ---- Ho so KH yeu cau dang ky goi cuoc / nang / ha / huy goi ----
+      const kgMatch = path.match(/^\/api\/kh-goi\/(\d+)$/);
+      const kgFileMatch = path.match(/^\/api\/kh-goi\/(\d+)\/file$/);
+      const KG_SELECT = &quot;SELECT k.id, k.so_thue_bao, k.giao_dich, k.goi_cu, k.goi_moi, k.phieu_key, k.ghi_chu, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at FROM kh_goi_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)&quot;;
+      // Pham vi xem ho so goi cuoc (giong thay SIM / cap lai so / TTTB):
+      // admin/subadmin xem het; lanh dao xem cay don vi minh (ke ca ho so
+      // admin tao, don_vi NULL); nhan su khac chi xem ho so minh gui.
+      async function kgCanView(rec) {
+        if (isPrivileged) return true;
+        if (rec.created_by === me.id) return true;
+        if (isLeaderLike &amp;&amp; me.don_vi_id) {
+          const ok = await env.DB.prepare(unitSubtreeCTE() + &quot; SELECT 1 FROM kh_goi_requests WHERE id = ? AND (don_vi_id IS NULL OR don_vi_id IN (SELECT id FROM subtree))&quot;).bind(me.don_vi_id, rec.id).first();
+          return !!ok;
+        }
+        return false;
+      }
+      if (path === &quot;/api/kh-goi&quot; &amp;&amp; method === &quot;POST&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen dung module Quan ly ho so KH&quot;, 403);
+        await ensureKhGoiTable(env);
+        const ct = request.headers.get(&quot;content-type&quot;) || &quot;&quot;;
+        if (!ct.includes(&quot;multipart/form-data&quot;)) return err(&quot;Du lieu gui len phai la multipart&quot;, 422);
+        const fd = await request.formData();
+        const soThueBao = toText(fd.get(&quot;so_thue_bao&quot;)).replace(/\D/g, &quot;&quot;);
+        const giaoDich = toText(fd.get(&quot;giao_dich&quot;));
+        const goiCu = toText(fd.get(&quot;goi_cu&quot;));
+        const goiMoi = toText(fd.get(&quot;goi_moi&quot;));
+        const ghiChu = toText(fd.get(&quot;ghi_chu&quot;));
+        if (!/^\d{10}$/.test(soThueBao)) return err(&quot;So thue bao phai la 10 chu so&quot;, 422);
+        if (!KG_GIAO_DICH.includes(giaoDich)) return err(&quot;Giao dich thuc hien khong hop le&quot;, 422);
+        if (giaoDich !== &quot;Đăng ký mới&quot; &amp;&amp; !goiCu) return err(&quot;Thieu goi cuoc dang su dung&quot;, 422);
+        if (giaoDich !== &quot;Hủy gói&quot; &amp;&amp; !goiMoi) return err(&quot;Thieu goi cuoc dang ky/chuyen doi&quot;, 422);
+        const fPhieu = fd.get(&quot;phieu&quot;);
+        if (!fPhieu || !fPhieu.size) return err(&quot;Chua co anh phieu yeu cau&quot;, 422);
+        if (!ghiChu) return err(&quot;Thieu ghi chu&quot;, 422);
+        const fe = khSimFileError(&quot;phieu yeu cau&quot;, fPhieu, false);
+        if (fe) return err(fe, 422);
+        const phieuKey = await putKhGoiFile(env, &quot;phieu&quot;, fPhieu);
+        let donViTen = &quot;&quot;;
+        if (me.don_vi_id) {
+          const dv = await env.DB.prepare(&quot;SELECT ten_don_vi FROM don_vi WHERE id = ?&quot;).bind(me.don_vi_id).first();
+          if (dv) donViTen = dv.ten_don_vi || &quot;&quot;;
+        }
+        const r = await env.DB.prepare(
+          &quot;INSERT INTO kh_goi_requests (so_thue_bao, giao_dich, goi_cu, goi_moi, phieu_key, ghi_chu, created_by, created_by_ten, ma_hrm, don_vi_id, don_vi_ten, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)&quot;
+        ).bind(soThueBao, giaoDich, goiCu || null, goiMoi || null, phieuKey, ghiChu, me.id, me.ho_ten, (me.ma_hrm || me.ma_nhan_vien || &quot;&quot;), me.don_vi_id || null, donViTen, saigonNow(), saigonNow()).run();
+        return json({ ok: true, id: r.meta.last_row_id });
+      }
+      if (path === &quot;/api/kh-goi&quot; &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        await ensureKhGoiTable(env);
+        const thang = url.searchParams.get(&quot;thang&quot;) || saigonNow().slice(0, 7);
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(thang)) return err(&quot;Thang khong hop le (YYYY-MM)&quot;, 422);
+        const limit = Math.min(200, Number(url.searchParams.get(&quot;limit&quot;)) || 100);
+        let sql = &quot;SELECT k.id, k.so_thue_bao, k.giao_dich, k.goi_cu, k.goi_moi, k.ghi_chu, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at FROM kh_goi_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)&quot;;
+        const where = [&quot;substr(k.created_at, 1, 7) = ?&quot;];
+        let binds = [thang];
+        if (!isPrivileged &amp;&amp; !isLeaderLike) {
+          where.push(&quot;k.created_by = ?&quot;);
+          binds.push(me.id);
+        } else if (!isPrivileged &amp;&amp; isLeaderLike) {
+          where.push(&quot;(k.don_vi_id IS NULL OR k.don_vi_id IN (SELECT id FROM subtree))&quot;);
+          binds.unshift(me.don_vi_id);
+          sql = unitSubtreeCTE() + &quot; &quot; + sql;
+        }
+        sql += &quot; WHERE &quot; + where.join(&quot; AND &quot;) + &quot; ORDER BY k.id DESC LIMIT ?&quot;;
+        binds.push(limit);
+        const res = await env.DB.prepare(sql).bind(...binds).all();
+        return json({ ok: true, rows: res.results || [], thang });
+      }
+      if (kgMatch &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        await ensureKhGoiTable(env);
+        const rec = await env.DB.prepare(KG_SELECT + &quot; WHERE k.id = ?&quot;).bind(Number(kgMatch[1])).first();
+        if (!rec) return err(&quot;Khong tim thay phieu&quot;, 404);
+        if (!(await kgCanView(rec))) return err(&quot;Phieu khong thuoc pham vi cua ban&quot;, 403);
+        return json({ ok: true, row: rec });
+      }
+      if (kgFileMatch &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        await ensureKhGoiTable(env);
+        const rec = await env.DB.prepare(KG_SELECT + &quot; WHERE k.id = ?&quot;).bind(Number(kgFileMatch[1])).first();
+        if (!rec) return err(&quot;Khong tim thay phieu&quot;, 404);
+        if (!(await kgCanView(rec))) return err(&quot;Phieu khong thuoc pham vi cua ban&quot;, 403);
+        const slot = url.searchParams.get(&quot;slot&quot;) || &quot;phieu&quot;;
+        if (slot !== &quot;phieu&quot;) return err(&quot;Slot file khong hop le&quot;, 422);
+        const key = rec.phieu_key;
+        if (!key) return err(&quot;Phieu chua co file dinh kem&quot;, 404);
+        const obj = await env.ANH.get(key);
+        if (!obj) return err(&quot;Khong tim thay file tren kho luu tru&quot;, 404);
+        const headers = new Headers();
+        obj.writeHttpMetadata(headers);
+        headers.set(&quot;Cache-Control&quot;, &quot;no-store&quot;);
+        headers.set(&quot;Access-Control-Allow-Origin&quot;, &quot;*&quot;);
+        return new Response(obj.body, { headers });
+      }
       // ---- Bao cao cham soc diem ban (trong muc Bao cao thong ke) ----
       // Chi admin/subadmin/lanh dao don vi duoc xem (diem ban thuong khong duoc,
       // ke ca khi modules NULL) — pham vi: lanh dao chi thay cay don vi cua minh.
@@ -8575,7 +8692,29 @@ function normKbKey(s) {
 
         <section class="panel hidden" id="panel-kh-goi">
           <h2>📦 Hồ sơ KH yêu cầu đăng ký gói cước/nâng gói cước</h2>
-          <p class="desc">Đang trong quá trình xây dựng.</p>
+          <p class="desc" style="color:var(--ok)">Đây là công cụ hỗ trợ NVKD/GDV số hóa lưu trữ hồ sơ đề nghị đăng ký mới/nâng gói/hạ gói cước của KH. Để thuận tiện cho công tác tra cứu, phục vụ công tác giải quyết khiếu nại (nếu có), đề nghị các NVKD/GDV khi tiếp nhận các yêu cầu đăng ký mới/nâng/hạ gói cước cho KH thì thực hiện upload hồ sơ lên hệ thống để lưu trữ. Lưu ý nhập đầy đủ thông tin và chịu trách nhiệm với toàn bộ thông tin khai báo trên hệ thống.</p>
+          <form id="kgForm" class="form-grid" onsubmit="return false;">
+            <div><label>Số thuê bao (*)</label><input id="kgPhone" inputmode="tel" placeholder="Nhập đủ 10 chữ số — VD: 0912345678" required /></div>
+            <div><label>Giao dịch thực hiện (*)</label><select id="kgGiaoDich" required><option value="">— Chọn giao dịch —</option><option value="Đăng ký mới">Đăng ký mới</option><option value="Nâng gói">Nâng gói</option><option value="Hạ gói">Hạ gói</option><option value="Hủy gói">Hủy gói</option></select></div>
+            <div><label>Gói cước đang sử dụng <span id="kgGoiCuReq"></span></label><input id="kgGoiCu" placeholder="VD: D159V" /></div>
+            <div><label>Gói cước đăng ký/chuyển đổi <span id="kgGoiMoiReq"></span></label><input id="kgGoiMoi" placeholder="VD: SODA125" /></div>
+            <div><label>Ảnh phiếu yêu cầu (*)</label><input type="file" id="kgPhieu" accept="image/*" capture="environment" required /><div class="desc" id="kgPhieuInfo">Chưa chọn ảnh.</div></div>
+            <div style="grid-column:1/-1"><label>Ghi chú (*)</label><textarea id="kgNote" rows="2" placeholder="Nhập ghi chú…" required></textarea></div>
+            <div style="grid-column:1/-1">
+              <div id="kgMissing" class="desc" style="margin-top:8px"></div>
+              <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+                <button class="btn blue" type="button" id="kgSubmitBtn">📤 Gửi hồ sơ</button>
+              </div>
+            </div>
+          </form>
+          <div id="kgMsg"></div>
+          <h3 style="margin:20px 0 8px;color:var(--blue-dark)">Hồ sơ đã lưu trữ</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+            <input type="month" id="kgMonth" style="max-width:180px" />
+            <input id="kgSearch" placeholder="Tìm theo SĐT, gói cước, mã HRM…" style="flex:1;min-width:200px" />
+          </div>
+          <div class="desc" id="kgListCount" style="margin-bottom:8px"></div>
+          <div class="tbl-wrap"><table class="data"><thead><tr><th data-sort="don_vi_ten">Đơn vị</th><th data-sort="ma_hrm">Mã HRM NV</th><th data-sort="created_by_ten">Tên NV</th><th data-sort="so_thue_bao">Số thuê bao</th><th data-sort="giao_dich">Giao dịch</th><th data-sort="goi_cu">Gói đang dùng</th><th data-sort="goi_moi">Gói đăng ký/chuyển đổi</th><th data-sort="ngay_gui">Ngày gửi</th><th></th></tr></thead><tbody id="kgListBody"><tr><td colspan="9">Chưa có hồ sơ.</td></tr></tbody></table></div><div class="pager" id="kgPager"></div>
         </section>
 
         <section class="panel hidden" id="panel-loginstats">
@@ -8735,6 +8874,16 @@ function normKbKey(s) {
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn danger" type="button" id="ktHuySendBtn">Xác nhận hủy duyệt</button><button class="btn gray" type="button" id="ktHuyCancelBtn">Hủy</button></div>
     </div>
     <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="btn blue hidden" type="button" id="ktDetailDuyetBtn">✓ Duyệt</button><button class="btn danger hidden" type="button" id="ktDetailHuyBtn">✕ Hủy duyệt</button><button class="btn gray" type="button" id="ktDetailCloseBtn">Đóng</button></div>
+  </div>
+</div>
+
+<div id="kgDetailBack" class="modal-back hidden">
+  <div class="modal" style="max-width:640px">
+    <h2>Hồ sơ đăng ký/nâng/hạ/hủy gói cước</h2>
+    <p class="sub" id="kgDetailSub"></p>
+    <div id="kgDetailBody"></div>
+    <div id="kgDetailMsg" style="margin-top:10px"></div>
+    <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="btn gray" type="button" id="kgDetailCloseBtn">Đóng</button></div>
   </div>
 </div>
 </div>
@@ -9349,6 +9498,7 @@ function openPanel(panelId, btn) {
   if (panelId === "panel-kh-sim") loadKhSimList();
   if (panelId === "panel-kh-caplai") loadKcList();
   if (panelId === "panel-kh-tttb") { loadKtList(); loadKtMau(); }
+  if (panelId === "panel-kh-goi") loadKgList();
   if (panelId === "panel-report-tttb") { const pn = new Date(), pp2 = (x) => String(x).padStart(2, "0"); if (!$("rtMonth").value) $("rtMonth").value = pn.getFullYear() + "-" + pp2(pn.getMonth() + 1); loadRtReport(); }
   if (panelId === "panel-config") $("cfgApiUrl").value = apiBase;
 }
@@ -15551,6 +15701,172 @@ $("ktSearch").addEventListener("input", () => { clearTimeout(ktSearchTimer); ktS
 khBindSort($("ktListBody").closest("table"), ktSort, ktRenderList);
 ktSyncDocType();
 ktUpdateMissing();
+
+/* ---------------- Ho so KH dang ky goi cuoc / nang / ha / huy goi ---------------- */
+const KG_GIAO_DICH = ["Đăng ký mới", "Nâng gói", "Hạ gói", "Hủy gói"];
+let kgPhieu = null, kgRows = [], kgSort = { key: null, dir: 1 }, kgPage = 1;
+function kgHasPhieu() { return !!kgPhieu; }
+function kgNeedsGoiCu() { const g = $("kgGiaoDich").value; return g === "Nâng gói" || g === "Hạ gói" || g === "Hủy gói"; }
+function kgNeedsGoiMoi() { const g = $("kgGiaoDich").value; return g === "Đăng ký mới" || g === "Nâng gói" || g === "Hạ gói"; }
+function kgSyncGiaoDich() {
+  const needCu = kgNeedsGoiCu(), needMoi = kgNeedsGoiMoi();
+  $("kgGoiCu").required = needCu;
+  $("kgGoiMoi").required = needMoi;
+  $("kgGoiCuReq").innerHTML = needCu ? "<span style=\"color:#dc2626;font-weight:700\">(*)</span>" : "";
+  $("kgGoiMoiReq").innerHTML = needMoi ? "<span style=\"color:#dc2626;font-weight:700\">(*)</span>" : "";
+  kgUpdateMissing();
+}
+function kgMissingItems() {
+  const items = [];
+  if (!/^\d{10}$/.test(($("kgPhone").value || "").replace(/\D/g, ""))) items.push("Số thuê bao (10 số)");
+  if (!$("kgGiaoDich").value) items.push("Giao dịch thực hiện");
+  if (kgNeedsGoiCu() && !$("kgGoiCu").value.trim()) items.push("Gói cước đang sử dụng");
+  if (kgNeedsGoiMoi() && !$("kgGoiMoi").value.trim()) items.push("Gói cước đăng ký/chuyển đổi");
+  if (!kgHasPhieu()) items.push("Ảnh phiếu yêu cầu");
+  if (!$("kgNote").value.trim()) items.push("Ghi chú");
+  return items;
+}
+function kgUpdateMissing() {
+  const box = $("kgMissing");
+  if (!box) return;
+  const items = kgMissingItems();
+  if (!items.length) { box.innerHTML = "<b style='color:var(--ok)'>✓ Đã đủ thông tin bắt buộc — có thể gửi hồ sơ.</b>"; return; }
+  box.innerHTML = "Còn thiếu <b style='color:var(--bad)'>" + items.length + " mục bắt buộc</b>: " + esc(items.join(", ")) + ".";
+}
+function kgResetForm() {
+  ["kgPhone", "kgGoiCu", "kgGoiMoi", "kgNote"].forEach((id) => { $(id).value = ""; });
+  $("kgGiaoDich").value = "";
+  $("kgPhieu").value = "";
+  $("kgPhieuInfo").textContent = "Chưa chọn ảnh.";
+  kgPhieu = null;
+  kgSyncGiaoDich();
+}
+$("kgPhieu").addEventListener("change", async () => { kgPhieu = await khPickPlain($("kgPhieu"), $("kgPhieuInfo")); kgUpdateMissing(); });
+$("kgGiaoDich").addEventListener("change", () => kgSyncGiaoDich());
+$("kgSubmitBtn").addEventListener("click", async () => {
+  const phone = $("kgPhone").value.replace(/\D/g, "");
+  const giaoDich = $("kgGiaoDich").value;
+  const goiCu = $("kgGoiCu").value.trim();
+  const goiMoi = $("kgGoiMoi").value.trim();
+  const note = $("kgNote").value.trim();
+  if (!/^\d{10}$/.test(phone)) { setMsg($("kgMsg"), "Số thuê bao phải đủ 10 chữ số (VD: 0912345678).", false); return; }
+  if (!giaoDich) { setMsg($("kgMsg"), "Hãy chọn giao dịch thực hiện.", false); return; }
+  if (kgNeedsGoiCu() && !goiCu) { setMsg($("kgMsg"), "Hãy nhập gói cước đang sử dụng.", false); return; }
+  if (kgNeedsGoiMoi() && !goiMoi) { setMsg($("kgMsg"), "Hãy nhập gói cước đăng ký/chuyển đổi.", false); return; }
+  if (!kgHasPhieu()) { setMsg($("kgMsg"), "Hãy tải ảnh phiếu yêu cầu.", false); return; }
+  if (!note) { setMsg($("kgMsg"), "Hãy nhập ghi chú.", false); return; }
+  $("kgSubmitBtn").disabled = true;
+  try {
+    const fd = new FormData();
+    fd.append("so_thue_bao", phone);
+    fd.append("giao_dich", giaoDich);
+    fd.append("goi_cu", goiCu);
+    fd.append("goi_moi", goiMoi);
+    fd.append("ghi_chu", note);
+    if (kgPhieu) fd.append("phieu", kgPhieu.blob, "phieu.jpg");
+    const res = await fetch(apiBase + "/api/kh-goi", { method: "POST", headers: token ? { Authorization: "Bearer " + token } : {}, body: fd });
+    let data = {};
+    try { data = await res.json(); } catch (e) { /* bo qua */ }
+    if (!res.ok) throw new Error((data && data.error) || ("Gửi hồ sơ thất bại (" + res.status + ")"));
+    setMsg($("kgMsg"), "Đã lưu hồ sơ " + giaoDich.toLowerCase() + " cho " + phone + " (mã hồ sơ #" + data.id + ").", true);
+    kgResetForm();
+    loadKgList();
+  } catch (e) { setMsg($("kgMsg"), e.message, false); }
+  $("kgSubmitBtn").disabled = false;
+});
+function kgCurrentMonth() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+}
+async function loadKgList() {
+  try {
+    const thang = $("kgMonth").value || kgCurrentMonth();
+    const d = await api("/api/kh-goi?thang=" + encodeURIComponent(thang) + "&limit=100");
+    kgRows = d.rows || [];
+    kgRenderList();
+  } catch (e) { setMsg($("kgMsg"), "Không tải được danh sách hồ sơ: " + e.message, false); }
+}
+function kgSortVal(r, k) {
+  switch (k) {
+    case "don_vi_ten": return r.don_vi_ten || "";
+    case "ma_hrm": return r.ma_hrm || "";
+    case "created_by_ten": return r.created_by_ten || "";
+    case "so_thue_bao": return r.so_thue_bao || "";
+    case "giao_dich": return r.giao_dich || "";
+    case "goi_cu": return r.goi_cu || "";
+    case "goi_moi": return r.goi_moi || "";
+    case "ngay_gui": return r.updated_at || r.created_at || "";
+    default: return "";
+  }
+}
+function kgRenderList() {
+  const q = khNormSearch(($("kgSearch").value || "").trim());
+  let rows = kgRows.filter((r) => !q || khNormSearch(r.so_thue_bao + " " + (r.giao_dich || "") + " " + (r.goi_cu || "") + " " + (r.goi_moi || "") + " " + (r.ma_hrm || "") + " " + (r.created_by_ten || "")).includes(q));
+  rows = khSortRows(rows, kgSort.key, kgSort.dir, kgSortVal);
+  const pages = khPageCount(rows.length);
+  if (kgPage > pages) kgPage = pages;
+  const shown = khPageRows(rows, kgPage);
+  const pg = pages > 1 ? " (trang " + kgPage + "/" + pages + ")" : "";
+  $("kgListCount").textContent = "Hiển thị " + khRangeText(kgPage, shown.length, rows.length) + " / " + rows.length + " hồ sơ trong tháng " + ($("kgMonth").value || kgCurrentMonth()) + pg + ".";
+  $("kgListBody").innerHTML = shown.map((r) =>
+    "<tr><td>" + esc(r.don_vi_ten || "—") + "</td><td>" + esc(r.ma_hrm || "—") + "</td><td>" + esc(r.created_by_ten || "") + "</td><td><b>" + esc(r.so_thue_bao) + "</b></td><td>" + esc(r.giao_dich || "") + "</td><td>" + esc(r.goi_cu || "—") + "</td><td>" + esc(r.goi_moi || "—") + "</td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td><button class='btn sm blue' data-kg-view='" + r.id + "'>Xem</button></td></tr>").join("") ||
+    "<tr><td colspan='9'>Chưa có hồ sơ trong tháng này.</td></tr>";
+  $("kgListBody").querySelectorAll("[data-kg-view]").forEach((b) => b.addEventListener("click", () => kgOpenDetail(Number(b.dataset.kgView))));
+  khRefreshSortUI($("kgListBody").closest("table"), kgSort);
+  khRenderPager($("kgPager"), kgPage, pages, rows.length, (p) => { kgPage = p; kgRenderList(); });
+}
+async function kgOpenDetail(id) {
+  try {
+    const d = await api("/api/kh-goi/" + id);
+    const r = d.row;
+    $("kgDetailSub").textContent = "Số thuê bao " + r.so_thue_bao + " — " + (r.giao_dich || "") + " — gửi " + (r.updated_at || r.created_at || "") + " bởi " + (r.created_by_ten || "");
+    $("kgDetailBody").innerHTML =
+      "<table class='data'><tbody>" +
+      "<tr><td><b>Số thuê bao</b></td><td>" + esc(r.so_thue_bao) + "</td></tr>" +
+      "<tr><td><b>Giao dịch thực hiện</b></td><td>" + esc(r.giao_dich || "") + "</td></tr>" +
+      "<tr><td><b>Gói cước đang sử dụng</b></td><td>" + esc(r.goi_cu || "—") + "</td></tr>" +
+      "<tr><td><b>Gói cước đăng ký/chuyển đổi</b></td><td>" + esc(r.goi_moi || "—") + "</td></tr>" +
+      "<tr><td><b>Ghi chú</b></td><td>" + esc(r.ghi_chu || "") + "</td></tr>" +
+      "<tr><td><b>Đơn vị</b></td><td>" + esc(r.don_vi_ten || "—") + "</td></tr>" +
+      "<tr><td><b>Mã HRM NV</b></td><td>" + esc(r.ma_hrm || "—") + "</td></tr>" +
+      "<tr><td><b>Tên NV</b></td><td>" + esc(r.created_by_ten || "") + "</td></tr>" +
+      "<tr><td><b>Phiếu yêu cầu</b></td><td>" + (r.phieu_key ? "<button class='btn sm blue' type='button' data-kgfile='phieu'>Xem ảnh</button>" : "—") + "</td></tr>" +
+      "</tbody></table>" +
+      "<div id='kgDetailFileBox' style='margin-top:10px'></div>";
+    $("kgDetailBody").querySelectorAll("[data-kgfile]").forEach((b) => b.addEventListener("click", () => kgOpenFile(id, b.dataset.kgfile)));
+    $("kgDetailBack").classList.remove("hidden");
+  } catch (e) { setMsg($("kgMsg"), "Không mở được hồ sơ: " + e.message, false); }
+}
+async function kgOpenFile(id, slot) {
+  try {
+    const url = apiBase + "/api/kh-goi/" + id + "/file?slot=" + encodeURIComponent(slot) + "&_=" + Date.now();
+    const res = await fetch(url, { headers: token ? { Authorization: "Bearer " + token } : {} });
+    if (!res.ok) {
+      let m = "Không tải được file";
+      try { const j = await res.json(); if (j && j.error) m = j.error; } catch (e) { /* bo qua */ }
+      throw new Error(m);
+    }
+    const blob = await res.blob();
+    const box = $("kgDetailFileBox");
+    const u = URL.createObjectURL(blob);
+    box.innerHTML = "<div class='desc'>Bấm vào ảnh để mở ảnh gốc.</div><img src='" + u + "' style='max-width:100%;max-height:65vh;border-radius:10px;cursor:pointer' alt='Ảnh phiếu yêu cầu' />";
+    box.querySelector("img").addEventListener("click", () => {
+      const w = window.open(u, "_blank");
+      if (!w) { const a = document.createElement("a"); a.href = u; a.download = "phieu-goi-cuoc.jpg"; a.click(); alert("Trình duyệt đã chặn mở tab mới — ảnh sẽ được tải xuống thay thế."); }
+    });
+  } catch (e) { setMsg($("kgDetailMsg"), "Không xem được ảnh: " + e.message, false); }
+}
+$("kgDetailCloseBtn").addEventListener("click", () => $("kgDetailBack").classList.add("hidden"));
+document.querySelectorAll("#kgForm label").forEach((l) => {
+  if (l.textContent.includes("(*)")) l.innerHTML = l.innerHTML.replace("(*)", "<span style=\"color:#dc2626;font-weight:700\">(*)</span>");
+});
+$("kgForm").addEventListener("input", () => kgUpdateMissing());
+$("kgMonth").value = kgCurrentMonth();
+$("kgMonth").addEventListener("change", () => { kgPage = 1; loadKgList(); });
+let kgSearchTimer = null;
+$("kgSearch").addEventListener("input", () => { clearTimeout(kgSearchTimer); kgSearchTimer = setTimeout(() => { kgPage = 1; kgRenderList(); }, 300); });
+khBindSort($("kgListBody").closest("table"), kgSort, kgRenderList);
+kgSyncGiaoDich();
 
 /* ---------------- Bao cao ho so cap nhat TTTB (4.4) ---------------- */
 let rtRows = [], rtByUnit = [], rtByStaff = [], rtThang = "", rtPage = 1;
