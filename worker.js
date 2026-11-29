@@ -924,6 +924,24 @@ async function putKhSimFile(env, slot, file, allowPdf) {
 }
 // Kiem tra file truoc khi upload (tra ve thong bao loi hoac null): loi dinh
 // dang/kich thuoc la loi nhap lieu (422), khong phai loi he thong (500).
+async function ensureKhSimMauTable(env) {
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS kh_sim_templates (loai TEXT PRIMARY KEY, r2_key TEXT, ten_file TEXT, mime TEXT, updated_by INTEGER, updated_at TEXT)"
+  ).run();
+}
+async function putKhSimMau(env, loai, file) {
+  if (!env.ANH) throw new Error("Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker)");
+  const mime = file.type || "";
+  const name = file.name || "";
+  const ext0 = name.split(".").pop().toLowerCase();
+  const okMime = mime === "application/pdf" || mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || mime === "application/msword" || ext0 === "pdf" || ext0 === "docx" || ext0 === "doc";
+  if (!okMime) throw new Error("Mau phieu chi nhan file PDF hoac Docx");
+  if (file.size > 10 * 1024 * 1024) throw new Error("File mau vuot qua 10MB");
+  const ext = (mime === "application/pdf" || ext0 === "pdf") ? "pdf" : "docx";
+  const key = "kh-sim/mau/" + loai + "-" + Date.now() + "." + ext;
+  await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime || (ext === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document") } });
+  return key;
+}
 function khSimFileError(slot, file, allowPdf) {
   if (!file || !file.size) return null;
   const mime = file.type || "";
@@ -937,6 +955,24 @@ function khSimFileError(slot, file, allowPdf) {
 
 
 // ---- Ho so KH yeu cau cap nhat TTTB (28/11/2026) ----
+async function ensureKhCaplaiMauTable(env) {
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS kh_caplai_templates (loai TEXT PRIMARY KEY, r2_key TEXT, ten_file TEXT, mime TEXT, updated_by INTEGER, updated_at TEXT)"
+  ).run();
+}
+async function putKhCaplaiMau(env, loai, file) {
+  if (!env.ANH) throw new Error("Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker)");
+  const mime = file.type || "";
+  const name = file.name || "";
+  const ext0 = name.split(".").pop().toLowerCase();
+  const okMime = mime === "application/pdf" || mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || mime === "application/msword" || ext0 === "pdf" || ext0 === "docx" || ext0 === "doc";
+  if (!okMime) throw new Error("Mau phieu chi nhan file PDF hoac Docx");
+  if (file.size > 10 * 1024 * 1024) throw new Error("File mau vuot qua 10MB");
+  const ext = (mime === "application/pdf" || ext0 === "pdf") ? "pdf" : "docx";
+  const key = "kh-caplai/mau/" + loai + "-" + Date.now() + "." + ext;
+  await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime || (ext === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document") } });
+  return key;
+}
 // 1 phieu = 1 lan gui form cap nhat TTTB kem anh. Anh luu R2 prefix kh-tttb/.
 // Trang thai phe duyet: CHO_DUYET (moi gui) -> DA_DUYET (duyet hop le) /
 // HUY_DUYET (huy duyet = khong hop le, kem ly do; nguoi gui sua xong tro
@@ -5096,6 +5132,7 @@ function normKbKey(s) {
       }
       // Xem file dinh kem cua ho so (anh/PDF) theo slot, dung pham vi xem chi tiet.
       const khSimFileMatch = path.match(/^\/api\/kh-sim\/(\d+)\/file$/);
+      const khSimMauMatch = path.match(/^\/api\/kh-sim\/mau\/([a-z]+)$/);
       if (khSimFileMatch && method === "GET") {
         if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
         await ensureKhSimTable(env);
@@ -5133,11 +5170,55 @@ function normKbKey(s) {
         return new Response(obj.body, { headers });
       }
 
+      if (khSimMauMatch && method === "POST") {
+        if (!isAdminLike) return err("Chi admin moi duoc upload mau phieu", 403);
+        if (!["phieu", "camket"].includes(khSimMauMatch[1])) return err("Loai mau khong hop le", 422);
+        await ensureKhSimMauTable(env);
+        const ct = request.headers.get("content-type") || "";
+        if (!ct.includes("multipart/form-data")) return err("Du lieu gui len phai la multipart", 422);
+        const fd = await request.formData();
+        const f = fd.get("mau");
+        if (!f || !f.size) return err("Chua chon file mau", 422);
+        const mExt = String(f.name || "").split(".").pop().toLowerCase();
+        const mOk = f.type === "application/pdf" || f.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || f.type === "application/msword" || mExt === "pdf" || mExt === "docx" || mExt === "doc";
+        if (!mOk) return err("Mau phieu chi nhan file PDF hoac Docx", 422);
+        if (f.size > 10 * 1024 * 1024) return err("File mau vuot qua 10MB", 422);
+        const key = await putKhSimMau(env, khSimMauMatch[1], f);
+        const old = await env.DB.prepare("SELECT r2_key FROM kh_sim_templates WHERE loai = ?").bind(khSimMauMatch[1]).first();
+        if (old && old.r2_key && old.r2_key !== key && env.ANH) { try { await env.ANH.delete(old.r2_key); } catch (e) { /* bo qua */ } }
+        await env.DB.prepare("INSERT INTO kh_sim_templates (loai, r2_key, ten_file, mime, updated_by, updated_at) VALUES (?,?,?,?,?,?) ON CONFLICT(loai) DO UPDATE SET r2_key = excluded.r2_key, ten_file = excluded.ten_file, mime = excluded.mime, updated_by = excluded.updated_by, updated_at = excluded.updated_at").bind(khSimMauMatch[1], key, f.name || "", f.type || "", me.id, saigonNow()).run();
+        return json({ ok: true, ten_file: f.name || "" });
+      }
+      if (path === "/api/kh-sim/mau" && method === "GET") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
+        await ensureKhSimMauTable(env);
+        const res = await env.DB.prepare("SELECT loai, ten_file, updated_at FROM kh_sim_templates").all();
+        const out = { phieu: null, camket: null };
+        for (const r of (res.results || [])) out[r.loai] = { ten_file: r.ten_file || "", updated_at: r.updated_at || "" };
+        return json({ ok: true, mau: out });
+      }
+      if (khSimMauMatch && method === "GET") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
+        if (!["phieu", "camket"].includes(khSimMauMatch[1])) return err("Loai mau khong hop le", 422);
+        await ensureKhSimMauTable(env);
+        const tpl = await env.DB.prepare("SELECT r2_key, ten_file, mime FROM kh_sim_templates WHERE loai = ?").bind(khSimMauMatch[1]).first();
+        if (!tpl || !tpl.r2_key) return err("Chua co mau phieu nay — vui long lien he admin de upload mau", 404);
+        if (!env.ANH) return err("Chua cau hinh R2 Object Storage", 501);
+        const obj = await env.ANH.get(tpl.r2_key);
+        if (!obj) return err("Khong tim thay file mau", 404);
+        const headers = new Headers();
+        obj.writeHttpMetadata(headers);
+        headers.set("Cache-Control", "no-store");
+        headers.set("Access-Control-Allow-Origin", "*");
+        headers.set("Content-Disposition", 'attachment; filename="' + String(tpl.ten_file || "mau").replace(/"/g, "") + '"');
+        return new Response(obj.body, { headers });
+      }
       // ---- Quan ly ho so KH - yeu cau cap lai so di dong ----
       const kcMatch = path.match(/^\/api\/kh-caplai\/(\d+)$/);
       const kcReqMatch = path.match(/^\/api\/kh-caplai\/(\d+)\/yeu-cau-cap-nhat$/);
       const kcXuLyMatch = path.match(/^\/api\/kh-caplai\/(\d+)\/xu-ly$/);
       const kcFileMatch = path.match(/^\/api\/kh-caplai\/(\d+)\/file$/);
+      const kcMauMatch = path.match(/^\/api\/kh-caplai\/mau\/([a-z]+)$/);
       // Pham vi xem chi tiet cap lai so (giong thay SIM): admin/subadmin xem
       // het; lanh dao xem cay don vi minh (ke ca ho so admin tao, don_vi NULL);
       // nhan su khac chi xem ho so minh gui.
@@ -5383,6 +5464,49 @@ function normKbKey(s) {
         return new Response(obj.body, { headers });
       }
 
+      if (kcMauMatch && method === "POST") {
+        if (!isAdminLike) return err("Chi admin moi duoc upload mau phieu", 403);
+        if (!["phieu", "camket"].includes(kcMauMatch[1])) return err("Loai mau khong hop le", 422);
+        await ensureKhCaplaiMauTable(env);
+        const ct = request.headers.get("content-type") || "";
+        if (!ct.includes("multipart/form-data")) return err("Du lieu gui len phai la multipart", 422);
+        const fd = await request.formData();
+        const f = fd.get("mau");
+        if (!f || !f.size) return err("Chua chon file mau", 422);
+        const mExt = String(f.name || "").split(".").pop().toLowerCase();
+        const mOk = f.type === "application/pdf" || f.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || f.type === "application/msword" || mExt === "pdf" || mExt === "docx" || mExt === "doc";
+        if (!mOk) return err("Mau phieu chi nhan file PDF hoac Docx", 422);
+        if (f.size > 10 * 1024 * 1024) return err("File mau vuot qua 10MB", 422);
+        const key = await putKhCaplaiMau(env, kcMauMatch[1], f);
+        const old = await env.DB.prepare("SELECT r2_key FROM kh_caplai_templates WHERE loai = ?").bind(kcMauMatch[1]).first();
+        if (old && old.r2_key && old.r2_key !== key && env.ANH) { try { await env.ANH.delete(old.r2_key); } catch (e) { /* bo qua */ } }
+        await env.DB.prepare("INSERT INTO kh_caplai_templates (loai, r2_key, ten_file, mime, updated_by, updated_at) VALUES (?,?,?,?,?,?) ON CONFLICT(loai) DO UPDATE SET r2_key = excluded.r2_key, ten_file = excluded.ten_file, mime = excluded.mime, updated_by = excluded.updated_by, updated_at = excluded.updated_at").bind(kcMauMatch[1], key, f.name || "", f.type || "", me.id, saigonNow()).run();
+        return json({ ok: true, ten_file: f.name || "" });
+      }
+      if (path === "/api/kh-caplai/mau" && method === "GET") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
+        await ensureKhCaplaiMauTable(env);
+        const res = await env.DB.prepare("SELECT loai, ten_file, updated_at FROM kh_caplai_templates").all();
+        const out = { phieu: null, camket: null };
+        for (const r of (res.results || [])) out[r.loai] = { ten_file: r.ten_file || "", updated_at: r.updated_at || "" };
+        return json({ ok: true, mau: out });
+      }
+      if (kcMauMatch && method === "GET") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
+        if (!["phieu", "camket"].includes(kcMauMatch[1])) return err("Loai mau khong hop le", 422);
+        await ensureKhCaplaiMauTable(env);
+        const tpl = await env.DB.prepare("SELECT r2_key, ten_file, mime FROM kh_caplai_templates WHERE loai = ?").bind(kcMauMatch[1]).first();
+        if (!tpl || !tpl.r2_key) return err("Chua co mau phieu nay — vui long lien he admin de upload mau", 404);
+        if (!env.ANH) return err("Chua cau hinh R2 Object Storage", 501);
+        const obj = await env.ANH.get(tpl.r2_key);
+        if (!obj) return err("Khong tim thay file mau", 404);
+        const headers = new Headers();
+        obj.writeHttpMetadata(headers);
+        headers.set("Cache-Control", "no-store");
+        headers.set("Access-Control-Allow-Origin", "*");
+        headers.set("Content-Disposition", 'attachment; filename="' + String(tpl.ten_file || "mau").replace(/"/g, "") + '"');
+        return new Response(obj.body, { headers });
+      }
       // ---- Ho so KH yeu cau cap nhat TTTB ----
       const ktMatch = path.match(/^\/api\/kh-tttb\/(\d+)$/);
       const ktDuyetMatch = path.match(/^\/api\/kh-tttb\/(\d+)\/duyet$/);

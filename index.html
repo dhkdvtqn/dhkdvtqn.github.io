@@ -3417,6 +3417,24 @@ async function putKhSimFile(env, slot, file, allowPdf) {
 }
 // Kiem tra file truoc khi upload (tra ve thong bao loi hoac null): loi dinh
 // dang/kich thuoc la loi nhap lieu (422), khong phai loi he thong (500).
+async function ensureKhSimMauTable(env) {
+  await env.DB.prepare(
+    &quot;CREATE TABLE IF NOT EXISTS kh_sim_templates (loai TEXT PRIMARY KEY, r2_key TEXT, ten_file TEXT, mime TEXT, updated_by INTEGER, updated_at TEXT)&quot;
+  ).run();
+}
+async function putKhSimMau(env, loai, file) {
+  if (!env.ANH) throw new Error(&quot;Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker)&quot;);
+  const mime = file.type || &quot;&quot;;
+  const name = file.name || &quot;&quot;;
+  const ext0 = name.split(&quot;.&quot;).pop().toLowerCase();
+  const okMime = mime === &quot;application/pdf&quot; || mime === &quot;application/vnd.openxmlformats-officedocument.wordprocessingml.document&quot; || mime === &quot;application/msword&quot; || ext0 === &quot;pdf&quot; || ext0 === &quot;docx&quot; || ext0 === &quot;doc&quot;;
+  if (!okMime) throw new Error(&quot;Mau phieu chi nhan file PDF hoac Docx&quot;);
+  if (file.size &gt; 10 * 1024 * 1024) throw new Error(&quot;File mau vuot qua 10MB&quot;);
+  const ext = (mime === &quot;application/pdf&quot; || ext0 === &quot;pdf&quot;) ? &quot;pdf&quot; : &quot;docx&quot;;
+  const key = &quot;kh-sim/mau/&quot; + loai + &quot;-&quot; + Date.now() + &quot;.&quot; + ext;
+  await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime || (ext === &quot;pdf&quot; ? &quot;application/pdf&quot; : &quot;application/vnd.openxmlformats-officedocument.wordprocessingml.document&quot;) } });
+  return key;
+}
 function khSimFileError(slot, file, allowPdf) {
   if (!file || !file.size) return null;
   const mime = file.type || &quot;&quot;;
@@ -3430,6 +3448,24 @@ function khSimFileError(slot, file, allowPdf) {
 
 
 // ---- Ho so KH yeu cau cap nhat TTTB (28/11/2026) ----
+async function ensureKhCaplaiMauTable(env) {
+  await env.DB.prepare(
+    &quot;CREATE TABLE IF NOT EXISTS kh_caplai_templates (loai TEXT PRIMARY KEY, r2_key TEXT, ten_file TEXT, mime TEXT, updated_by INTEGER, updated_at TEXT)&quot;
+  ).run();
+}
+async function putKhCaplaiMau(env, loai, file) {
+  if (!env.ANH) throw new Error(&quot;Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker)&quot;);
+  const mime = file.type || &quot;&quot;;
+  const name = file.name || &quot;&quot;;
+  const ext0 = name.split(&quot;.&quot;).pop().toLowerCase();
+  const okMime = mime === &quot;application/pdf&quot; || mime === &quot;application/vnd.openxmlformats-officedocument.wordprocessingml.document&quot; || mime === &quot;application/msword&quot; || ext0 === &quot;pdf&quot; || ext0 === &quot;docx&quot; || ext0 === &quot;doc&quot;;
+  if (!okMime) throw new Error(&quot;Mau phieu chi nhan file PDF hoac Docx&quot;);
+  if (file.size &gt; 10 * 1024 * 1024) throw new Error(&quot;File mau vuot qua 10MB&quot;);
+  const ext = (mime === &quot;application/pdf&quot; || ext0 === &quot;pdf&quot;) ? &quot;pdf&quot; : &quot;docx&quot;;
+  const key = &quot;kh-caplai/mau/&quot; + loai + &quot;-&quot; + Date.now() + &quot;.&quot; + ext;
+  await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime || (ext === &quot;pdf&quot; ? &quot;application/pdf&quot; : &quot;application/vnd.openxmlformats-officedocument.wordprocessingml.document&quot;) } });
+  return key;
+}
 // 1 phieu = 1 lan gui form cap nhat TTTB kem anh. Anh luu R2 prefix kh-tttb/.
 // Trang thai phe duyet: CHO_DUYET (moi gui) -&gt; DA_DUYET (duyet hop le) /
 // HUY_DUYET (huy duyet = khong hop le, kem ly do; nguoi gui sua xong tro
@@ -7589,6 +7625,7 @@ function normKbKey(s) {
       }
       // Xem file dinh kem cua ho so (anh/PDF) theo slot, dung pham vi xem chi tiet.
       const khSimFileMatch = path.match(/^\/api\/kh-sim\/(\d+)\/file$/);
+      const khSimMauMatch = path.match(/^\/api\/kh-sim\/mau\/([a-z]+)$/);
       if (khSimFileMatch &amp;&amp; method === &quot;GET&quot;) {
         if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
         await ensureKhSimTable(env);
@@ -7626,11 +7663,55 @@ function normKbKey(s) {
         return new Response(obj.body, { headers });
       }
 
+      if (khSimMauMatch &amp;&amp; method === &quot;POST&quot;) {
+        if (!isAdminLike) return err(&quot;Chi admin moi duoc upload mau phieu&quot;, 403);
+        if (![&quot;phieu&quot;, &quot;camket&quot;].includes(khSimMauMatch[1])) return err(&quot;Loai mau khong hop le&quot;, 422);
+        await ensureKhSimMauTable(env);
+        const ct = request.headers.get(&quot;content-type&quot;) || &quot;&quot;;
+        if (!ct.includes(&quot;multipart/form-data&quot;)) return err(&quot;Du lieu gui len phai la multipart&quot;, 422);
+        const fd = await request.formData();
+        const f = fd.get(&quot;mau&quot;);
+        if (!f || !f.size) return err(&quot;Chua chon file mau&quot;, 422);
+        const mExt = String(f.name || &quot;&quot;).split(&quot;.&quot;).pop().toLowerCase();
+        const mOk = f.type === &quot;application/pdf&quot; || f.type === &quot;application/vnd.openxmlformats-officedocument.wordprocessingml.document&quot; || f.type === &quot;application/msword&quot; || mExt === &quot;pdf&quot; || mExt === &quot;docx&quot; || mExt === &quot;doc&quot;;
+        if (!mOk) return err(&quot;Mau phieu chi nhan file PDF hoac Docx&quot;, 422);
+        if (f.size &gt; 10 * 1024 * 1024) return err(&quot;File mau vuot qua 10MB&quot;, 422);
+        const key = await putKhSimMau(env, khSimMauMatch[1], f);
+        const old = await env.DB.prepare(&quot;SELECT r2_key FROM kh_sim_templates WHERE loai = ?&quot;).bind(khSimMauMatch[1]).first();
+        if (old &amp;&amp; old.r2_key &amp;&amp; old.r2_key !== key &amp;&amp; env.ANH) { try { await env.ANH.delete(old.r2_key); } catch (e) { /* bo qua */ } }
+        await env.DB.prepare(&quot;INSERT INTO kh_sim_templates (loai, r2_key, ten_file, mime, updated_by, updated_at) VALUES (?,?,?,?,?,?) ON CONFLICT(loai) DO UPDATE SET r2_key = excluded.r2_key, ten_file = excluded.ten_file, mime = excluded.mime, updated_by = excluded.updated_by, updated_at = excluded.updated_at&quot;).bind(khSimMauMatch[1], key, f.name || &quot;&quot;, f.type || &quot;&quot;, me.id, saigonNow()).run();
+        return json({ ok: true, ten_file: f.name || &quot;&quot; });
+      }
+      if (path === &quot;/api/kh-sim/mau&quot; &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        await ensureKhSimMauTable(env);
+        const res = await env.DB.prepare(&quot;SELECT loai, ten_file, updated_at FROM kh_sim_templates&quot;).all();
+        const out = { phieu: null, camket: null };
+        for (const r of (res.results || [])) out[r.loai] = { ten_file: r.ten_file || &quot;&quot;, updated_at: r.updated_at || &quot;&quot; };
+        return json({ ok: true, mau: out });
+      }
+      if (khSimMauMatch &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        if (![&quot;phieu&quot;, &quot;camket&quot;].includes(khSimMauMatch[1])) return err(&quot;Loai mau khong hop le&quot;, 422);
+        await ensureKhSimMauTable(env);
+        const tpl = await env.DB.prepare(&quot;SELECT r2_key, ten_file, mime FROM kh_sim_templates WHERE loai = ?&quot;).bind(khSimMauMatch[1]).first();
+        if (!tpl || !tpl.r2_key) return err(&quot;Chua co mau phieu nay — vui long lien he admin de upload mau&quot;, 404);
+        if (!env.ANH) return err(&quot;Chua cau hinh R2 Object Storage&quot;, 501);
+        const obj = await env.ANH.get(tpl.r2_key);
+        if (!obj) return err(&quot;Khong tim thay file mau&quot;, 404);
+        const headers = new Headers();
+        obj.writeHttpMetadata(headers);
+        headers.set(&quot;Cache-Control&quot;, &quot;no-store&quot;);
+        headers.set(&quot;Access-Control-Allow-Origin&quot;, &quot;*&quot;);
+        headers.set(&quot;Content-Disposition&quot;, &#x27;attachment; filename=&quot;&#x27; + String(tpl.ten_file || &quot;mau&quot;).replace(/&quot;/g, &quot;&quot;) + &#x27;&quot;&#x27;);
+        return new Response(obj.body, { headers });
+      }
       // ---- Quan ly ho so KH - yeu cau cap lai so di dong ----
       const kcMatch = path.match(/^\/api\/kh-caplai\/(\d+)$/);
       const kcReqMatch = path.match(/^\/api\/kh-caplai\/(\d+)\/yeu-cau-cap-nhat$/);
       const kcXuLyMatch = path.match(/^\/api\/kh-caplai\/(\d+)\/xu-ly$/);
       const kcFileMatch = path.match(/^\/api\/kh-caplai\/(\d+)\/file$/);
+      const kcMauMatch = path.match(/^\/api\/kh-caplai\/mau\/([a-z]+)$/);
       // Pham vi xem chi tiet cap lai so (giong thay SIM): admin/subadmin xem
       // het; lanh dao xem cay don vi minh (ke ca ho so admin tao, don_vi NULL);
       // nhan su khac chi xem ho so minh gui.
@@ -7876,6 +7957,49 @@ function normKbKey(s) {
         return new Response(obj.body, { headers });
       }
 
+      if (kcMauMatch &amp;&amp; method === &quot;POST&quot;) {
+        if (!isAdminLike) return err(&quot;Chi admin moi duoc upload mau phieu&quot;, 403);
+        if (![&quot;phieu&quot;, &quot;camket&quot;].includes(kcMauMatch[1])) return err(&quot;Loai mau khong hop le&quot;, 422);
+        await ensureKhCaplaiMauTable(env);
+        const ct = request.headers.get(&quot;content-type&quot;) || &quot;&quot;;
+        if (!ct.includes(&quot;multipart/form-data&quot;)) return err(&quot;Du lieu gui len phai la multipart&quot;, 422);
+        const fd = await request.formData();
+        const f = fd.get(&quot;mau&quot;);
+        if (!f || !f.size) return err(&quot;Chua chon file mau&quot;, 422);
+        const mExt = String(f.name || &quot;&quot;).split(&quot;.&quot;).pop().toLowerCase();
+        const mOk = f.type === &quot;application/pdf&quot; || f.type === &quot;application/vnd.openxmlformats-officedocument.wordprocessingml.document&quot; || f.type === &quot;application/msword&quot; || mExt === &quot;pdf&quot; || mExt === &quot;docx&quot; || mExt === &quot;doc&quot;;
+        if (!mOk) return err(&quot;Mau phieu chi nhan file PDF hoac Docx&quot;, 422);
+        if (f.size &gt; 10 * 1024 * 1024) return err(&quot;File mau vuot qua 10MB&quot;, 422);
+        const key = await putKhCaplaiMau(env, kcMauMatch[1], f);
+        const old = await env.DB.prepare(&quot;SELECT r2_key FROM kh_caplai_templates WHERE loai = ?&quot;).bind(kcMauMatch[1]).first();
+        if (old &amp;&amp; old.r2_key &amp;&amp; old.r2_key !== key &amp;&amp; env.ANH) { try { await env.ANH.delete(old.r2_key); } catch (e) { /* bo qua */ } }
+        await env.DB.prepare(&quot;INSERT INTO kh_caplai_templates (loai, r2_key, ten_file, mime, updated_by, updated_at) VALUES (?,?,?,?,?,?) ON CONFLICT(loai) DO UPDATE SET r2_key = excluded.r2_key, ten_file = excluded.ten_file, mime = excluded.mime, updated_by = excluded.updated_by, updated_at = excluded.updated_at&quot;).bind(kcMauMatch[1], key, f.name || &quot;&quot;, f.type || &quot;&quot;, me.id, saigonNow()).run();
+        return json({ ok: true, ten_file: f.name || &quot;&quot; });
+      }
+      if (path === &quot;/api/kh-caplai/mau&quot; &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        await ensureKhCaplaiMauTable(env);
+        const res = await env.DB.prepare(&quot;SELECT loai, ten_file, updated_at FROM kh_caplai_templates&quot;).all();
+        const out = { phieu: null, camket: null };
+        for (const r of (res.results || [])) out[r.loai] = { ten_file: r.ten_file || &quot;&quot;, updated_at: r.updated_at || &quot;&quot; };
+        return json({ ok: true, mau: out });
+      }
+      if (kcMauMatch &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        if (![&quot;phieu&quot;, &quot;camket&quot;].includes(kcMauMatch[1])) return err(&quot;Loai mau khong hop le&quot;, 422);
+        await ensureKhCaplaiMauTable(env);
+        const tpl = await env.DB.prepare(&quot;SELECT r2_key, ten_file, mime FROM kh_caplai_templates WHERE loai = ?&quot;).bind(kcMauMatch[1]).first();
+        if (!tpl || !tpl.r2_key) return err(&quot;Chua co mau phieu nay — vui long lien he admin de upload mau&quot;, 404);
+        if (!env.ANH) return err(&quot;Chua cau hinh R2 Object Storage&quot;, 501);
+        const obj = await env.ANH.get(tpl.r2_key);
+        if (!obj) return err(&quot;Khong tim thay file mau&quot;, 404);
+        const headers = new Headers();
+        obj.writeHttpMetadata(headers);
+        headers.set(&quot;Cache-Control&quot;, &quot;no-store&quot;);
+        headers.set(&quot;Access-Control-Allow-Origin&quot;, &quot;*&quot;);
+        headers.set(&quot;Content-Disposition&quot;, &#x27;attachment; filename=&quot;&#x27; + String(tpl.ten_file || &quot;mau&quot;).replace(/&quot;/g, &quot;&quot;) + &#x27;&quot;&#x27;);
+        return new Response(obj.body, { headers });
+      }
       // ---- Ho so KH yeu cau cap nhat TTTB ----
       const ktMatch = path.match(/^\/api\/kh-tttb\/(\d+)$/);
       const ktDuyetMatch = path.match(/^\/api\/kh-tttb\/(\d+)\/duyet$/);
@@ -8644,11 +8768,11 @@ function normKbKey(s) {
             <div><label>Số seri SIM mới (*)</label><div style="display:flex;gap:10px;align-items:center"><input id="khSeriMoi" inputmode="numeric" maxlength="10" placeholder="10 số seri SIM mới" required style="flex:1;min-width:0" /><label class="checkline" style="flex:none;white-space:nowrap"><input type="checkbox" id="khEsim" /> <span style="flex:1;min-width:0">Là ESIM</span></label></div></div>
             <div><label>Ảnh phôi SIM gốc</label><input type="file" id="khPhoiCu" accept="image/*" capture="environment" /><div class="desc" id="khPhoiCuInfo">Nếu KH dùng ESIM thì chụp màn hình ESIM trên điện thoại.</div></div>
             <div><label id="khPhoiMoiLabel">Ảnh phôi SIM mới (*)</label><input type="file" id="khPhoiMoi" accept="image/*" capture="environment" required /><div class="desc" id="khPhoiMoiInfo">Chưa chọn ảnh.</div></div>
-            <div><label>Phiếu yêu cầu thay SIM (*)</label><input type="file" id="khPhieu" accept="image/*" capture="environment" required /><div class="desc" id="khPhieuInfo">Chưa chọn ảnh.</div></div>
+            <div><label>Phiếu yêu cầu thay SIM (*)</label><input type="file" id="khPhieu" accept="image/*" capture="environment" required /><div class="desc" id="khPhieuInfo">Chưa chọn ảnh.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="khMauPhieuBtn">📥 Tải mẫu phiếu</button><span class="desc" id="khMauPhieuInfo">Chưa có mẫu phiếu.</span><span id="khMauPhieuUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="khMauPhieuInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="khMauPhieuUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
             <div><label>Ảnh mặt trước giấy tờ (*)</label><input type="file" id="khDocFront" accept="image/*" capture="environment" required /><div class="desc" id="khDocFrontInfo">Chưa chọn ảnh. Sau khi tải lên, hệ thống tự đóng dấu tọa độ + thời gian và đọc OCR để đối chiếu số giấy tờ.</div></div>
             <div id="khDocBackBox"><label>Ảnh mặt sau giấy tờ (*)</label><input type="file" id="khDocBack" accept="image/*" capture="environment" /><div class="desc" id="khDocBackInfo">Chưa chọn ảnh. Chỉ bắt buộc khi loại giấy tờ là CCCD/CC gắn chíp.</div></div>
             <div><label>Ảnh chân dung KH (*)</label><input type="file" id="khPortrait" accept="image/*" capture="environment" required /><div class="desc" id="khPortraitInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div></div>
-            <div><label>Ảnh bản cam kết của KH</label><input type="file" id="khCommit" accept="image/*" capture="environment" /><div class="desc" id="khCommitInfo">Không bắt buộc. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div></div>
+            <div><label>Ảnh bản cam kết của KH</label><input type="file" id="khCommit" accept="image/*" capture="environment" /><div class="desc" id="khCommitInfo">Không bắt buộc. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="khMauCamKetBtn">📥 Tải mẫu bản cam kết</button><span class="desc" id="khMauCamKetInfo">Chưa có mẫu bản cam kết.</span><span id="khMauCamKetUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="khMauCamKetInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="khMauCamKetUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
             <div><label>Ảnh các hồ sơ khác liên quan</label><input type="file" id="khOther" accept="image/*,.pdf" multiple /><div class="desc" id="khOtherInfo">Không bắt buộc. Cho phép ảnh hoặc file PDF; ảnh sẽ được đóng dấu tọa độ + thời gian.</div></div>
             <div><label>Ảnh chụp lỗi hệ thống (*) (tối đa 5 ảnh)</label><input type="file" id="khErr" accept="image/*" multiple required /><div class="desc" id="khErrInfo">Bắt buộc ít nhất 1 ảnh. Tối đa 5 ảnh.</div></div>
             <div style="grid-column:1/-1"><label>Ghi chú (*) — lý do đề nghị thay SIM</label><textarea id="khNote" rows="2" placeholder="VD: SIM hỏng, mất sóng..." required></textarea></div>
@@ -8723,8 +8847,8 @@ function normKbKey(s) {
             <div class="desc" id="kcOcrBox" style="grid-column:1/-1">Chưa kiểm tra OCR. Hãy tải ảnh mặt trước CCCD/CC/Hộ chiếu để hệ thống đọc và đối chiếu họ tên, ngày sinh, số giấy tờ.</div>
             <div><button class="btn gray" type="button" id="kcOcrBtn">🔍 Chạy lại OCR</button></div>
             <div><label>Ảnh chụp CCCD mặt sau (*)</label><input type="file" id="kcSau" accept="image/*" capture="environment" required /><div class="desc" id="kcSauInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div></div>
-            <div><label>Ảnh chụp phiếu yêu cầu (*)</label><input type="file" id="kcPhieu" accept="image/*" capture="environment" required /><div class="desc" id="kcPhieuInfo">Chưa chọn ảnh.</div></div>
-            <div><label>Ảnh chụp bản cam kết (*)</label><input type="file" id="kcCamKet" accept="image/*" capture="environment" required /><div class="desc" id="kcCamKetInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div></div>
+            <div><label>Ảnh chụp phiếu yêu cầu (*)</label><input type="file" id="kcPhieu" accept="image/*" capture="environment" required /><div class="desc" id="kcPhieuInfo">Chưa chọn ảnh.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="kcMauPhieuBtn">📥 Tải mẫu phiếu</button><span class="desc" id="kcMauPhieuInfo">Chưa có mẫu phiếu.</span><span id="kcMauPhieuUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="kcMauPhieuInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="kcMauPhieuUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
+            <div><label>Ảnh chụp bản cam kết (*)</label><input type="file" id="kcCamKet" accept="image/*" capture="environment" required /><div class="desc" id="kcCamKetInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="kcMauCamKetBtn">📥 Tải mẫu bản cam kết</button><span class="desc" id="kcMauCamKetInfo">Chưa có mẫu bản cam kết.</span><span id="kcMauCamKetUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="kcMauCamKetInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="kcMauCamKetUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
             <div><label>Ảnh chụp phôi SIM gốc</label><input type="file" id="kcPhoiCu" accept="image/*" capture="environment" /><div class="desc" id="kcPhoiCuInfo">Không bắt buộc (nếu có).</div></div>
             <div><label>Ảnh chụp chân dung KH (*)</label><input type="file" id="kcChanDung" accept="image/*" capture="environment" required /><div class="desc" id="kcChanDungInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div></div>
             <div style="grid-column:1/-1"><label>Ghi chú (*)</label><textarea id="kcNote" rows="2" placeholder="Nhập ghi chú…" required></textarea></div>
@@ -9557,8 +9681,8 @@ function openPanel(panelId, btn) {
   if (panelId === "panel-carereport") { const pn = new Date(), pp2 = (x) => String(x).padStart(2, "0"); const ym = pn.getFullYear() + "-" + pp2(pn.getMonth() + 1); if (!$("crFrom").value) $("crFrom").value = ym + "-01"; if (!$("crTo").value) $("crTo").value = ym + "-" + new Date(pn.getFullYear(), pn.getMonth() + 1, 0).getDate(); if (!$("crMonth").value) $("crMonth").value = ym; }
   if (panelId === "panel-care") loadCareBatches();
   if (panelId === "panel-channelmap") loadChannelMap();
-  if (panelId === "panel-kh-sim") loadKhSimList();
-  if (panelId === "panel-kh-caplai") loadKcList();
+  if (panelId === "panel-kh-sim") { loadKhSimList(); loadKhMau(); }
+  if (panelId === "panel-kh-caplai") { loadKcList(); loadKcMau(); }
   if (panelId === "panel-kh-tttb") { loadKtList(); loadKtMau(); }
   if (panelId === "panel-kh-goi") { loadKgList(); loadKgMau(); }
   if (panelId === "panel-report-tttb") { const pn = new Date(), pp2 = (x) => String(x).padStart(2, "0"); if (!$("rtMonth").value) $("rtMonth").value = pn.getFullYear() + "-" + pp2(pn.getMonth() + 1); loadRtReport(); }
@@ -14826,6 +14950,54 @@ $("khCancelEdit").addEventListener("click", () => { khResetForm(); setMsg($("khS
 document.querySelectorAll("#khSimForm label").forEach((l) => {
   if (l.textContent.includes("(*)")) l.innerHTML = l.innerHTML.replace("(*)", "<span style=\"color:#dc2626;font-weight:700\">(*)</span>");
 });
+async function loadKhMau() {
+  try {
+    const d = await api("/api/kh-sim/mau");
+    const m = d.mau || {};
+    $("khMauPhieuInfo").textContent = m.phieu ? ("Đã có mẫu: " + m.phieu.ten_file) : "Chưa có mẫu phiếu.";
+    $("khMauCamKetInfo").textContent = m.camket ? ("Đã có mẫu: " + m.camket.ten_file) : "Chưa có mẫu bản cam kết.";
+  } catch (e) { /* giu nguyen */ }
+  const admin = khIsAdminLike();
+  $("khMauPhieuUp").classList.toggle("hidden", !admin);
+  $("khMauCamKetUp").classList.toggle("hidden", !admin);
+}
+async function khDownloadMau(loai) {
+  try {
+    const res = await fetch(apiBase + "/api/kh-sim/mau/" + loai, { headers: token ? { Authorization: "Bearer " + token } : {} });
+    if (!res.ok) {
+      let m = "Chưa có mẫu này";
+      try { const j = await res.json(); if (j && j.error) m = j.error; } catch (e) { /* bo qua */ }
+      throw new Error(m);
+    }
+    const blob = await res.blob();
+    const cd = res.headers.get("Content-Disposition") || "";
+    const mm = cd.match(/filename="([^"]+)"/);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = mm ? mm[1] : ("mau-" + loai);
+    document.body.appendChild(a); a.click(); a.remove();
+  } catch (e) { setMsg($("khSimMsg"), e.message, false); }
+}
+async function khUploadMau(loai) {
+  const inp = loai === "phieu" ? $("khMauPhieuInput") : $("khMauCamKetInput");
+  const f = inp.files && inp.files[0];
+  if (!f) { alert("Hãy chọn file mẫu (PDF hoặc Docx) trước khi upload."); return; }
+  try {
+    const fd = new FormData();
+    fd.append("mau", f);
+    const res = await fetch(apiBase + "/api/kh-sim/mau/" + loai, { method: "POST", headers: token ? { Authorization: "Bearer " + token } : {}, body: fd });
+    let data = {};
+    try { data = await res.json(); } catch (e) { /* bo qua */ }
+    if (!res.ok) throw new Error((data && data.error) || ("Upload mẫu thất bại (" + res.status + ")"));
+    setMsg($("khSimMsg"), "Đã upload mẫu " + (loai === "phieu" ? "phiếu yêu cầu" : "bản cam kết") + ": " + (data.ten_file || f.name) + ".", true);
+    inp.value = "";
+    loadKhMau();
+  } catch (e) { setMsg($("khSimMsg"), e.message, false); }
+}
+$("khMauPhieuBtn").addEventListener("click", () => khDownloadMau("phieu"));
+$("khMauCamKetBtn").addEventListener("click", () => khDownloadMau("camket"));
+$("khMauPhieuUpBtn").addEventListener("click", () => khUploadMau("phieu"));
+$("khMauCamKetUpBtn").addEventListener("click", () => khUploadMau("camket"));
 // ---- Ho so KH yeu cau cap lai so di dong ----
 // Form 16 muc (chi anh phoi SIM goc khong bat buoc); danh sach mac dinh
 // thang hien tai, loc theo thang + tim kiem khong dau; duyet: yeu cau cap
@@ -15283,6 +15455,54 @@ let kcSearchTimer = null;
 $("kcSearch").addEventListener("input", () => { clearTimeout(kcSearchTimer); kcSearchTimer = setTimeout(() => { kcPage = 1; kcRenderList(); }, 300); });
 khBindSort($("kcListBody").closest("table"), kcSort, kcRenderList);
 kcUpdateMissing();
+async function loadKcMau() {
+  try {
+    const d = await api("/api/kh-caplai/mau");
+    const m = d.mau || {};
+    $("kcMauPhieuInfo").textContent = m.phieu ? ("Đã có mẫu: " + m.phieu.ten_file) : "Chưa có mẫu phiếu.";
+    $("kcMauCamKetInfo").textContent = m.camket ? ("Đã có mẫu: " + m.camket.ten_file) : "Chưa có mẫu bản cam kết.";
+  } catch (e) { /* giu nguyen */ }
+  const admin = khIsAdminLike();
+  $("kcMauPhieuUp").classList.toggle("hidden", !admin);
+  $("kcMauCamKetUp").classList.toggle("hidden", !admin);
+}
+async function kcDownloadMau(loai) {
+  try {
+    const res = await fetch(apiBase + "/api/kh-caplai/mau/" + loai, { headers: token ? { Authorization: "Bearer " + token } : {} });
+    if (!res.ok) {
+      let m = "Chưa có mẫu này";
+      try { const j = await res.json(); if (j && j.error) m = j.error; } catch (e) { /* bo qua */ }
+      throw new Error(m);
+    }
+    const blob = await res.blob();
+    const cd = res.headers.get("Content-Disposition") || "";
+    const mm = cd.match(/filename="([^"]+)"/);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = mm ? mm[1] : ("mau-" + loai);
+    document.body.appendChild(a); a.click(); a.remove();
+  } catch (e) { setMsg($("kcMsg"), e.message, false); }
+}
+async function kcUploadMau(loai) {
+  const inp = loai === "phieu" ? $("kcMauPhieuInput") : $("kcMauCamKetInput");
+  const f = inp.files && inp.files[0];
+  if (!f) { alert("Hãy chọn file mẫu (PDF hoặc Docx) trước khi upload."); return; }
+  try {
+    const fd = new FormData();
+    fd.append("mau", f);
+    const res = await fetch(apiBase + "/api/kh-caplai/mau/" + loai, { method: "POST", headers: token ? { Authorization: "Bearer " + token } : {}, body: fd });
+    let data = {};
+    try { data = await res.json(); } catch (e) { /* bo qua */ }
+    if (!res.ok) throw new Error((data && data.error) || ("Upload mẫu thất bại (" + res.status + ")"));
+    setMsg($("kcMsg"), "Đã upload mẫu " + (loai === "phieu" ? "phiếu yêu cầu" : "bản cam kết") + ": " + (data.ten_file || f.name) + ".", true);
+    inp.value = "";
+    loadKcMau();
+  } catch (e) { setMsg($("kcMsg"), e.message, false); }
+}
+$("kcMauPhieuBtn").addEventListener("click", () => kcDownloadMau("phieu"));
+$("kcMauCamKetBtn").addEventListener("click", () => kcDownloadMau("camket"));
+$("kcMauPhieuUpBtn").addEventListener("click", () => kcUploadMau("phieu"));
+$("kcMauCamKetUpBtn").addEventListener("click", () => kcUploadMau("camket"));
 
 /* ---------------- Ho so KH yeu cau cap nhat TTTB ---------------- */
 let ktPhieu = null, ktCamKet = null, ktTruoc = null, ktSau = null, ktChanDung = null, ktPhoiCu = null, ktKhac = [];
