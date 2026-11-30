@@ -1061,6 +1061,141 @@ async function putKhGoiMau(env, loai, file) {
   await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime || (ext === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document") } });
   return key;
 }
+// Ho so yeu cau huy Home Combo: luu tru + tra cuu + duyet (xu ly / tra
+// lai phieu). Anh phieu luu R2 prefix kh-huycombo/.
+async function ensureKhHuyComboTable(env) {
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS kh_huycombo_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, account_fibervnn TEXT NOT NULL, sdt_chu_nhom TEXT NOT NULL, ten_goi_cuoc TEXT NOT NULL, ngay_ket_goi TEXT NOT NULL, noi_dung_de_nghi TEXT NOT NULL, phieu_key TEXT, trang_thai TEXT NOT NULL DEFAULT 'CHO_XU_LY', tra_lai_ghi_chu TEXT, ket_qua_xu_ly TEXT, created_by INTEGER, created_by_ten TEXT, ma_hrm TEXT, don_vi_id INTEGER, don_vi_ten TEXT, created_at TEXT, updated_at TEXT)"
+  ).run();
+}
+async function putKhHuyComboFile(env, slot, file) {
+  if (!env.ANH) throw new Error("Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker)");
+  const mime = file.type || "";
+  const isImg = mime.startsWith("image/");
+  if (!isImg) throw new Error("File " + slot + " phai la anh");
+  if (file.size > 5 * 1024 * 1024) throw new Error("File " + slot + " vuot qua 5MB");
+  const ext = mime === "image/jpeg" ? "jpg" : mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : mime === "image/gif" ? "gif" : "";
+  if (!ext) throw new Error("Dinh dang file " + slot + " khong duoc ho tro (chi nhan jpg, png, webp, gif)");
+  const key = "kh-huycombo/" + slot + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+  await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime } });
+  return key;
+}
+
+// ==== PUSH CRYPTO (pure, testable) ====
+// Push notification Web Push / VAPID cho phieu ho so KH moi.
+// Khoa VAPID tu sinh 1 lan, luu D1 (bang app_config) — KHONG de khoa
+// rieng trong worker.js vi file nay duoc dang cong khai tren GitHub Pages.
+async function ensurePushTables(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS app_config (key TEXT PRIMARY KEY, value TEXT)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS push_subscriptions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, endpoint TEXT UNIQUE, p256dh TEXT, auth TEXT, created_at TEXT)").run();
+}
+function pushB64url(bytes) {
+  let s = "";
+  const b = new Uint8Array(bytes);
+  for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function pushB64urlDecode(str) {
+  const s = String(str || "").replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(s + "=".repeat((4 - (s.length % 4)) % 4));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function pushHkdfExtract(salt, ikm) {
+  const k = await crypto.subtle.importKey("raw", salt, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", k, ikm));
+}
+async function pushHkdfExpand(prk, info, len) {
+  const k = await crypto.subtle.importKey("raw", prk, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const msg = new Uint8Array(info.length + 1);
+  msg.set(info, 0); msg[info.length] = 1;
+  return new Uint8Array(await crypto.subtle.sign("HMAC", k, msg)).slice(0, len);
+}
+async function pushHkdf(salt, ikm, info, len) {
+  return pushHkdfExpand(await pushHkdfExtract(salt, ikm), info, len);
+}
+// Ma hoa payload theo RFC 8291 (aes128gcm) — doi chieu tung byte voi thu
+// vien web-push (http_ece). opts chi dung de kiem thu: { salt, localPair }
+// de ciphertext lap lai duoc.
+async function pushEncrypt(sub, payloadText, opts) {
+  const clientPub = pushB64urlDecode(sub.p256dh);
+  const auth = pushB64urlDecode(sub.auth);
+  const salt = (opts && opts.salt) || crypto.getRandomValues(new Uint8Array(16));
+  const localPair = (opts && opts.localPair) || await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const localPubRaw = new Uint8Array(await crypto.subtle.exportKey("raw", localPair.publicKey));
+  const clientKey = await crypto.subtle.importKey("raw", clientPub, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: clientKey }, localPair.privateKey, 256));
+  const te = new TextEncoder();
+  const concat = (...parts) => { let n = 0; for (const p of parts) n += p.length; const out = new Uint8Array(n); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out; };
+  // Buoc 1 (RFC 8291 3.3): secret = HKDF(auth, shared, "WebPush: info\0" + clientPub + localPubRaw, 32)
+  const secret = await pushHkdf(auth, shared, concat(te.encode("WebPush: info"), new Uint8Array([0]), clientPub, localPubRaw), 32);
+  // Buoc 2: prk = HKDF-Extract(salt, secret); cek/nonce = HKDF-Expand(prk, label\0, len)
+  const prk = await pushHkdfExtract(salt, secret);
+  const cek = await pushHkdfExpand(prk, te.encode("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await pushHkdfExpand(prk, te.encode("Content-Encoding: nonce\0"), 12);
+  const aesKey = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const plain = concat(te.encode(payloadText), new Uint8Array([2]));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, aesKey, plain));
+  const rs = new Uint8Array([0, 0, 0x10, 0x00]); // 4096
+  return { body: concat(salt, rs, new Uint8Array([localPubRaw.length]), localPubRaw, ct) };
+}
+// ==== /PUSH CRYPTO ====
+async function getVapidKeys(env) {
+  await ensurePushTables(env);
+  const row = await env.DB.prepare("SELECT value FROM app_config WHERE key = 'vapid_private_jwk'").first();
+  const pubRow = await env.DB.prepare("SELECT value FROM app_config WHERE key = 'vapid_public_key'").first();
+  if (row && row.value && pubRow && pubRow.value) return { privateJwk: JSON.parse(row.value), publicKey: pubRow.value };
+  const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  const jwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
+  const rawPub = await crypto.subtle.exportKey("raw", pair.publicKey);
+  const publicKey = pushB64url(rawPub);
+  await env.DB.prepare("INSERT INTO app_config (key, value) VALUES ('vapid_private_jwk', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(jwk)).run();
+  await env.DB.prepare("INSERT INTO app_config (key, value) VALUES ('vapid_public_key', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(publicKey).run();
+  return { privateJwk: jwk, publicKey };
+}
+async function vapidJwt(env, audience, keys) {
+  const k = keys || await getVapidKeys(env);
+  const key = await crypto.subtle.importKey("jwk", k.privateJwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const now = Math.floor(Date.now() / 1000);
+  const header = pushB64url(new TextEncoder().encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const payload = pushB64url(new TextEncoder().encode(JSON.stringify({ aud: audience, exp: now + 12 * 3600, sub: "mailto:khoso@vnpt-quangninh.vn" })));
+  const data = new TextEncoder().encode(header + "." + payload);
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, data);
+  return { jwt: header + "." + payload + "." + pushB64url(sig), publicKey: k.publicKey };
+}
+async function sendPushToSub(env, sub, payloadText, keys) {
+  const k = keys || await getVapidKeys(env);
+  const audience = new URL(sub.endpoint).origin;
+  const { jwt, publicKey } = await vapidJwt(env, audience, k);
+  const { body } = await pushEncrypt(sub, payloadText);
+  const res = await fetch(sub.endpoint, {
+    method: "POST",
+    headers: { "Content-Encoding": "aes128gcm", "Authorization": "vapid t=" + jwt + ", k=" + publicKey, "TTL": "86400" },
+    body,
+  });
+  if (res.status === 404 || res.status === 410) {
+    await env.DB.prepare("DELETE FROM push_subscriptions WHERE endpoint = ?").bind(sub.endpoint).run();
+  }
+  return res.status;
+}
+// Gui thong bao phieu KH moi cho nguoi duyet (admin/subadmin hoac duoc
+// tick "Duyet muc Quan ly ho so KH") da dang ky nhan thong bao; khong gui
+// cho chinh nguoi tao phieu. Khong bao gio nem loi ra ngoai.
+async function notifyKhNew(env, ctx, n) {
+  try {
+    await ensurePushTables(env);
+    const res = await env.DB.prepare("SELECT s.endpoint, s.p256dh, s.auth FROM push_subscriptions s JOIN nguoi_dung u ON u.id = s.user_id WHERE (u.role IN ('admin','subadmin') OR u.can_duyet_khoso = 1) AND s.user_id != ?").bind(n.creatorId || 0).all();
+    const subs = res.results || [];
+    if (!subs.length) return;
+    const keys = await getVapidKeys(env);
+    const payload = JSON.stringify({ title: n.title, body: n.body, url: n.url || "/", tag: "khoso" });
+    const sends = subs.map((s) => sendPushToSub(env, s, payload, keys).catch((e) => console.log("sendPush loi: " + (e && e.message))));
+    const p = Promise.allSettled(sends);
+    if (ctx && ctx.waitUntil) ctx.waitUntil(p);
+    else await p;
+  } catch (e) { console.log("notifyKhNew loi: " + (e && e.message)); }
+}
 async function ensureThuVienTable(env) {
   await env.DB.prepare(
     "CREATE TABLE IF NOT EXISTS thu_vien_bieu_mau (id INTEGER PRIMARY KEY AUTOINCREMENT, loai TEXT NOT NULL, ma TEXT NOT NULL, ten TEXT NOT NULL, r2_key TEXT, ten_file TEXT, mime TEXT, kich_thuoc INTEGER, created_by INTEGER, created_at TEXT, updated_at TEXT, UNIQUE(loai, ma))"
@@ -1278,7 +1413,7 @@ async function readPackageForm(request) {
 // Xu ly chinh
 // ---------------------------------------------------------------------------
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
     const method = request.method;
@@ -5435,6 +5570,7 @@ function normKbKey(s) {
         const r = await env.DB.prepare(
           "INSERT INTO kh_sim_requests (so_thue_bao, ten_thue_bao, loai_giay_to, so_giay_to, ghi_chu, phieu_key, cccd_truoc_key, cccd_sau_key, chan_dung_key, cam_ket_key, khac_keys, loi_keys, ocr_trang_thai, ocr_so_doc, lat, lng, created_by, created_by_ten, don_vi_id, ma_hrm, don_vi_ten, created_at, updated_at, seri_sim_cu, seri_sim_moi, phoi_cu_key, phoi_moi_key, xac_nhan, esim, loai_kh, dkkd_key, ndd_truoc_key, ndd_sau_key, gioi_thieu_key, xac_nhan_key) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
         ).bind(soThueBao, tenThueBao, loaiGiayTo, soGiayTo, ghiChu, phieuKey, truocKey, sauKey, chanDungKey, camKetKey, JSON.stringify(khacKeys), JSON.stringify(loiKeys), ocrTrangThai, ocrSoDoc, isFinite(lat) ? lat : null, isFinite(lng) ? lng : null, me.id, me.ho_ten, me.don_vi_id || null, maHrm, donViTen, saigonNow(), saigonNow(), seriSimCu, seriSimMoi, phoiCuKey, phoiMoiKey, 1, esim, loaiKh, dkkdKey, nddTruocKey, nddSauKey, gioiThieuKey, xacNhanKey).run();
+        notifyKhNew(env, ctx, { title: "📁 Hồ sơ KH mới: thay SIM", body: (me.ho_ten || "NVKD") + " vừa gửi phiếu thay SIM — " + soThueBao, url: "/?panel=panel-kh-sim", creatorId: me.id });
         return json({ ok: true, id: r.meta.last_row_id });
       }
       if (path === "/api/kh-sim" && method === "GET") {
@@ -5833,6 +5969,7 @@ function normKbKey(s) {
         const r = await env.DB.prepare(
           "INSERT INTO kh_caplai_requests (so_thue_bao, ten_kh, ngay_sinh, so_giay_to, ngay_can_huy, ly_do, trang_thai_smcs, smcs_key, cccd_truoc_key, cccd_sau_key, phieu_key, cam_ket_key, phoi_cu_key, chan_dung_key, ghi_chu, user_ccbs, trang_thai, created_by, created_by_ten, ma_hrm, don_vi_id, don_vi_ten, created_at, updated_at, ocr_trang_thai, ocr_ten_kh, ocr_ngay_sinh, ocr_so_doc) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
         ).bind(soThueBao, tenKh, ngaySinh, soGiayTo, ngayCanHuy, lyDo, ttSmcs, smcsKey, truocKey, sauKey, phieuKey, camKetKey, phoiCuKey, chanDungKey, ghiChu, userCcbs, "CHO_XU_LY", me.id, me.ho_ten, (me.ma_hrm || me.ma_nhan_vien || ""), me.don_vi_id || null, donViTen, saigonNow(), saigonNow(), ocrTrangThai, ocrTenKh, ocrNgaySinh, ocrSoDoc).run();
+        notifyKhNew(env, ctx, { title: "📁 Hồ sơ KH mới: cấp lại số", body: (me.ho_ten || "NVKD") + " vừa gửi phiếu cấp lại số — " + soThueBao, url: "/?panel=panel-kh-caplai", creatorId: me.id });
         return json({ ok: true, id: r.meta.last_row_id });
       }
       if (path === "/api/kh-caplai" && method === "GET") {
@@ -6127,6 +6264,7 @@ function normKbKey(s) {
         const r = await env.DB.prepare(
           "INSERT INTO kh_tttb_requests (so_thue_bao, ten_thue_bao, loai_giay_to, so_giay_to, ngay_sinh, phieu_key, cam_ket_key, cccd_truoc_key, cccd_sau_key, chan_dung_key, phoi_cu_key, khac_keys, ghi_chu, ocr_trang_thai, ocr_ten_kh, ocr_ngay_sinh, ocr_so_doc, trang_thai, created_by, created_by_ten, ma_hrm, don_vi_id, don_vi_ten, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
         ).bind(soThueBao, tenThueBao, loaiGiayTo, soGiayTo, ngaySinh, phieuKey, camKetKey, truocKey, sauKey, chanDungKey, phoiCuKey, JSON.stringify(khacKeys), ghiChu, ocrTrangThai, ocrTenKh, ocrNgaySinh, ocrSoDoc, "CHO_DUYET", me.id, me.ho_ten, (me.ma_hrm || me.ma_nhan_vien || ""), me.don_vi_id || null, donViTen, saigonNow(), saigonNow()).run();
+        notifyKhNew(env, ctx, { title: "📁 Hồ sơ KH mới: cập nhật TTTB", body: (me.ho_ten || "NVKD") + " vừa gửi phiếu cập nhật TTTB — " + soThueBao, url: "/?panel=panel-kh-tttb", creatorId: me.id });
         return json({ ok: true, id: r.meta.last_row_id });
       }
       if (path === "/api/kh-tttb" && method === "GET") {
@@ -6394,6 +6532,31 @@ function normKbKey(s) {
         return json({ ok: true, thang, ...agg(rows), by_unit, by_staff, rows });
       }
       // ---- Ho so KH yeu cau dang ky goi cuoc / nang / ha / huy goi ----
+      // ---- Push notification (Web Push) ----
+      if (path === "/api/push/vapid-public-key" && method === "GET") {
+        const keys = await getVapidKeys(env);
+        return json({ ok: true, publicKey: keys.publicKey });
+      }
+      if (path === "/api/push/subscribe" && method === "POST") {
+        let body = {};
+        try { body = await request.json(); } catch (e) { /* bo qua */ }
+        const endpoint = toText(body.endpoint);
+        const p256dh = toText(body.keys && body.keys.p256dh);
+        const auth = toText(body.keys && body.keys.auth);
+        if (!endpoint || !p256dh || !auth) return err("Thieu thong tin subscription", 422);
+        await ensurePushTables(env);
+        await env.DB.prepare("INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, created_at) VALUES (?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, created_at = excluded.created_at").bind(me.id, endpoint, p256dh, auth, saigonNow()).run();
+        return json({ ok: true });
+      }
+      if (path === "/api/push/unsubscribe" && method === "POST") {
+        let body = {};
+        try { body = await request.json(); } catch (e) { /* bo qua */ }
+        const endpoint = toText(body.endpoint);
+        if (!endpoint) return err("Thieu endpoint", 422);
+        await ensurePushTables(env);
+        await env.DB.prepare("DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?").bind(endpoint, me.id).run();
+        return json({ ok: true });
+      }
       const kgMatch = path.match(/^\/api\/kh-goi\/(\d+)$/);
       const kgFileMatch = path.match(/^\/api\/kh-goi\/(\d+)\/file$/);
       const kgMauMatch = path.match(/^\/api\/kh-goi\/mau\/([a-z]+)$/);
@@ -6439,6 +6602,7 @@ function normKbKey(s) {
         const r = await env.DB.prepare(
           "INSERT INTO kh_goi_requests (so_thue_bao, giao_dich, goi_cu, goi_moi, phieu_key, ghi_chu, created_by, created_by_ten, ma_hrm, don_vi_id, don_vi_ten, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)"
         ).bind(soThueBao, giaoDich, goiCu || null, goiMoi || null, phieuKey, ghiChu, me.id, me.ho_ten, (me.ma_hrm || me.ma_nhan_vien || ""), me.don_vi_id || null, donViTen, saigonNow(), saigonNow()).run();
+        notifyKhNew(env, ctx, { title: "📁 Hồ sơ KH mới: đăng ký gói cước", body: (me.ho_ten || "NVKD") + " vừa gửi phiếu " + giaoDich.toLowerCase() + " — " + soThueBao, url: "/?panel=panel-kh-goi", creatorId: me.id });
         return json({ ok: true, id: r.meta.last_row_id });
       }
       if (path === "/api/kh-goi" && method === "GET") {
@@ -6531,6 +6695,170 @@ function normKbKey(s) {
         headers.set("Access-Control-Allow-Origin", "*");
         headers.set("Content-Disposition", 'attachment; filename="' + String(tpl.ten_file || "mau").replace(/"/g, "") + '"');
         return new Response(obj.body, { headers });
+      }
+      const khhMatch = path.match(/^\/api\/kh-huycombo\/(\d+)$/);
+      const khhFileMatch = path.match(/^\/api\/kh-huycombo\/(\d+)\/file$/);
+      const khhTraLaiMatch = path.match(/^\/api\/kh-huycombo\/(\d+)\/tra-lai$/);
+      const khhXuLyMatch = path.match(/^\/api\/kh-huycombo\/(\d+)\/xu-ly$/);
+      const KHH_SELECT = "SELECT k.id, k.account_fibervnn, k.sdt_chu_nhom, k.ten_goi_cuoc, k.ngay_ket_goi, k.noi_dung_de_nghi, k.phieu_key, k.trang_thai, k.tra_lai_ghi_chu, k.ket_qua_xu_ly, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten, k.created_at, k.updated_at FROM kh_huycombo_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)";
+      // Pham vi xem phieu huy Home Combo (giong thay SIM / cap lai so / TTTB / goi cuoc):
+      // admin/subadmin xem het; lanh dao xem cay don vi minh (ke ca ho so
+      // admin tao, don_vi NULL); nhan su khac chi xem ho so minh gui.
+      async function khhCanView(rec) {
+        if (isPrivileged) return true;
+        if (rec.created_by === me.id) return true;
+        if (isLeaderLike && me.don_vi_id) {
+          const ok = await env.DB.prepare(unitSubtreeCTE() + " SELECT 1 FROM kh_huycombo_requests WHERE id = ? AND (don_vi_id IS NULL OR don_vi_id IN (SELECT id FROM subtree))").bind(me.don_vi_id, rec.id).first();
+          return !!ok;
+        }
+        return false;
+      }
+      if (path === "/api/kh-huycombo" && method === "POST") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen dung module Quan ly ho so KH", 403);
+        await ensureKhHuyComboTable(env);
+        const ct = request.headers.get("content-type") || "";
+        if (!ct.includes("multipart/form-data")) return err("Du lieu gui len phai la multipart", 422);
+        const fd = await request.formData();
+        const account = toText(fd.get("account_fibervnn"));
+        const sdtChuNhom = toText(fd.get("sdt_chu_nhom")).replace(/\D/g, "");
+        const tenGoi = toText(fd.get("ten_goi_cuoc"));
+        const ngayKet = toText(fd.get("ngay_ket_goi"));
+        const noiDung = toText(fd.get("noi_dung_de_nghi"));
+        if (!account) return err("Thieu Account FiberVNN", 422);
+        if (!/^0\d{9}$/.test(sdtChuNhom)) return err("So thue bao chu nhom phai la so di dong 10 chu so, bat dau bang 0", 422);
+        if (!tenGoi) return err("Thieu ten goi cuoc", 422);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(ngayKet) || isNaN(Date.parse(ngayKet))) return err("Ngay ket goi khong hop le", 422);
+        const fPhieu = fd.get("phieu");
+        if (!fPhieu || !fPhieu.size) return err("Chua co anh phieu yeu cau", 422);
+        if (!noiDung) return err("Thieu noi dung de nghi", 422);
+        const fe = khSimFileError("phieu yeu cau", fPhieu, false);
+        if (fe) return err(fe, 422);
+        const phieuKey = await putKhHuyComboFile(env, "phieu", fPhieu);
+        let donViTen = "";
+        if (me.don_vi_id) {
+          const dv = await env.DB.prepare("SELECT ten_don_vi FROM don_vi WHERE id = ?").bind(me.don_vi_id).first();
+          if (dv) donViTen = dv.ten_don_vi || "";
+        }
+        const r = await env.DB.prepare(
+          "INSERT INTO kh_huycombo_requests (account_fibervnn, sdt_chu_nhom, ten_goi_cuoc, ngay_ket_goi, noi_dung_de_nghi, phieu_key, trang_thai, created_by, created_by_ten, ma_hrm, don_vi_id, don_vi_ten, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+        ).bind(account, sdtChuNhom, tenGoi, ngayKet, noiDung, phieuKey, "CHO_XU_LY", me.id, me.ho_ten, (me.ma_hrm || me.ma_nhan_vien || ""), me.don_vi_id || null, donViTen, saigonNow(), saigonNow()).run();
+        notifyKhNew(env, ctx, { title: "📁 Hồ sơ KH mới: hủy Home Combo", body: (me.ho_ten || "NVKD") + " vừa gửi phiếu hủy Home Combo — Account " + account + " (" + sdtChuNhom + ")", url: "/?panel=panel-kh-huycombo", creatorId: me.id });
+        return json({ ok: true, id: r.meta.last_row_id });
+      }
+      if (path === "/api/kh-huycombo" && method === "GET") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
+        await ensureKhHuyComboTable(env);
+        const thang = url.searchParams.get("thang") || saigonNow().slice(0, 7);
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(thang)) return err("Thang khong hop le (YYYY-MM)", 422);
+        const limit = Math.min(200, Number(url.searchParams.get("limit")) || 100);
+        let sql = "SELECT k.id, k.account_fibervnn, k.sdt_chu_nhom, k.ten_goi_cuoc, k.ngay_ket_goi, k.trang_thai, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten, k.created_at, k.updated_at FROM kh_huycombo_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)";
+        const where = ["substr(k.created_at, 1, 7) = ?"];
+        let binds = [thang];
+        if (!isPrivileged && !isLeaderLike) {
+          where.push("k.created_by = ?");
+          binds.push(me.id);
+        } else if (!isPrivileged && isLeaderLike) {
+          where.push("(k.don_vi_id IS NULL OR k.don_vi_id IN (SELECT id FROM subtree))");
+          binds.unshift(me.don_vi_id);
+          sql = unitSubtreeCTE() + " " + sql;
+        }
+        sql += " WHERE " + where.join(" AND ") + " ORDER BY k.id DESC LIMIT ?";
+        binds.push(limit);
+        const res = await env.DB.prepare(sql).bind(...binds).all();
+        return json({ ok: true, rows: res.results || [], thang });
+      }
+      if (khhMatch && method === "GET") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
+        await ensureKhHuyComboTable(env);
+        const rec = await env.DB.prepare(KHH_SELECT + " WHERE k.id = ?").bind(Number(khhMatch[1])).first();
+        if (!rec) return err("Khong tim thay phieu", 404);
+        if (!(await khhCanView(rec))) return err("Phieu khong thuoc pham vi cua ban", 403);
+        return json({ ok: true, row: rec });
+      }
+      if (khhFileMatch && method === "GET") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
+        await ensureKhHuyComboTable(env);
+        const rec = await env.DB.prepare(KHH_SELECT + " WHERE k.id = ?").bind(Number(khhFileMatch[1])).first();
+        if (!rec) return err("Khong tim thay phieu", 404);
+        if (!(await khhCanView(rec))) return err("Phieu khong thuoc pham vi cua ban", 403);
+        const slot = url.searchParams.get("slot") || "phieu";
+        if (slot !== "phieu") return err("Slot file khong hop le", 422);
+        const key = rec.phieu_key;
+        if (!key) return err("Phieu chua co file dinh kem", 404);
+        const obj = await env.ANH.get(key);
+        if (!obj) return err("Khong tim thay file tren kho luu tru", 404);
+        const headers = new Headers();
+        obj.writeHttpMetadata(headers);
+        headers.set("Cache-Control", "no-store");
+        headers.set("Access-Control-Allow-Origin", "*");
+        return new Response(obj.body, { headers });
+      }
+      if (khhTraLaiMatch && method === "POST") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
+        if (!isAdminLike && !me.can_duyet_khoso) return err("Chi admin hoac tai khoan duoc duyet moi duoc tra lai phieu", 403);
+        await ensureKhHuyComboTable(env);
+        const rec = await env.DB.prepare(KHH_SELECT + " WHERE k.id = ?").bind(Number(khhTraLaiMatch[1])).first();
+        if (!rec) return err("Khong tim thay phieu", 404);
+        if (!(await khhCanView(rec))) return err("Phieu khong thuoc pham vi cua ban", 403);
+        if (rec.trang_thai !== "CHO_XU_LY") return err("Chi tra lai duoc phieu dang cho xu ly", 422);
+        let body = {};
+        try { body = await request.json(); } catch (e) { /* bo qua */ }
+        const ghiChu = toText(body.ghi_chu);
+        if (!ghiChu) return err("Bat buoc nhap noi dung ghi chu khi tra lai phieu", 422);
+        await env.DB.prepare("UPDATE kh_huycombo_requests SET trang_thai = 'TRA_LAI', tra_lai_ghi_chu = ?, updated_at = ? WHERE id = ?").bind(ghiChu, saigonNow(), rec.id).run();
+        return json({ ok: true });
+      }
+      if (khhXuLyMatch && method === "POST") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
+        if (!isAdminLike && !me.can_duyet_khoso) return err("Chi admin hoac tai khoan duoc duyet moi duoc xu ly phieu", 403);
+        await ensureKhHuyComboTable(env);
+        const rec = await env.DB.prepare(KHH_SELECT + " WHERE k.id = ?").bind(Number(khhXuLyMatch[1])).first();
+        if (!rec) return err("Khong tim thay phieu", 404);
+        if (!(await khhCanView(rec))) return err("Phieu khong thuoc pham vi cua ban", 403);
+        if (rec.trang_thai !== "CHO_XU_LY") return err("Chi xu ly duoc phieu dang cho xu ly", 422);
+        let body = {};
+        try { body = await request.json(); } catch (e) { /* bo qua */ }
+        const ketQua = toText(body.ket_qua);
+        if (!ketQua) return err("Bat buoc nhap noi dung ket qua da xu ly", 422);
+        await env.DB.prepare("UPDATE kh_huycombo_requests SET trang_thai = 'DA_XU_LY', ket_qua_xu_ly = ?, updated_at = ? WHERE id = ?").bind(ketQua, saigonNow(), rec.id).run();
+        return json({ ok: true });
+      }
+      if (khhMatch && method === "PUT") {
+        if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen dung module Quan ly ho so KH", 403);
+        await ensureKhHuyComboTable(env);
+        const rec = await env.DB.prepare(KHH_SELECT + " WHERE k.id = ?").bind(Number(khhMatch[1])).first();
+        if (!rec) return err("Khong tim thay phieu", 404);
+        if (!isAdminLike && rec.created_by !== me.id) return err("Chi nguoi gui phieu hoac admin moi duoc sua", 403);
+        if (rec.trang_thai !== "TRA_LAI") return err("Phieu chua duoc tra lai de sua", 422);
+        const ct2 = request.headers.get("content-type") || "";
+        if (!ct2.includes("multipart/form-data")) return err("Du lieu gui len phai la multipart", 422);
+        const fd = await request.formData();
+        const account = toText(fd.get("account_fibervnn"));
+        const sdtChuNhom = toText(fd.get("sdt_chu_nhom")).replace(/\D/g, "");
+        const tenGoi = toText(fd.get("ten_goi_cuoc"));
+        const ngayKet = toText(fd.get("ngay_ket_goi"));
+        const noiDung = toText(fd.get("noi_dung_de_nghi"));
+        if (!account) return err("Thieu Account FiberVNN", 422);
+        if (!/^0\d{9}$/.test(sdtChuNhom)) return err("So thue bao chu nhom phai la so di dong 10 chu so, bat dau bang 0", 422);
+        if (!tenGoi) return err("Thieu ten goi cuoc", 422);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(ngayKet) || isNaN(Date.parse(ngayKet))) return err("Ngay ket goi khong hop le", 422);
+        if (!noiDung) return err("Thieu noi dung de nghi", 422);
+        const fPhieu = fd.get("phieu");
+        const hasNew = (f) => !!(f && f.size);
+        if (!hasNew(fPhieu) && !rec.phieu_key) return err("Chua co anh phieu yeu cau", 422);
+        if (hasNew(fPhieu)) {
+          const fe = khSimFileError("phieu yeu cau", fPhieu, false);
+          if (fe) return err(fe, 422);
+        }
+        let phieuKey = rec.phieu_key;
+        if (hasNew(fPhieu)) {
+          phieuKey = await putKhHuyComboFile(env, "phieu", fPhieu);
+          if (rec.phieu_key && env.ANH) { try { await env.ANH.delete(rec.phieu_key); } catch (e) { /* bo qua */ } }
+        }
+        await env.DB.prepare(
+          "UPDATE kh_huycombo_requests SET account_fibervnn = ?, sdt_chu_nhom = ?, ten_goi_cuoc = ?, ngay_ket_goi = ?, noi_dung_de_nghi = ?, phieu_key = ?, updated_at = ?, trang_thai = 'CHO_XU_LY', tra_lai_ghi_chu = NULL WHERE id = ?"
+        ).bind(account, sdtChuNhom, tenGoi, ngayKet, noiDung, phieuKey, saigonNow(), rec.id).run();
+        return json({ ok: true, id: rec.id });
       }
       const TV_LOAI = ["didong", "brcd"];
       const tvMatch = path.match(/^\/api\/thu-vien\/(\d+)$/);

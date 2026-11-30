@@ -1495,6 +1495,7 @@ html.is-mobile #appRoot #careNvBody td:nth-child(3),html.is-mobile #appRoot #ovP
             <button class="nav-btn nav-sub" data-panel="panel-kh-caplai">📞 Hồ sơ KH yêu cầu cấp lại số di động</button>
             <button class="nav-btn nav-sub" data-panel="panel-kh-chuyenquyen">🔄 Hồ sơ KH yêu cầu chuyển quyền TB di động</button>
             <button class="nav-btn nav-sub" data-panel="panel-kh-goi">📦 Hồ sơ KH yêu cầu đăng ký gói cước/nâng gói cước</button>
+            <button class="nav-btn nav-sub" data-panel="panel-kh-huycombo">🏠 Hồ sơ yêu cầu hủy Home Combo</button>
           </div>
         </div>
         <div class="nav-group closed" data-group="thuvien">
@@ -3669,6 +3670,141 @@ async function putKhGoiMau(env, loai, file) {
   await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime || (ext === &quot;pdf&quot; ? &quot;application/pdf&quot; : &quot;application/vnd.openxmlformats-officedocument.wordprocessingml.document&quot;) } });
   return key;
 }
+// Ho so yeu cau huy Home Combo: luu tru + tra cuu + duyet (xu ly / tra
+// lai phieu). Anh phieu luu R2 prefix kh-huycombo/.
+async function ensureKhHuyComboTable(env) {
+  await env.DB.prepare(
+    &quot;CREATE TABLE IF NOT EXISTS kh_huycombo_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, account_fibervnn TEXT NOT NULL, sdt_chu_nhom TEXT NOT NULL, ten_goi_cuoc TEXT NOT NULL, ngay_ket_goi TEXT NOT NULL, noi_dung_de_nghi TEXT NOT NULL, phieu_key TEXT, trang_thai TEXT NOT NULL DEFAULT &#x27;CHO_XU_LY&#x27;, tra_lai_ghi_chu TEXT, ket_qua_xu_ly TEXT, created_by INTEGER, created_by_ten TEXT, ma_hrm TEXT, don_vi_id INTEGER, don_vi_ten TEXT, created_at TEXT, updated_at TEXT)&quot;
+  ).run();
+}
+async function putKhHuyComboFile(env, slot, file) {
+  if (!env.ANH) throw new Error(&quot;Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker)&quot;);
+  const mime = file.type || &quot;&quot;;
+  const isImg = mime.startsWith(&quot;image/&quot;);
+  if (!isImg) throw new Error(&quot;File &quot; + slot + &quot; phai la anh&quot;);
+  if (file.size &gt; 5 * 1024 * 1024) throw new Error(&quot;File &quot; + slot + &quot; vuot qua 5MB&quot;);
+  const ext = mime === &quot;image/jpeg&quot; ? &quot;jpg&quot; : mime === &quot;image/png&quot; ? &quot;png&quot; : mime === &quot;image/webp&quot; ? &quot;webp&quot; : mime === &quot;image/gif&quot; ? &quot;gif&quot; : &quot;&quot;;
+  if (!ext) throw new Error(&quot;Dinh dang file &quot; + slot + &quot; khong duoc ho tro (chi nhan jpg, png, webp, gif)&quot;);
+  const key = &quot;kh-huycombo/&quot; + slot + &quot;-&quot; + Date.now() + &quot;-&quot; + Math.random().toString(36).slice(2, 8) + &quot;.&quot; + ext;
+  await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime } });
+  return key;
+}
+
+// ==== PUSH CRYPTO (pure, testable) ====
+// Push notification Web Push / VAPID cho phieu ho so KH moi.
+// Khoa VAPID tu sinh 1 lan, luu D1 (bang app_config) — KHONG de khoa
+// rieng trong worker.js vi file nay duoc dang cong khai tren GitHub Pages.
+async function ensurePushTables(env) {
+  await env.DB.prepare(&quot;CREATE TABLE IF NOT EXISTS app_config (key TEXT PRIMARY KEY, value TEXT)&quot;).run();
+  await env.DB.prepare(&quot;CREATE TABLE IF NOT EXISTS push_subscriptions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, endpoint TEXT UNIQUE, p256dh TEXT, auth TEXT, created_at TEXT)&quot;).run();
+}
+function pushB64url(bytes) {
+  let s = &quot;&quot;;
+  const b = new Uint8Array(bytes);
+  for (let i = 0; i &lt; b.length; i++) s += String.fromCharCode(b[i]);
+  return btoa(s).replace(/\+/g, &quot;-&quot;).replace(/\//g, &quot;_&quot;).replace(/=+$/, &quot;&quot;);
+}
+function pushB64urlDecode(str) {
+  const s = String(str || &quot;&quot;).replace(/-/g, &quot;+&quot;).replace(/_/g, &quot;/&quot;);
+  const bin = atob(s + &quot;=&quot;.repeat((4 - (s.length % 4)) % 4));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i &lt; bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function pushHkdfExtract(salt, ikm) {
+  const k = await crypto.subtle.importKey(&quot;raw&quot;, salt, { name: &quot;HMAC&quot;, hash: &quot;SHA-256&quot; }, false, [&quot;sign&quot;]);
+  return new Uint8Array(await crypto.subtle.sign(&quot;HMAC&quot;, k, ikm));
+}
+async function pushHkdfExpand(prk, info, len) {
+  const k = await crypto.subtle.importKey(&quot;raw&quot;, prk, { name: &quot;HMAC&quot;, hash: &quot;SHA-256&quot; }, false, [&quot;sign&quot;]);
+  const msg = new Uint8Array(info.length + 1);
+  msg.set(info, 0); msg[info.length] = 1;
+  return new Uint8Array(await crypto.subtle.sign(&quot;HMAC&quot;, k, msg)).slice(0, len);
+}
+async function pushHkdf(salt, ikm, info, len) {
+  return pushHkdfExpand(await pushHkdfExtract(salt, ikm), info, len);
+}
+// Ma hoa payload theo RFC 8291 (aes128gcm) — doi chieu tung byte voi thu
+// vien web-push (http_ece). opts chi dung de kiem thu: { salt, localPair }
+// de ciphertext lap lai duoc.
+async function pushEncrypt(sub, payloadText, opts) {
+  const clientPub = pushB64urlDecode(sub.p256dh);
+  const auth = pushB64urlDecode(sub.auth);
+  const salt = (opts &amp;&amp; opts.salt) || crypto.getRandomValues(new Uint8Array(16));
+  const localPair = (opts &amp;&amp; opts.localPair) || await crypto.subtle.generateKey({ name: &quot;ECDH&quot;, namedCurve: &quot;P-256&quot; }, true, [&quot;deriveBits&quot;]);
+  const localPubRaw = new Uint8Array(await crypto.subtle.exportKey(&quot;raw&quot;, localPair.publicKey));
+  const clientKey = await crypto.subtle.importKey(&quot;raw&quot;, clientPub, { name: &quot;ECDH&quot;, namedCurve: &quot;P-256&quot; }, false, []);
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: &quot;ECDH&quot;, public: clientKey }, localPair.privateKey, 256));
+  const te = new TextEncoder();
+  const concat = (...parts) =&gt; { let n = 0; for (const p of parts) n += p.length; const out = new Uint8Array(n); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out; };
+  // Buoc 1 (RFC 8291 3.3): secret = HKDF(auth, shared, &quot;WebPush: info\0&quot; + clientPub + localPubRaw, 32)
+  const secret = await pushHkdf(auth, shared, concat(te.encode(&quot;WebPush: info&quot;), new Uint8Array([0]), clientPub, localPubRaw), 32);
+  // Buoc 2: prk = HKDF-Extract(salt, secret); cek/nonce = HKDF-Expand(prk, label\0, len)
+  const prk = await pushHkdfExtract(salt, secret);
+  const cek = await pushHkdfExpand(prk, te.encode(&quot;Content-Encoding: aes128gcm\0&quot;), 16);
+  const nonce = await pushHkdfExpand(prk, te.encode(&quot;Content-Encoding: nonce\0&quot;), 12);
+  const aesKey = await crypto.subtle.importKey(&quot;raw&quot;, cek, &quot;AES-GCM&quot;, false, [&quot;encrypt&quot;]);
+  const plain = concat(te.encode(payloadText), new Uint8Array([2]));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: &quot;AES-GCM&quot;, iv: nonce }, aesKey, plain));
+  const rs = new Uint8Array([0, 0, 0x10, 0x00]); // 4096
+  return { body: concat(salt, rs, new Uint8Array([localPubRaw.length]), localPubRaw, ct) };
+}
+// ==== /PUSH CRYPTO ====
+async function getVapidKeys(env) {
+  await ensurePushTables(env);
+  const row = await env.DB.prepare(&quot;SELECT value FROM app_config WHERE key = &#x27;vapid_private_jwk&#x27;&quot;).first();
+  const pubRow = await env.DB.prepare(&quot;SELECT value FROM app_config WHERE key = &#x27;vapid_public_key&#x27;&quot;).first();
+  if (row &amp;&amp; row.value &amp;&amp; pubRow &amp;&amp; pubRow.value) return { privateJwk: JSON.parse(row.value), publicKey: pubRow.value };
+  const pair = await crypto.subtle.generateKey({ name: &quot;ECDSA&quot;, namedCurve: &quot;P-256&quot; }, true, [&quot;sign&quot;, &quot;verify&quot;]);
+  const jwk = await crypto.subtle.exportKey(&quot;jwk&quot;, pair.privateKey);
+  const rawPub = await crypto.subtle.exportKey(&quot;raw&quot;, pair.publicKey);
+  const publicKey = pushB64url(rawPub);
+  await env.DB.prepare(&quot;INSERT INTO app_config (key, value) VALUES (&#x27;vapid_private_jwk&#x27;, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value&quot;).bind(JSON.stringify(jwk)).run();
+  await env.DB.prepare(&quot;INSERT INTO app_config (key, value) VALUES (&#x27;vapid_public_key&#x27;, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value&quot;).bind(publicKey).run();
+  return { privateJwk: jwk, publicKey };
+}
+async function vapidJwt(env, audience, keys) {
+  const k = keys || await getVapidKeys(env);
+  const key = await crypto.subtle.importKey(&quot;jwk&quot;, k.privateJwk, { name: &quot;ECDSA&quot;, namedCurve: &quot;P-256&quot; }, false, [&quot;sign&quot;]);
+  const now = Math.floor(Date.now() / 1000);
+  const header = pushB64url(new TextEncoder().encode(JSON.stringify({ typ: &quot;JWT&quot;, alg: &quot;ES256&quot; })));
+  const payload = pushB64url(new TextEncoder().encode(JSON.stringify({ aud: audience, exp: now + 12 * 3600, sub: &quot;mailto:khoso@vnpt-quangninh.vn&quot; })));
+  const data = new TextEncoder().encode(header + &quot;.&quot; + payload);
+  const sig = await crypto.subtle.sign({ name: &quot;ECDSA&quot;, hash: &quot;SHA-256&quot; }, key, data);
+  return { jwt: header + &quot;.&quot; + payload + &quot;.&quot; + pushB64url(sig), publicKey: k.publicKey };
+}
+async function sendPushToSub(env, sub, payloadText, keys) {
+  const k = keys || await getVapidKeys(env);
+  const audience = new URL(sub.endpoint).origin;
+  const { jwt, publicKey } = await vapidJwt(env, audience, k);
+  const { body } = await pushEncrypt(sub, payloadText);
+  const res = await fetch(sub.endpoint, {
+    method: &quot;POST&quot;,
+    headers: { &quot;Content-Encoding&quot;: &quot;aes128gcm&quot;, &quot;Authorization&quot;: &quot;vapid t=&quot; + jwt + &quot;, k=&quot; + publicKey, &quot;TTL&quot;: &quot;86400&quot; },
+    body,
+  });
+  if (res.status === 404 || res.status === 410) {
+    await env.DB.prepare(&quot;DELETE FROM push_subscriptions WHERE endpoint = ?&quot;).bind(sub.endpoint).run();
+  }
+  return res.status;
+}
+// Gui thong bao phieu KH moi cho nguoi duyet (admin/subadmin hoac duoc
+// tick &quot;Duyet muc Quan ly ho so KH&quot;) da dang ky nhan thong bao; khong gui
+// cho chinh nguoi tao phieu. Khong bao gio nem loi ra ngoai.
+async function notifyKhNew(env, ctx, n) {
+  try {
+    await ensurePushTables(env);
+    const res = await env.DB.prepare(&quot;SELECT s.endpoint, s.p256dh, s.auth FROM push_subscriptions s JOIN nguoi_dung u ON u.id = s.user_id WHERE (u.role IN (&#x27;admin&#x27;,&#x27;subadmin&#x27;) OR u.can_duyet_khoso = 1) AND s.user_id != ?&quot;).bind(n.creatorId || 0).all();
+    const subs = res.results || [];
+    if (!subs.length) return;
+    const keys = await getVapidKeys(env);
+    const payload = JSON.stringify({ title: n.title, body: n.body, url: n.url || &quot;/&quot;, tag: &quot;khoso&quot; });
+    const sends = subs.map((s) =&gt; sendPushToSub(env, s, payload, keys).catch((e) =&gt; console.log(&quot;sendPush loi: &quot; + (e &amp;&amp; e.message))));
+    const p = Promise.allSettled(sends);
+    if (ctx &amp;&amp; ctx.waitUntil) ctx.waitUntil(p);
+    else await p;
+  } catch (e) { console.log(&quot;notifyKhNew loi: &quot; + (e &amp;&amp; e.message)); }
+}
 async function ensureThuVienTable(env) {
   await env.DB.prepare(
     &quot;CREATE TABLE IF NOT EXISTS thu_vien_bieu_mau (id INTEGER PRIMARY KEY AUTOINCREMENT, loai TEXT NOT NULL, ma TEXT NOT NULL, ten TEXT NOT NULL, r2_key TEXT, ten_file TEXT, mime TEXT, kich_thuoc INTEGER, created_by INTEGER, created_at TEXT, updated_at TEXT, UNIQUE(loai, ma))&quot;
@@ -3886,7 +4022,7 @@ async function readPackageForm(request) {
 // Xu ly chinh
 // ---------------------------------------------------------------------------
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, &quot;&quot;) || &quot;/&quot;;
     const method = request.method;
@@ -8043,6 +8179,7 @@ function normKbKey(s) {
         const r = await env.DB.prepare(
           &quot;INSERT INTO kh_sim_requests (so_thue_bao, ten_thue_bao, loai_giay_to, so_giay_to, ghi_chu, phieu_key, cccd_truoc_key, cccd_sau_key, chan_dung_key, cam_ket_key, khac_keys, loi_keys, ocr_trang_thai, ocr_so_doc, lat, lng, created_by, created_by_ten, don_vi_id, ma_hrm, don_vi_ten, created_at, updated_at, seri_sim_cu, seri_sim_moi, phoi_cu_key, phoi_moi_key, xac_nhan, esim, loai_kh, dkkd_key, ndd_truoc_key, ndd_sau_key, gioi_thieu_key, xac_nhan_key) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)&quot;
         ).bind(soThueBao, tenThueBao, loaiGiayTo, soGiayTo, ghiChu, phieuKey, truocKey, sauKey, chanDungKey, camKetKey, JSON.stringify(khacKeys), JSON.stringify(loiKeys), ocrTrangThai, ocrSoDoc, isFinite(lat) ? lat : null, isFinite(lng) ? lng : null, me.id, me.ho_ten, me.don_vi_id || null, maHrm, donViTen, saigonNow(), saigonNow(), seriSimCu, seriSimMoi, phoiCuKey, phoiMoiKey, 1, esim, loaiKh, dkkdKey, nddTruocKey, nddSauKey, gioiThieuKey, xacNhanKey).run();
+        notifyKhNew(env, ctx, { title: &quot;📁 Hồ sơ KH mới: thay SIM&quot;, body: (me.ho_ten || &quot;NVKD&quot;) + &quot; vừa gửi phiếu thay SIM — &quot; + soThueBao, url: &quot;/?panel=panel-kh-sim&quot;, creatorId: me.id });
         return json({ ok: true, id: r.meta.last_row_id });
       }
       if (path === &quot;/api/kh-sim&quot; &amp;&amp; method === &quot;GET&quot;) {
@@ -8441,6 +8578,7 @@ function normKbKey(s) {
         const r = await env.DB.prepare(
           &quot;INSERT INTO kh_caplai_requests (so_thue_bao, ten_kh, ngay_sinh, so_giay_to, ngay_can_huy, ly_do, trang_thai_smcs, smcs_key, cccd_truoc_key, cccd_sau_key, phieu_key, cam_ket_key, phoi_cu_key, chan_dung_key, ghi_chu, user_ccbs, trang_thai, created_by, created_by_ten, ma_hrm, don_vi_id, don_vi_ten, created_at, updated_at, ocr_trang_thai, ocr_ten_kh, ocr_ngay_sinh, ocr_so_doc) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)&quot;
         ).bind(soThueBao, tenKh, ngaySinh, soGiayTo, ngayCanHuy, lyDo, ttSmcs, smcsKey, truocKey, sauKey, phieuKey, camKetKey, phoiCuKey, chanDungKey, ghiChu, userCcbs, &quot;CHO_XU_LY&quot;, me.id, me.ho_ten, (me.ma_hrm || me.ma_nhan_vien || &quot;&quot;), me.don_vi_id || null, donViTen, saigonNow(), saigonNow(), ocrTrangThai, ocrTenKh, ocrNgaySinh, ocrSoDoc).run();
+        notifyKhNew(env, ctx, { title: &quot;📁 Hồ sơ KH mới: cấp lại số&quot;, body: (me.ho_ten || &quot;NVKD&quot;) + &quot; vừa gửi phiếu cấp lại số — &quot; + soThueBao, url: &quot;/?panel=panel-kh-caplai&quot;, creatorId: me.id });
         return json({ ok: true, id: r.meta.last_row_id });
       }
       if (path === &quot;/api/kh-caplai&quot; &amp;&amp; method === &quot;GET&quot;) {
@@ -8735,6 +8873,7 @@ function normKbKey(s) {
         const r = await env.DB.prepare(
           &quot;INSERT INTO kh_tttb_requests (so_thue_bao, ten_thue_bao, loai_giay_to, so_giay_to, ngay_sinh, phieu_key, cam_ket_key, cccd_truoc_key, cccd_sau_key, chan_dung_key, phoi_cu_key, khac_keys, ghi_chu, ocr_trang_thai, ocr_ten_kh, ocr_ngay_sinh, ocr_so_doc, trang_thai, created_by, created_by_ten, ma_hrm, don_vi_id, don_vi_ten, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)&quot;
         ).bind(soThueBao, tenThueBao, loaiGiayTo, soGiayTo, ngaySinh, phieuKey, camKetKey, truocKey, sauKey, chanDungKey, phoiCuKey, JSON.stringify(khacKeys), ghiChu, ocrTrangThai, ocrTenKh, ocrNgaySinh, ocrSoDoc, &quot;CHO_DUYET&quot;, me.id, me.ho_ten, (me.ma_hrm || me.ma_nhan_vien || &quot;&quot;), me.don_vi_id || null, donViTen, saigonNow(), saigonNow()).run();
+        notifyKhNew(env, ctx, { title: &quot;📁 Hồ sơ KH mới: cập nhật TTTB&quot;, body: (me.ho_ten || &quot;NVKD&quot;) + &quot; vừa gửi phiếu cập nhật TTTB — &quot; + soThueBao, url: &quot;/?panel=panel-kh-tttb&quot;, creatorId: me.id });
         return json({ ok: true, id: r.meta.last_row_id });
       }
       if (path === &quot;/api/kh-tttb&quot; &amp;&amp; method === &quot;GET&quot;) {
@@ -9002,6 +9141,31 @@ function normKbKey(s) {
         return json({ ok: true, thang, ...agg(rows), by_unit, by_staff, rows });
       }
       // ---- Ho so KH yeu cau dang ky goi cuoc / nang / ha / huy goi ----
+      // ---- Push notification (Web Push) ----
+      if (path === &quot;/api/push/vapid-public-key&quot; &amp;&amp; method === &quot;GET&quot;) {
+        const keys = await getVapidKeys(env);
+        return json({ ok: true, publicKey: keys.publicKey });
+      }
+      if (path === &quot;/api/push/subscribe&quot; &amp;&amp; method === &quot;POST&quot;) {
+        let body = {};
+        try { body = await request.json(); } catch (e) { /* bo qua */ }
+        const endpoint = toText(body.endpoint);
+        const p256dh = toText(body.keys &amp;&amp; body.keys.p256dh);
+        const auth = toText(body.keys &amp;&amp; body.keys.auth);
+        if (!endpoint || !p256dh || !auth) return err(&quot;Thieu thong tin subscription&quot;, 422);
+        await ensurePushTables(env);
+        await env.DB.prepare(&quot;INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, created_at) VALUES (?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, created_at = excluded.created_at&quot;).bind(me.id, endpoint, p256dh, auth, saigonNow()).run();
+        return json({ ok: true });
+      }
+      if (path === &quot;/api/push/unsubscribe&quot; &amp;&amp; method === &quot;POST&quot;) {
+        let body = {};
+        try { body = await request.json(); } catch (e) { /* bo qua */ }
+        const endpoint = toText(body.endpoint);
+        if (!endpoint) return err(&quot;Thieu endpoint&quot;, 422);
+        await ensurePushTables(env);
+        await env.DB.prepare(&quot;DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?&quot;).bind(endpoint, me.id).run();
+        return json({ ok: true });
+      }
       const kgMatch = path.match(/^\/api\/kh-goi\/(\d+)$/);
       const kgFileMatch = path.match(/^\/api\/kh-goi\/(\d+)\/file$/);
       const kgMauMatch = path.match(/^\/api\/kh-goi\/mau\/([a-z]+)$/);
@@ -9047,6 +9211,7 @@ function normKbKey(s) {
         const r = await env.DB.prepare(
           &quot;INSERT INTO kh_goi_requests (so_thue_bao, giao_dich, goi_cu, goi_moi, phieu_key, ghi_chu, created_by, created_by_ten, ma_hrm, don_vi_id, don_vi_ten, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)&quot;
         ).bind(soThueBao, giaoDich, goiCu || null, goiMoi || null, phieuKey, ghiChu, me.id, me.ho_ten, (me.ma_hrm || me.ma_nhan_vien || &quot;&quot;), me.don_vi_id || null, donViTen, saigonNow(), saigonNow()).run();
+        notifyKhNew(env, ctx, { title: &quot;📁 Hồ sơ KH mới: đăng ký gói cước&quot;, body: (me.ho_ten || &quot;NVKD&quot;) + &quot; vừa gửi phiếu &quot; + giaoDich.toLowerCase() + &quot; — &quot; + soThueBao, url: &quot;/?panel=panel-kh-goi&quot;, creatorId: me.id });
         return json({ ok: true, id: r.meta.last_row_id });
       }
       if (path === &quot;/api/kh-goi&quot; &amp;&amp; method === &quot;GET&quot;) {
@@ -9139,6 +9304,170 @@ function normKbKey(s) {
         headers.set(&quot;Access-Control-Allow-Origin&quot;, &quot;*&quot;);
         headers.set(&quot;Content-Disposition&quot;, &#x27;attachment; filename=&quot;&#x27; + String(tpl.ten_file || &quot;mau&quot;).replace(/&quot;/g, &quot;&quot;) + &#x27;&quot;&#x27;);
         return new Response(obj.body, { headers });
+      }
+      const khhMatch = path.match(/^\/api\/kh-huycombo\/(\d+)$/);
+      const khhFileMatch = path.match(/^\/api\/kh-huycombo\/(\d+)\/file$/);
+      const khhTraLaiMatch = path.match(/^\/api\/kh-huycombo\/(\d+)\/tra-lai$/);
+      const khhXuLyMatch = path.match(/^\/api\/kh-huycombo\/(\d+)\/xu-ly$/);
+      const KHH_SELECT = &quot;SELECT k.id, k.account_fibervnn, k.sdt_chu_nhom, k.ten_goi_cuoc, k.ngay_ket_goi, k.noi_dung_de_nghi, k.phieu_key, k.trang_thai, k.tra_lai_ghi_chu, k.ket_qua_xu_ly, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at FROM kh_huycombo_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)&quot;;
+      // Pham vi xem phieu huy Home Combo (giong thay SIM / cap lai so / TTTB / goi cuoc):
+      // admin/subadmin xem het; lanh dao xem cay don vi minh (ke ca ho so
+      // admin tao, don_vi NULL); nhan su khac chi xem ho so minh gui.
+      async function khhCanView(rec) {
+        if (isPrivileged) return true;
+        if (rec.created_by === me.id) return true;
+        if (isLeaderLike &amp;&amp; me.don_vi_id) {
+          const ok = await env.DB.prepare(unitSubtreeCTE() + &quot; SELECT 1 FROM kh_huycombo_requests WHERE id = ? AND (don_vi_id IS NULL OR don_vi_id IN (SELECT id FROM subtree))&quot;).bind(me.don_vi_id, rec.id).first();
+          return !!ok;
+        }
+        return false;
+      }
+      if (path === &quot;/api/kh-huycombo&quot; &amp;&amp; method === &quot;POST&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen dung module Quan ly ho so KH&quot;, 403);
+        await ensureKhHuyComboTable(env);
+        const ct = request.headers.get(&quot;content-type&quot;) || &quot;&quot;;
+        if (!ct.includes(&quot;multipart/form-data&quot;)) return err(&quot;Du lieu gui len phai la multipart&quot;, 422);
+        const fd = await request.formData();
+        const account = toText(fd.get(&quot;account_fibervnn&quot;));
+        const sdtChuNhom = toText(fd.get(&quot;sdt_chu_nhom&quot;)).replace(/\D/g, &quot;&quot;);
+        const tenGoi = toText(fd.get(&quot;ten_goi_cuoc&quot;));
+        const ngayKet = toText(fd.get(&quot;ngay_ket_goi&quot;));
+        const noiDung = toText(fd.get(&quot;noi_dung_de_nghi&quot;));
+        if (!account) return err(&quot;Thieu Account FiberVNN&quot;, 422);
+        if (!/^0\d{9}$/.test(sdtChuNhom)) return err(&quot;So thue bao chu nhom phai la so di dong 10 chu so, bat dau bang 0&quot;, 422);
+        if (!tenGoi) return err(&quot;Thieu ten goi cuoc&quot;, 422);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(ngayKet) || isNaN(Date.parse(ngayKet))) return err(&quot;Ngay ket goi khong hop le&quot;, 422);
+        const fPhieu = fd.get(&quot;phieu&quot;);
+        if (!fPhieu || !fPhieu.size) return err(&quot;Chua co anh phieu yeu cau&quot;, 422);
+        if (!noiDung) return err(&quot;Thieu noi dung de nghi&quot;, 422);
+        const fe = khSimFileError(&quot;phieu yeu cau&quot;, fPhieu, false);
+        if (fe) return err(fe, 422);
+        const phieuKey = await putKhHuyComboFile(env, &quot;phieu&quot;, fPhieu);
+        let donViTen = &quot;&quot;;
+        if (me.don_vi_id) {
+          const dv = await env.DB.prepare(&quot;SELECT ten_don_vi FROM don_vi WHERE id = ?&quot;).bind(me.don_vi_id).first();
+          if (dv) donViTen = dv.ten_don_vi || &quot;&quot;;
+        }
+        const r = await env.DB.prepare(
+          &quot;INSERT INTO kh_huycombo_requests (account_fibervnn, sdt_chu_nhom, ten_goi_cuoc, ngay_ket_goi, noi_dung_de_nghi, phieu_key, trang_thai, created_by, created_by_ten, ma_hrm, don_vi_id, don_vi_ten, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)&quot;
+        ).bind(account, sdtChuNhom, tenGoi, ngayKet, noiDung, phieuKey, &quot;CHO_XU_LY&quot;, me.id, me.ho_ten, (me.ma_hrm || me.ma_nhan_vien || &quot;&quot;), me.don_vi_id || null, donViTen, saigonNow(), saigonNow()).run();
+        notifyKhNew(env, ctx, { title: &quot;📁 Hồ sơ KH mới: hủy Home Combo&quot;, body: (me.ho_ten || &quot;NVKD&quot;) + &quot; vừa gửi phiếu hủy Home Combo — Account &quot; + account + &quot; (&quot; + sdtChuNhom + &quot;)&quot;, url: &quot;/?panel=panel-kh-huycombo&quot;, creatorId: me.id });
+        return json({ ok: true, id: r.meta.last_row_id });
+      }
+      if (path === &quot;/api/kh-huycombo&quot; &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        await ensureKhHuyComboTable(env);
+        const thang = url.searchParams.get(&quot;thang&quot;) || saigonNow().slice(0, 7);
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(thang)) return err(&quot;Thang khong hop le (YYYY-MM)&quot;, 422);
+        const limit = Math.min(200, Number(url.searchParams.get(&quot;limit&quot;)) || 100);
+        let sql = &quot;SELECT k.id, k.account_fibervnn, k.sdt_chu_nhom, k.ten_goi_cuoc, k.ngay_ket_goi, k.trang_thai, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at FROM kh_huycombo_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)&quot;;
+        const where = [&quot;substr(k.created_at, 1, 7) = ?&quot;];
+        let binds = [thang];
+        if (!isPrivileged &amp;&amp; !isLeaderLike) {
+          where.push(&quot;k.created_by = ?&quot;);
+          binds.push(me.id);
+        } else if (!isPrivileged &amp;&amp; isLeaderLike) {
+          where.push(&quot;(k.don_vi_id IS NULL OR k.don_vi_id IN (SELECT id FROM subtree))&quot;);
+          binds.unshift(me.don_vi_id);
+          sql = unitSubtreeCTE() + &quot; &quot; + sql;
+        }
+        sql += &quot; WHERE &quot; + where.join(&quot; AND &quot;) + &quot; ORDER BY k.id DESC LIMIT ?&quot;;
+        binds.push(limit);
+        const res = await env.DB.prepare(sql).bind(...binds).all();
+        return json({ ok: true, rows: res.results || [], thang });
+      }
+      if (khhMatch &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        await ensureKhHuyComboTable(env);
+        const rec = await env.DB.prepare(KHH_SELECT + &quot; WHERE k.id = ?&quot;).bind(Number(khhMatch[1])).first();
+        if (!rec) return err(&quot;Khong tim thay phieu&quot;, 404);
+        if (!(await khhCanView(rec))) return err(&quot;Phieu khong thuoc pham vi cua ban&quot;, 403);
+        return json({ ok: true, row: rec });
+      }
+      if (khhFileMatch &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        await ensureKhHuyComboTable(env);
+        const rec = await env.DB.prepare(KHH_SELECT + &quot; WHERE k.id = ?&quot;).bind(Number(khhFileMatch[1])).first();
+        if (!rec) return err(&quot;Khong tim thay phieu&quot;, 404);
+        if (!(await khhCanView(rec))) return err(&quot;Phieu khong thuoc pham vi cua ban&quot;, 403);
+        const slot = url.searchParams.get(&quot;slot&quot;) || &quot;phieu&quot;;
+        if (slot !== &quot;phieu&quot;) return err(&quot;Slot file khong hop le&quot;, 422);
+        const key = rec.phieu_key;
+        if (!key) return err(&quot;Phieu chua co file dinh kem&quot;, 404);
+        const obj = await env.ANH.get(key);
+        if (!obj) return err(&quot;Khong tim thay file tren kho luu tru&quot;, 404);
+        const headers = new Headers();
+        obj.writeHttpMetadata(headers);
+        headers.set(&quot;Cache-Control&quot;, &quot;no-store&quot;);
+        headers.set(&quot;Access-Control-Allow-Origin&quot;, &quot;*&quot;);
+        return new Response(obj.body, { headers });
+      }
+      if (khhTraLaiMatch &amp;&amp; method === &quot;POST&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        if (!isAdminLike &amp;&amp; !me.can_duyet_khoso) return err(&quot;Chi admin hoac tai khoan duoc duyet moi duoc tra lai phieu&quot;, 403);
+        await ensureKhHuyComboTable(env);
+        const rec = await env.DB.prepare(KHH_SELECT + &quot; WHERE k.id = ?&quot;).bind(Number(khhTraLaiMatch[1])).first();
+        if (!rec) return err(&quot;Khong tim thay phieu&quot;, 404);
+        if (!(await khhCanView(rec))) return err(&quot;Phieu khong thuoc pham vi cua ban&quot;, 403);
+        if (rec.trang_thai !== &quot;CHO_XU_LY&quot;) return err(&quot;Chi tra lai duoc phieu dang cho xu ly&quot;, 422);
+        let body = {};
+        try { body = await request.json(); } catch (e) { /* bo qua */ }
+        const ghiChu = toText(body.ghi_chu);
+        if (!ghiChu) return err(&quot;Bat buoc nhap noi dung ghi chu khi tra lai phieu&quot;, 422);
+        await env.DB.prepare(&quot;UPDATE kh_huycombo_requests SET trang_thai = &#x27;TRA_LAI&#x27;, tra_lai_ghi_chu = ?, updated_at = ? WHERE id = ?&quot;).bind(ghiChu, saigonNow(), rec.id).run();
+        return json({ ok: true });
+      }
+      if (khhXuLyMatch &amp;&amp; method === &quot;POST&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        if (!isAdminLike &amp;&amp; !me.can_duyet_khoso) return err(&quot;Chi admin hoac tai khoan duoc duyet moi duoc xu ly phieu&quot;, 403);
+        await ensureKhHuyComboTable(env);
+        const rec = await env.DB.prepare(KHH_SELECT + &quot; WHERE k.id = ?&quot;).bind(Number(khhXuLyMatch[1])).first();
+        if (!rec) return err(&quot;Khong tim thay phieu&quot;, 404);
+        if (!(await khhCanView(rec))) return err(&quot;Phieu khong thuoc pham vi cua ban&quot;, 403);
+        if (rec.trang_thai !== &quot;CHO_XU_LY&quot;) return err(&quot;Chi xu ly duoc phieu dang cho xu ly&quot;, 422);
+        let body = {};
+        try { body = await request.json(); } catch (e) { /* bo qua */ }
+        const ketQua = toText(body.ket_qua);
+        if (!ketQua) return err(&quot;Bat buoc nhap noi dung ket qua da xu ly&quot;, 422);
+        await env.DB.prepare(&quot;UPDATE kh_huycombo_requests SET trang_thai = &#x27;DA_XU_LY&#x27;, ket_qua_xu_ly = ?, updated_at = ? WHERE id = ?&quot;).bind(ketQua, saigonNow(), rec.id).run();
+        return json({ ok: true });
+      }
+      if (khhMatch &amp;&amp; method === &quot;PUT&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen dung module Quan ly ho so KH&quot;, 403);
+        await ensureKhHuyComboTable(env);
+        const rec = await env.DB.prepare(KHH_SELECT + &quot; WHERE k.id = ?&quot;).bind(Number(khhMatch[1])).first();
+        if (!rec) return err(&quot;Khong tim thay phieu&quot;, 404);
+        if (!isAdminLike &amp;&amp; rec.created_by !== me.id) return err(&quot;Chi nguoi gui phieu hoac admin moi duoc sua&quot;, 403);
+        if (rec.trang_thai !== &quot;TRA_LAI&quot;) return err(&quot;Phieu chua duoc tra lai de sua&quot;, 422);
+        const ct2 = request.headers.get(&quot;content-type&quot;) || &quot;&quot;;
+        if (!ct2.includes(&quot;multipart/form-data&quot;)) return err(&quot;Du lieu gui len phai la multipart&quot;, 422);
+        const fd = await request.formData();
+        const account = toText(fd.get(&quot;account_fibervnn&quot;));
+        const sdtChuNhom = toText(fd.get(&quot;sdt_chu_nhom&quot;)).replace(/\D/g, &quot;&quot;);
+        const tenGoi = toText(fd.get(&quot;ten_goi_cuoc&quot;));
+        const ngayKet = toText(fd.get(&quot;ngay_ket_goi&quot;));
+        const noiDung = toText(fd.get(&quot;noi_dung_de_nghi&quot;));
+        if (!account) return err(&quot;Thieu Account FiberVNN&quot;, 422);
+        if (!/^0\d{9}$/.test(sdtChuNhom)) return err(&quot;So thue bao chu nhom phai la so di dong 10 chu so, bat dau bang 0&quot;, 422);
+        if (!tenGoi) return err(&quot;Thieu ten goi cuoc&quot;, 422);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(ngayKet) || isNaN(Date.parse(ngayKet))) return err(&quot;Ngay ket goi khong hop le&quot;, 422);
+        if (!noiDung) return err(&quot;Thieu noi dung de nghi&quot;, 422);
+        const fPhieu = fd.get(&quot;phieu&quot;);
+        const hasNew = (f) =&gt; !!(f &amp;&amp; f.size);
+        if (!hasNew(fPhieu) &amp;&amp; !rec.phieu_key) return err(&quot;Chua co anh phieu yeu cau&quot;, 422);
+        if (hasNew(fPhieu)) {
+          const fe = khSimFileError(&quot;phieu yeu cau&quot;, fPhieu, false);
+          if (fe) return err(fe, 422);
+        }
+        let phieuKey = rec.phieu_key;
+        if (hasNew(fPhieu)) {
+          phieuKey = await putKhHuyComboFile(env, &quot;phieu&quot;, fPhieu);
+          if (rec.phieu_key &amp;&amp; env.ANH) { try { await env.ANH.delete(rec.phieu_key); } catch (e) { /* bo qua */ } }
+        }
+        await env.DB.prepare(
+          &quot;UPDATE kh_huycombo_requests SET account_fibervnn = ?, sdt_chu_nhom = ?, ten_goi_cuoc = ?, ngay_ket_goi = ?, noi_dung_de_nghi = ?, phieu_key = ?, updated_at = ?, trang_thai = &#x27;CHO_XU_LY&#x27;, tra_lai_ghi_chu = NULL WHERE id = ?&quot;
+        ).bind(account, sdtChuNhom, tenGoi, ngayKet, noiDung, phieuKey, saigonNow(), rec.id).run();
+        return json({ ok: true, id: rec.id });
       }
       const TV_LOAI = [&quot;didong&quot;, &quot;brcd&quot;];
       const tvMatch = path.match(/^\/api\/thu-vien\/(\d+)$/);
@@ -9626,6 +9955,34 @@ function normKbKey(s) {
           <div class="tbl-wrap"><table class="data"><thead><tr><th data-sort="don_vi_ten">Đơn vị</th><th data-sort="ma_hrm">Mã HRM NV</th><th data-sort="created_by_ten">Tên NV</th><th data-sort="so_thue_bao">Số thuê bao</th><th data-sort="giao_dich">Giao dịch</th><th data-sort="goi_cu">Gói đang dùng</th><th data-sort="goi_moi">Gói đăng ký/chuyển đổi</th><th data-sort="ngay_gui">Ngày gửi</th><th></th></tr></thead><tbody id="kgListBody"><tr><td colspan="9">Chưa có hồ sơ.</td></tr></tbody></table></div><div class="pager" id="kgPager"></div>
         </section>
 
+        <section class="panel hidden" id="panel-kh-huycombo">
+          <h2>🏠 Hồ sơ yêu cầu hủy Home Combo</h2>
+          <p class="desc">Gửi hồ sơ yêu cầu hủy Home Combo của KH. Phiếu do admin hoặc tài khoản được duyệt thẩm định: xử lý hoặc trả lại để bổ sung.</p>
+          <form id="khhForm" class="form-grid" onsubmit="return false;">
+            <div><label>Account FiberVNN (*)</label><input id="khhAccount" placeholder="VD: FIBER123456" required /></div>
+            <div><label>Số thuê bao chủ nhóm (*)</label><input id="khhSdt" inputmode="tel" placeholder="Nhập đủ 10 chữ số, bắt đầu bằng 0 — VD: 0912345678" required /></div>
+            <div><label>Tên gói cước (*)</label><input id="khhGoi" placeholder="VD: HOME COMBO" required /></div>
+            <div><label>Ngày kết gói (*)</label><input type="date" id="khhNgayKet" required /></div>
+            <div><label>Ảnh phiếu yêu cầu (*)</label><input type="file" id="khhPhieu" accept="image/*" capture="environment" required /><div class="desc" id="khhPhieuInfo">Chưa chọn ảnh.</div></div>
+            <div style="grid-column:1/-1"><label>Nội dung đề nghị (*)</label><textarea id="khhNoiDung" rows="2" placeholder="Nhập nội dung đề nghị…" required></textarea></div>
+            <div style="grid-column:1/-1">
+              <div id="khhMissing" class="desc" style="margin-top:8px"></div>
+              <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+                <button class="btn blue" type="button" id="khhSubmitBtn">📤 Gửi hồ sơ</button>
+                <button class="btn gray hidden" type="button" id="khhCancelEdit">Hủy sửa</button>
+              </div>
+            </div>
+          </form>
+          <div id="khhMsg"></div>
+          <h3 style="margin:20px 0 8px;color:var(--blue-dark)">Hồ sơ đã gửi</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+            <input type="month" id="khhMonth" style="max-width:180px" />
+            <input id="khhSearch" placeholder="Tìm theo Account, SĐT, gói cước, mã HRM…" style="flex:1;min-width:200px" />
+          </div>
+          <div class="desc" id="khhListCount" style="margin-bottom:8px"></div>
+          <div class="tbl-wrap"><table class="data"><thead><tr><th data-sort="don_vi_ten">Đơn vị</th><th data-sort="ma_hrm">Mã HRM NV</th><th data-sort="created_by_ten">Tên NV</th><th data-sort="account_fibervnn">Account FiberVNN</th><th data-sort="sdt_chu_nhom">Số thuê bao chủ nhóm</th><th data-sort="ten_goi_cuoc">Tên gói cước</th><th data-sort="ngay_ket_goi">Ngày kết gói</th><th data-sort="ngay_gui">Ngày gửi</th><th data-sort="trang_thai">Trạng thái xử lý</th><th></th></tr></thead><tbody id="khhListBody"><tr><td colspan="10">Chưa có hồ sơ.</td></tr></tbody></table></div><div class="pager" id="khhPager"></div>
+        </section>
+
         <section class="panel hidden" id="panel-thuvien-didong">
           <h2>📱 Thư viện mẫu biểu dịch vụ di động</h2>
           <p class="desc">Nơi lưu trữ các mẫu biểu dịch vụ di động để nhân viên tải về sử dụng. Chỉ admin mới được upload mẫu biểu mới lên hệ thống.</p>
@@ -9697,6 +10054,13 @@ function normKbKey(s) {
             <div class="full"><button class="btn blue" type="submit">Lưu thông tin</button></div>
           </form>
           <div id="contactMsg"></div>
+          <div id="pushBox" style="margin-top:20px;border-top:1.5px dashed var(--line);padding-top:16px">
+            <h3 style="margin:0 0 6px;color:var(--blue-dark)">🔔 Thông báo đẩy</h3>
+            <p class="desc">Nhận thông báo ngay khi có phiếu hồ sơ KH mới (thay SIM, cấp lại số, cập nhật TTTB, đăng ký gói cước, hủy Home Combo). Thông báo hiện trên cả điện thoại và máy tính. Trên iPhone cần thêm trang vào Màn hình chính mới nhận được.</p>
+            <label class="checkline"><input type="checkbox" id="pushToggle" /> Nhận thông báo khi có phiếu hồ sơ KH mới</label>
+            <div id="pushMsg" class="desc" style="margin-top:6px"></div>
+          </div>
+
         </section>
       </div>
     </div>
@@ -9807,6 +10171,27 @@ function normKbKey(s) {
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn blue" type="button" id="kcXuLySaveBtn">Lưu kết quả xử lý</button><button class="btn gray" type="button" id="kcXuLyCancelBtn">Hủy</button></div>
     </div>
     <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;justify-content:flex-end"><button class="btn danger hidden" type="button" id="kcDetailReqBtn">⚠ Yêu cầu cập nhật lại</button><button class="btn blue hidden" type="button" id="kcDetailXuLyBtn">✓ Xử lý phiếu</button><button class="btn gray" type="button" id="kcDetailCloseBtn">Đóng</button></div>
+  </div>
+</div>
+
+
+<div id="khhDetailBack" class="modal-back hidden">
+  <div class="modal" style="max-width:640px">
+    <h2>Phiếu yêu cầu hủy Home Combo</h2>
+    <p class="sub" id="khhDetailSub"></p>
+    <div id="khhDetailBody"></div>
+    <div id="khhDetailReqMsg" style="margin-top:10px"></div>
+    <div id="khhDetailTraLaiBox" class="hidden" style="margin-top:10px">
+      <label>Nội dung ghi chú khi trả lại phiếu (*)</label>
+      <textarea id="khhTraLaiNote" rows="3" placeholder="VD: Bổ sung ảnh phiếu còn mờ, ghi rõ lý do hủy…"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn danger" type="button" id="khhTraLaiSendBtn">Trả lại phiếu</button><button class="btn gray" type="button" id="khhTraLaiCancelBtn">Hủy</button></div>
+    </div>
+    <div id="khhDetailXuLyBox" class="hidden" style="margin-top:10px">
+      <label>Nội dung kết quả đã xử lý (*)</label>
+      <textarea id="khhXuLyText" rows="3" placeholder="VD: Đã hủy Home Combo cho Account FIBER123, kết gói ngày…"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn blue" type="button" id="khhXuLySaveBtn">Lưu kết quả xử lý</button><button class="btn gray" type="button" id="khhXuLyCancelBtn">Hủy</button></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;justify-content:flex-end"><button class="btn blue hidden" type="button" id="khhDetailEditBtn">✎ Sửa</button><button class="btn danger hidden" type="button" id="khhDetailTraLaiBtn">↩ Trả lại phiếu</button><button class="btn blue hidden" type="button" id="khhDetailXuLyBtn">✓ Xử lý phiếu</button><button class="btn gray" type="button" id="khhDetailCloseBtn">Đóng</button></div>
   </div>
 </div>
 
@@ -10148,7 +10533,7 @@ const PANEL_MODULES = {
   "panel-gsheet": "gsheet",
   "panel-loginstats": "loginstats", "panel-care": "care", "panel-channelmap": "channelmap", "panel-settings": "settings",
   "panel-policy-new": "policy", "panel-policy-existing": "policy",
-  "panel-kh-sim": "khoso", "panel-kh-tttb": "khoso", "panel-kh-caplai": "khoso", "panel-kh-chuyenquyen": "khoso", "panel-kh-goi": "khoso",
+  "panel-kh-sim": "khoso", "panel-kh-tttb": "khoso", "panel-kh-caplai": "khoso", "panel-kh-chuyenquyen": "khoso", "panel-kh-goi": "khoso", "panel-kh-huycombo": "khoso",
   "panel-thuvien-didong": "thuvien", "panel-thuvien-brcd": "thuvien",
 };
 const DEFAULT_MODULES = ["dashboard", "reports", "packages", "settings", "policy", "thuvien"];
@@ -10298,6 +10683,15 @@ function isTtcskhStaff(u) {
   return n.includes("cskh") || n.includes("cham soc khach hang");
 }
 function defaultPanelForMe(fallback, u) {
+  // Mo thang panel neu URL co ?panel= (vd bam thong bao day): chi mo khi
+  // nut nav tuong ung dang hien (tuc la tai khoan co quyen xem panel do).
+  try {
+    const qp = new URLSearchParams(location.search).get("panel");
+    if (qp) {
+      const b = document.querySelector('.nav-btn[data-panel="' + qp + '"]');
+      if (b && !b.classList.contains("hidden")) return qp;
+    }
+  } catch (e) { /* bo qua */ }
   if (isTtcskhStaff(u)) {
     const b = document.querySelector('.nav-btn[data-panel="panel-mobile"]');
     if (b && !b.classList.contains("hidden")) return "panel-mobile";
@@ -10449,6 +10843,8 @@ function openPanel(panelId, btn) {
   if (panelId === "panel-kh-caplai") { loadKcList(); loadKcMau(); }
   if (panelId === "panel-kh-tttb") { loadKtList(); loadKtMau(); }
   if (panelId === "panel-kh-goi") { loadKgList(); loadKgMau(); }
+    if (panelId === "panel-kh-huycombo") { loadKhhList(); }
+    if (panelId === "panel-settings") { pushRefreshState(); }
   if (panelId === "panel-thuvien-didong") tvLoad("didong");
   if (panelId === "panel-thuvien-brcd") tvLoad("brcd");
   if (panelId === "panel-report-tttb") { const pn = new Date(), pp2 = (x) => String(x).padStart(2, "0"); if (!$("rtMonth").value) $("rtMonth").value = pn.getFullYear() + "-" + pp2(pn.getMonth() + 1); loadRtReport(); }
@@ -17699,6 +18095,317 @@ async function kgUploadMau() {
 }
 $("kgMauPhieuBtn").addEventListener("click", () => kgDownloadMau());
 $("kgMauPhieuUpBtn").addEventListener("click", () => kgUploadMau());
+
+/* ---------------- Ho so yeu cau huy Home Combo ---------------- */
+function khhStatusPill(st) {
+  if (st === "TRA_LAI") return "<span class='pill bad'>⚠ Trả lại</span>";
+  if (st === "DA_XU_LY") return "<span class='pill ok'>✓ Đã xử lý</span>";
+  return "<span class='pill'>Chờ xử lý</span>";
+}
+let khhPhieu = null, khhRows = [], khhSort = { key: null, dir: 1 }, khhPage = 1;
+let khhEditId = null, khhEditKey = null;
+function khhHasPhieu() { return !!khhPhieu || !!khhEditKey; }
+function khhPhoneOk() { return /^0\d{9}$/.test(($("khhSdt").value || "").replace(/\D/g, "")); }
+function khhMissingItems() {
+  const items = [];
+  if (!$("khhAccount").value.trim()) items.push("Account FiberVNN");
+  if (!khhPhoneOk()) items.push("Số thuê bao chủ nhóm (10 số, bắt đầu bằng 0)");
+  if (!$("khhGoi").value.trim()) items.push("Tên gói cước");
+  if (!$("khhNgayKet").value) items.push("Ngày kết gói");
+  if (!khhHasPhieu()) items.push("Ảnh phiếu yêu cầu");
+  if (!$("khhNoiDung").value.trim()) items.push("Nội dung đề nghị");
+  return items;
+}
+function khhUpdateMissing() {
+  const box = $("khhMissing");
+  if (!box) return;
+  const items = khhMissingItems();
+  if (!items.length) { box.innerHTML = "<b style='color:var(--ok)'>✓ Đã đủ thông tin bắt buộc — có thể gửi hồ sơ.</b>"; return; }
+  box.innerHTML = "Còn thiếu <b style='color:var(--bad)'>" + items.length + " mục bắt buộc</b>: " + esc(items.join(", ")) + ".";
+}
+function khhResetForm() {
+  ["khhAccount", "khhSdt", "khhGoi", "khhNgayKet", "khhNoiDung"].forEach((id) => { $(id).value = ""; });
+  $("khhPhieu").value = "";
+  $("khhPhieuInfo").textContent = "Chưa chọn ảnh.";
+  khhPhieu = null; khhEditId = null; khhEditKey = null;
+  $("khhSubmitBtn").textContent = "📤 Gửi hồ sơ";
+  $("khhCancelEdit").classList.add("hidden");
+  khhUpdateMissing();
+}
+$("khhPhieu").addEventListener("change", async () => { khhPhieu = await khPickPlain($("khhPhieu"), $("khhPhieuInfo")); khhUpdateMissing(); });
+$("khhSubmitBtn").addEventListener("click", async () => {
+  const account = $("khhAccount").value.trim();
+  const sdt = $("khhSdt").value.replace(/\D/g, "");
+  const goi = $("khhGoi").value.trim();
+  const ngayKet = $("khhNgayKet").value;
+  const noiDung = $("khhNoiDung").value.trim();
+  if (!account) { setMsg($("khhMsg"), "Hãy nhập Account FiberVNN.", false); return; }
+  if (!/^0\d{9}$/.test(sdt)) { setMsg($("khhMsg"), "Số thuê bao chủ nhóm phải là số di động 10 chữ số, bắt đầu bằng 0.", false); return; }
+  if (!goi) { setMsg($("khhMsg"), "Hãy nhập tên gói cước.", false); return; }
+  if (!ngayKet) { setMsg($("khhMsg"), "Hãy chọn ngày kết gói.", false); return; }
+  if (!khhHasPhieu()) { setMsg($("khhMsg"), "Hãy tải ảnh phiếu yêu cầu.", false); return; }
+  if (!noiDung) { setMsg($("khhMsg"), "Hãy nhập nội dung đề nghị.", false); return; }
+  $("khhSubmitBtn").disabled = true;
+  try {
+    const fd = new FormData();
+    fd.append("account_fibervnn", account);
+    fd.append("sdt_chu_nhom", sdt);
+    fd.append("ten_goi_cuoc", goi);
+    fd.append("ngay_ket_goi", ngayKet);
+    fd.append("noi_dung_de_nghi", noiDung);
+    if (khhPhieu) fd.append("phieu", khhPhieu.blob, "phieu.jpg");
+    const isEdit = !!khhEditId;
+    const url = isEdit ? ("/api/kh-huycombo/" + khhEditId) : "/api/kh-huycombo";
+    const res = await fetch(apiBase + url, { method: isEdit ? "PUT" : "POST", headers: token ? { Authorization: "Bearer " + token } : {}, body: fd });
+    let data = {};
+    try { data = await res.json(); } catch (e) { /* bo qua */ }
+    if (!res.ok) throw new Error((data && data.error) || ((isEdit ? "Lưu thay đổi" : "Gửi hồ sơ") + " thất bại (" + res.status + ")"));
+    setMsg($("khhMsg"), isEdit ? ("Đã lưu thay đổi phiếu #" + khhEditId + " — phiếu trở về trạng thái chờ xử lý.") : ("Đã gửi phiếu hủy Home Combo cho Account " + account + " (mã hồ sơ #" + data.id + ")."), true);
+    khhResetForm();
+    loadKhhList();
+  } catch (e) { setMsg($("khhMsg"), e.message, false); }
+  $("khhSubmitBtn").disabled = false;
+});
+$("khhCancelEdit").addEventListener("click", () => { khhResetForm(); setMsg($("khhMsg"), "Đã hủy sửa — form trở về chế độ gửi phiếu mới.", true); });
+function khhCurrentMonth() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+}
+async function loadKhhList() {
+  try {
+    const thang = $("khhMonth").value || khhCurrentMonth();
+    const d = await api("/api/kh-huycombo?thang=" + encodeURIComponent(thang) + "&limit=100");
+    khhRows = d.rows || [];
+    khhRenderList();
+  } catch (e) { setMsg($("khhMsg"), "Không tải được danh sách hồ sơ: " + e.message, false); }
+}
+function khhSortVal(r, k) {
+  switch (k) {
+    case "don_vi_ten": return r.don_vi_ten || "";
+    case "ma_hrm": return r.ma_hrm || "";
+    case "created_by_ten": return r.created_by_ten || "";
+    case "account_fibervnn": return r.account_fibervnn || "";
+    case "sdt_chu_nhom": return r.sdt_chu_nhom || "";
+    case "ten_goi_cuoc": return r.ten_goi_cuoc || "";
+    case "ngay_ket_goi": return r.ngay_ket_goi || "";
+    case "ngay_gui": return r.updated_at || r.created_at || "";
+    case "trang_thai": return r.trang_thai || "";
+    default: return "";
+  }
+}
+function khhRenderList() {
+  const q = khNormSearch(($("khhSearch").value || "").trim());
+  let rows = khhRows.filter((r) => !q || khNormSearch((r.account_fibervnn || "") + " " + (r.sdt_chu_nhom || "") + " " + (r.ten_goi_cuoc || "") + " " + (r.ma_hrm || "") + " " + (r.created_by_ten || "")).includes(q));
+  rows = khSortRows(rows, khhSort.key, khhSort.dir, khhSortVal);
+  const pages = khPageCount(rows.length);
+  if (khhPage > pages) khhPage = pages;
+  const shown = khPageRows(rows, khhPage);
+  const pg = pages > 1 ? " (trang " + khhPage + "/" + pages + ")" : "";
+  $("khhListCount").textContent = "Hiển thị " + khRangeText(khhPage, shown.length, rows.length) + " / " + rows.length + " hồ sơ trong tháng " + ($("khhMonth").value || khhCurrentMonth()) + pg + ".";
+  $("khhListBody").innerHTML = shown.map((r) =>
+    "<tr><td>" + esc(r.don_vi_ten || "—") + "</td><td>" + esc(r.ma_hrm || "—") + "</td><td>" + esc(r.created_by_ten || "") + "</td><td><b>" + esc(r.account_fibervnn || "") + "</b></td><td>" + esc(r.sdt_chu_nhom || "") + "</td><td>" + esc(r.ten_goi_cuoc || "") + "</td><td>" + esc(kcFmtDate(r.ngay_ket_goi)) + "</td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td>" + khhStatusPill(r.trang_thai) + "</td><td><button class='btn sm blue' data-khh-view='" + r.id + "'>Xem</button>" + ((r.trang_thai === "TRA_LAI" && (r.created_by === me.id || khIsAdminLike())) ? " <button class='btn sm blue' data-khh-edit='" + r.id + "'>Sửa</button>" : "") + "</td></tr>").join("") ||
+    "<tr><td colspan='10'>Chưa có hồ sơ trong tháng này.</td></tr>";
+  $("khhListBody").querySelectorAll("[data-khh-view]").forEach((b) => b.addEventListener("click", () => khhOpenDetail(Number(b.dataset.khhView))));
+  $("khhListBody").querySelectorAll("[data-khh-edit]").forEach((b) => b.addEventListener("click", () => khhOpenEdit(Number(b.dataset.khhEdit))));
+  khRefreshSortUI($("khhListBody").closest("table"), khhSort);
+  khRenderPager($("khhPager"), khhPage, pages, rows.length, (p) => { khhPage = p; khhRenderList(); });
+}
+async function khhOpenDetail(id) {
+  try {
+    const d = await api("/api/kh-huycombo/" + id);
+    const r = d.row;
+    $("khhDetailSub").textContent = "Account " + r.account_fibervnn + " — " + (r.sdt_chu_nhom || "") + " — gửi " + (r.updated_at || r.created_at || "") + " bởi " + (r.created_by_ten || "");
+    $("khhDetailBody").innerHTML =
+      "<table class='data'><tbody>" +
+      "<tr><td><b>Account FiberVNN</b></td><td>" + esc(r.account_fibervnn || "") + "</td></tr>" +
+      "<tr><td><b>Số thuê bao chủ nhóm</b></td><td>" + esc(r.sdt_chu_nhom || "") + "</td></tr>" +
+      "<tr><td><b>Tên gói cước</b></td><td>" + esc(r.ten_goi_cuoc || "") + "</td></tr>" +
+      "<tr><td><b>Ngày kết gói</b></td><td>" + esc(kcFmtDate(r.ngay_ket_goi)) + "</td></tr>" +
+      "<tr><td><b>Nội dung đề nghị</b></td><td>" + esc(r.noi_dung_de_nghi || "") + "</td></tr>" +
+      "<tr><td><b>Đơn vị</b></td><td>" + esc(r.don_vi_ten || "—") + "</td></tr>" +
+      "<tr><td><b>Mã HRM NV</b></td><td>" + esc(r.ma_hrm || "—") + "</td></tr>" +
+      "<tr><td><b>Tên NV</b></td><td>" + esc(r.created_by_ten || "") + "</td></tr>" +
+      "<tr><td><b>Trạng thái xử lý</b></td><td>" + khhStatusPill(r.trang_thai) + "</td></tr>" +
+      (r.tra_lai_ghi_chu ? "<tr><td><b>Ghi chú trả lại</b></td><td>" + esc(r.tra_lai_ghi_chu) + "</td></tr>" : "") +
+      (r.ket_qua_xu_ly ? "<tr><td><b>Kết quả xử lý</b></td><td>" + esc(r.ket_qua_xu_ly) + "</td></tr>" : "") +
+      "<tr><td><b>Ảnh phiếu yêu cầu</b></td><td>" + (r.phieu_key ? "<button class='btn sm blue' type='button' data-khhfile='phieu'>Xem ảnh</button>" : "—") + "</td></tr>" +
+      "</tbody></table>" +
+      "<div id='khhDetailFileBox' style='margin-top:10px'></div>";
+    $("khhDetailBody").querySelectorAll("[data-khhfile]").forEach((b) => b.addEventListener("click", () => khhOpenFile(id, b.dataset.khhfile)));
+    khhDetailState(r);
+    $("khhDetailBack").classList.remove("hidden");
+  } catch (e) { setMsg($("khhMsg"), "Không mở được phiếu: " + e.message, false); }
+}
+async function khhOpenFile(id, slot) {
+  try {
+    const url = apiBase + "/api/kh-huycombo/" + id + "/file?slot=" + encodeURIComponent(slot) + "&_=" + Date.now();
+    const res = await fetch(url, { headers: token ? { Authorization: "Bearer " + token } : {} });
+    if (!res.ok) {
+      let m = "Không tải được file";
+      try { const j = await res.json(); if (j && j.error) m = j.error; } catch (e) { /* bo qua */ }
+      throw new Error(m);
+    }
+    const blob = await res.blob();
+    const box = $("khhDetailFileBox");
+    const u = URL.createObjectURL(blob);
+    box.innerHTML = "<div class='desc'>Bấm vào ảnh để mở ảnh gốc.</div><img src='" + u + "' style='max-width:100%;max-height:65vh;border-radius:10px;cursor:pointer' alt='Ảnh phiếu yêu cầu' />";
+    box.querySelector("img").addEventListener("click", () => {
+      const w = window.open(u, "_blank");
+      if (!w) { const a = document.createElement("a"); a.href = u; a.download = "phieu-huy-home-combo.jpg"; a.click(); alert("Trình duyệt đã chặn mở tab mới — ảnh sẽ được tải xuống thay thế."); }
+    });
+  } catch (e) { setMsg($("khhDetailReqMsg"), "Không xem được ảnh: " + e.message, false); }
+}
+$("khhDetailCloseBtn").addEventListener("click", () => $("khhDetailBack").classList.add("hidden"));
+// Trang thai nut duyet trong popup chi tiet: nut Sua chi hien khi phieu
+// bi tra lai va nguoi xem la nguoi gui hoac admin; nut Tra lai / Xu ly
+// chi hien khi phieu dang cho xu ly va nguoi xem co quyen duyet.
+function khhDetailState(r) {
+  const editBtn = $("khhDetailEditBtn"), traLaiBtn = $("khhDetailTraLaiBtn"), xuLyBtn = $("khhDetailXuLyBtn"), msg = $("khhDetailReqMsg");
+  if (!editBtn || !traLaiBtn || !xuLyBtn || !msg) return;
+  editBtn.dataset.khhEditId = r.id;
+  traLaiBtn.dataset.khhTraLaiId = r.id;
+  xuLyBtn.dataset.khhXuLyId = r.id;
+  $("khhDetailTraLaiBox").classList.add("hidden");
+  $("khhDetailXuLyBox").classList.add("hidden");
+  editBtn.classList.add("hidden"); traLaiBtn.classList.add("hidden"); xuLyBtn.classList.add("hidden");
+  if (r.trang_thai === "TRA_LAI") {
+    if (r.created_by === me.id || khIsAdminLike()) editBtn.classList.remove("hidden");
+    msg.innerHTML = "<div class='desc' style='color:#dc2626;font-weight:700'>⚠ Phiếu đã bị trả lại — người gửi bấm Sửa để cập nhật lại.</div>";
+  } else if (r.trang_thai === "DA_XU_LY") {
+    msg.innerHTML = "<div class='desc' style='color:var(--ok);font-weight:700'>✓ Phiếu đã được xử lý.</div>";
+  } else if (khCanDuyet()) {
+    traLaiBtn.classList.remove("hidden"); xuLyBtn.classList.remove("hidden");
+    msg.innerHTML = "";
+  } else {
+    msg.innerHTML = "";
+  }
+}
+$("khhDetailEditBtn").addEventListener("click", () => { const id = Number($("khhDetailEditBtn").dataset.khhEditId || 0); if (id) { $("khhDetailBack").classList.add("hidden"); khhOpenEdit(id); } });
+$("khhDetailTraLaiBtn").addEventListener("click", () => {
+  $("khhDetailTraLaiBox").classList.remove("hidden");
+  $("khhDetailTraLaiBtn").classList.add("hidden");
+  $("khhTraLaiNote").focus();
+});
+$("khhTraLaiCancelBtn").addEventListener("click", () => {
+  $("khhDetailTraLaiBox").classList.add("hidden");
+  $("khhDetailTraLaiBtn").classList.remove("hidden");
+});
+$("khhTraLaiSendBtn").addEventListener("click", async () => {
+  const id = Number($("khhDetailTraLaiBtn").dataset.khhTraLaiId || 0);
+  const note = $("khhTraLaiNote").value.trim();
+  if (!id) return;
+  if (!note) { alert("Hãy nhập nội dung ghi chú khi trả lại phiếu."); $("khhTraLaiNote").focus(); return; }
+  try {
+    await api("/api/kh-huycombo/" + id + "/tra-lai", { method: "POST", body: JSON.stringify({ ghi_chu: note }) });
+    $("khhDetailReqMsg").innerHTML = "<div class='desc' style='color:#dc2626;font-weight:700'>⚠ Đã trả lại phiếu này cho người gửi.</div>";
+    $("khhDetailTraLaiBox").classList.add("hidden");
+    $("khhDetailXuLyBtn").classList.add("hidden");
+    loadKhhList();
+  } catch (e) { setMsg($("khhMsg"), e.message, false); }
+});
+$("khhDetailXuLyBtn").addEventListener("click", () => {
+  $("khhDetailXuLyBox").classList.remove("hidden");
+  $("khhDetailXuLyBtn").classList.add("hidden");
+  $("khhXuLyText").focus();
+});
+$("khhXuLyCancelBtn").addEventListener("click", () => {
+  $("khhDetailXuLyBox").classList.add("hidden");
+  $("khhDetailXuLyBtn").classList.remove("hidden");
+});
+$("khhXuLySaveBtn").addEventListener("click", async () => {
+  const id = Number($("khhDetailXuLyBtn").dataset.khhXuLyId || 0);
+  const text = $("khhXuLyText").value.trim();
+  if (!id) return;
+  if (!text) { alert("Hãy nhập nội dung kết quả đã xử lý."); $("khhXuLyText").focus(); return; }
+  try {
+    await api("/api/kh-huycombo/" + id + "/xu-ly", { method: "POST", body: JSON.stringify({ ket_qua: text }) });
+    $("khhDetailReqMsg").innerHTML = "<div class='desc' style='color:var(--ok);font-weight:700'>✓ Đã lưu kết quả xử lý.</div>";
+    $("khhDetailXuLyBox").classList.add("hidden");
+    $("khhDetailTraLaiBtn").classList.add("hidden");
+    loadKhhList();
+  } catch (e) { setMsg($("khhMsg"), e.message, false); }
+});
+// Mo form sua phieu da bi tra lai: dien san du lieu cu; anh nao khong
+// chon lai thi giu nguyen.
+async function khhOpenEdit(id) {
+  try {
+    const d = await api("/api/kh-huycombo/" + id);
+    const r = d.row;
+    khhResetForm();
+    khhEditId = r.id;
+    khhEditKey = r.phieu_key || null;
+    $("khhAccount").value = r.account_fibervnn || "";
+    $("khhSdt").value = r.sdt_chu_nhom || "";
+    $("khhGoi").value = r.ten_goi_cuoc || "";
+    $("khhNgayKet").value = (r.ngay_ket_goi || "").slice(0, 10);
+    $("khhNoiDung").value = r.noi_dung_de_nghi || "";
+    $("khhPhieuInfo").textContent = khhEditKey ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh.";
+    $("khhSubmitBtn").textContent = "💾 Lưu thay đổi";
+    $("khhCancelEdit").classList.remove("hidden");
+    khhUpdateMissing();
+    setMsg($("khhMsg"), "Đang sửa phiếu #" + r.id + " (đã bị trả lại). Ảnh nào không chọn lại sẽ được giữ nguyên.", true);
+    $("khhForm").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) { setMsg($("khhMsg"), "Không mở được phiếu để sửa: " + e.message, false); }
+}
+document.querySelectorAll("#khhForm label").forEach((l) => {
+  if (l.textContent.includes("(*)")) l.innerHTML = l.innerHTML.replace("(*)", "<span style=\"color:#dc2626;font-weight:700\">(*)</span>");
+});
+$("khhForm").addEventListener("input", () => khhUpdateMissing());
+$("khhMonth").value = khhCurrentMonth();
+$("khhMonth").addEventListener("change", () => { khhPage = 1; loadKhhList(); });
+let khhSearchTimer = null;
+$("khhSearch").addEventListener("input", () => { clearTimeout(khhSearchTimer); khhSearchTimer = setTimeout(() => { khhPage = 1; khhRenderList(); }, 300); });
+khBindSort($("khhListBody").closest("table"), khhSort, khhRenderList);
+khhUpdateMissing();
+
+/* ---------------- Thong bao day (Web Push) ---------------- */
+function pushUrlB64ToU8(s) {
+  const pad = "=".repeat((4 - (s.length % 4)) % 4);
+  const b = atob(s.replace(/-/g, "+").replace(/_/g, "/") + pad);
+  const out = new Uint8Array(b.length);
+  for (let i = 0; i < b.length; i++) out[i] = b.charCodeAt(i);
+  return out;
+}
+async function pushRefreshState() {
+  const box = $("pushBox");
+  if (!box) return;
+  // Chi nguoi duyet (admin/subadmin hoac duoc tick duyet) moi can nhan
+  // thong bao phieu moi; nguoi khac khong thay muc nay.
+  box.classList.toggle("hidden", !khCanDuyet());
+  if (!khCanDuyet()) return;
+  const tgl = $("pushToggle"), msg = $("pushMsg");
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) { tgl.disabled = true; msg.textContent = "Trình duyệt này không hỗ trợ thông báo đẩy."; return; }
+  if (!("Notification" in window)) { tgl.disabled = true; msg.textContent = "Trình duyệt này không hỗ trợ thông báo."; return; }
+  try {
+    const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(() => r(null), 5000))]);
+    if (!reg) { tgl.disabled = true; msg.textContent = "Service worker chưa sẵn sàng — tải lại trang rồi thử lại."; return; }
+    const sub = await reg.pushManager.getSubscription();
+    tgl.checked = !!sub;
+    msg.textContent = sub ? "Đang bật — sẽ báo ngay khi có phiếu hồ sơ KH mới." : "Đang tắt — bật lên để nhận thông báo khi có phiếu hồ sơ KH mới.";
+  } catch (e) { tgl.disabled = true; msg.textContent = "Không kiểm tra được trạng thái thông báo: " + e.message; }
+}
+$("pushToggle").addEventListener("change", async () => {
+  const tgl = $("pushToggle"), msg = $("pushMsg");
+  tgl.disabled = true;
+  try {
+    const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(() => r(null), 5000))]);
+    if (!reg) { msg.textContent = "Service worker chưa sẵn sàng — tải lại trang rồi thử lại."; await pushRefreshState(); tgl.disabled = false; return; }
+    if (tgl.checked) {
+      if (Notification.permission === "denied") { tgl.checked = false; msg.textContent = "Trình duyệt đã chặn thông báo cho trang này — hãy mở cài đặt trình duyệt để cho phép rồi bật lại."; tgl.disabled = false; return; }
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") { tgl.checked = false; msg.textContent = "Chưa cấp quyền thông báo nên chưa bật được."; tgl.disabled = false; return; }
+      const d = await api("/api/push/vapid-public-key");
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushUrlB64ToU8(d.publicKey) });
+      await api("/api/push/subscribe", { method: "POST", body: JSON.stringify({ endpoint: sub.endpoint, keys: sub.toJSON().keys }) });
+      msg.textContent = "Đã bật — sẽ báo ngay khi có phiếu hồ sơ KH mới.";
+    } else {
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) { try { await api("/api/push/unsubscribe", { method: "POST", body: JSON.stringify({ endpoint: sub.endpoint }) }); } catch (e) { /* bo qua */ } await sub.unsubscribe(); }
+      msg.textContent = "Đã tắt thông báo đẩy trên trình duyệt này.";
+    }
+  } catch (e) { msg.textContent = "Không đổi được trạng thái thông báo: " + e.message; await pushRefreshState(); }
+  tgl.disabled = false;
+});
 
 /* ---------------- Thu vien bieu mau ---------------- */
 const TV_CFG = {

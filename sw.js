@@ -34,3 +34,32 @@ self.addEventListener("fetch", (e) => {
     }))
   );
 });
+
+// Push notification (Web Push): hien thong bao khi co phieu ho so KH moi.
+// Payload do Worker gui: { title, body, url, tag }.
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : "" }; }
+  const title = d.title || "Hồ sơ KH mới";
+  e.waitUntil(
+    self.registration.showNotification(title, {
+      body: d.body || "",
+      icon: "/icon.svg",
+      badge: "/icon.svg",
+      tag: d.tag || "khoso",
+      data: { url: d.url || "/" },
+    })
+  );
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || "/";
+  e.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if ("focus" in c) { c.navigate(url); return c.focus(); }
+      }
+      return clients.openWindow(url);
+    })
+  );
+});
