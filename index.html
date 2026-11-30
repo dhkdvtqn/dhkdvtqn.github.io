@@ -1427,7 +1427,7 @@ html.is-mobile #appRoot #careNvBody td:nth-child(3),html.is-mobile #appRoot #ovP
   </div>
 </div>
 <div id="appView" class="hidden">
-  <button type="button" id="locFab" class="loc-fab">📍 Gửi lại yêu chia sẻ vị trí</button>
+  <button type="button" id="locFab" class="loc-fab">📍 Gửi lại yêu cầu chia sẻ vị trí</button>
 <div id="locFabTip" class="loc-tip hidden"><button type="button" id="locFabTipClose" aria-label="Đóng">×</button><div id="locFabTipText"></div></div>
   <div class="wrap">
     <div class="app-banner" style="background:linear-gradient(120deg,#003d73,#0057a8);color:#fff">
@@ -15777,18 +15777,12 @@ function fetchDeviceLocation() {
 // nguoi dung da bam Tu choi — chi nguoi dung mo lai trong Cai dat trang web moi
 // duoc. Nut nay goi lai getCurrentPosition (duoc neu quyen dang o "prompt" hoac
 // nguoi dung vua mo lai trong cai dat); neu van bi chan thi hien huong dan.
-async function locFabRefresh() {
+// Nut luon hien (ke ca khi quyen vi tri da duoc cap) de nguoi dung nao cung
+// thay va bam duoc bat cu luc nao; truoc day tu an khi da cap quyen nen anh
+// khong thay nut tren may minh.
+function locFabRefresh() {
   const btn = $("locFab");
   if (!btn) return;
-  try {
-    if (navigator.permissions && navigator.permissions.query) {
-      const st = await navigator.permissions.query({ name: "geolocation" });
-      btn.classList.toggle("hidden", st.state === "granted");
-      if (typeof st.addEventListener === "function") st.addEventListener("change", () => locFabRefresh());
-      else st.onchange = () => locFabRefresh();
-      return;
-    }
-  } catch (e) {}
   btn.classList.remove("hidden");
 }
 $("locFab").addEventListener("click", async () => {
@@ -15798,11 +15792,12 @@ $("locFab").addEventListener("click", async () => {
   btn.textContent = "Đang lấy vị trí…";
   try {
     await fetchDeviceLocation();
+    btn.disabled = false;
     btn.textContent = "Đã lấy được vị trí ✓";
-    setTimeout(() => btn.classList.add("hidden"), 1500);
+    setTimeout(() => { btn.textContent = "📍 Gửi lại yêu cầu chia sẻ vị trí"; }, 1500);
   } catch (e) {
     btn.disabled = false;
-    btn.textContent = "📍 Gửi lại yêu chia sẻ vị trí";
+    btn.textContent = "📍 Gửi lại yêu cầu chia sẻ vị trí";
     tipText.textContent = (e && e.code === 1)
       ? "Trình duyệt đã chặn quyền vị trí cho trang này nên không tự xin lại được. Mở lại bằng cách: bấm biểu tượng 🔒 trên thanh địa chỉ → Cài đặt trang web → Vị trí → Cho phép, rồi bấm lại nút này."
       : "Không lấy được vị trí. Kiểm tra GPS đã bật chưa rồi bấm lại nút này.";
@@ -15810,7 +15805,6 @@ $("locFab").addEventListener("click", async () => {
   }
 });
 $("locFabTipClose").addEventListener("click", () => $("locFabTip").classList.add("hidden"));
-document.addEventListener("visibilitychange", () => { if (!document.hidden) locFabRefresh(); });
 locFabRefresh();
 function fmtDT(d) {
   const p = (n) => String(n).padStart(2, "0");
