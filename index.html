@@ -9807,6 +9807,7 @@ function normKbKey(s) {
               </div>
             </div>
             <div class="full hidden" id="crMonthBox"><label>Chọn tháng</label><input type="month" id="crMonth" style="max-width:280px" /></div>
+            <div class="full"><label>Đơn vị</label><select id="crUnitFilter" style="max-width:280px"><option value="">Tất cả đơn vị</option></select></div>
             <div class="full desc hidden" id="crNvkdNote">Báo cáo NVKD chỉ tính theo tháng (dữ liệu import theo tháng: ĐUQ đạt khi ≥ 2 ngày chăm sóc khác nhau trong tháng; ĐBL đạt khi ≥ 1 ngày).</div>
           </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn blue" type="button" id="careRepUnitBtn">Tổng hợp theo đơn vị</button><button class="btn blue" type="button" id="careRepPersonBtn">Tổng hợp theo LĐ/NV</button><label style="margin:0">Chi tiết: <select id="crDetailFilter" style="width:auto"><option value="all">Tất cả kênh</option><option value="da">Đã chăm sóc</option><option value="chua">Chưa chăm sóc</option></select></label><button class="btn gray" type="button" id="careRepDetailBtn">Chi tiết</button><button class="btn gray" type="button" id="careRepExportBtn">Xuất Excel</button></div>
@@ -10964,7 +10965,7 @@ function openPanel(panelId, btn) {
   if (panelId === "panel-import-loaikenh") { loadLoaikenh(); const pn = new Date(); if (!$("lkMonth").value) $("lkMonth").value = pn.getMonth() + 1; if (!$("lkYear").value) $("lkYear").value = pn.getFullYear(); }
   if (panelId === "panel-reports") { loadDataTypes(); loadPosList(); }
   if (panelId === "panel-salesreport") initSalesReport();
-  if (panelId === "panel-carereport") { const pn = new Date(), pp2 = (x) => String(x).padStart(2, "0"); const ym = pn.getFullYear() + "-" + pp2(pn.getMonth() + 1); if (!$("crFrom").value) $("crFrom").value = ym + "-01"; if (!$("crTo").value) $("crTo").value = ym + "-" + new Date(pn.getFullYear(), pn.getMonth() + 1, 0).getDate(); if (!$("crMonth").value) $("crMonth").value = ym; }
+  if (panelId === "panel-carereport") { const pn = new Date(), pp2 = (x) => String(x).padStart(2, "0"); const ym = pn.getFullYear() + "-" + pp2(pn.getMonth() + 1); if (!$("crFrom").value) $("crFrom").value = ym + "-01"; if (!$("crTo").value) $("crTo").value = ym + "-" + new Date(pn.getFullYear(), pn.getMonth() + 1, 0).getDate(); if (!$("crMonth").value) $("crMonth").value = ym; if (!crUnitsLoaded) crLoadUnitOptions(); }
   if (panelId === "panel-care") loadCareBatches();
   if (panelId === "panel-channelmap") loadChannelMap();
   if (panelId === "panel-kh-sim") { loadKhSimList(); loadKhMau(); }
@@ -18769,6 +18770,36 @@ let crKind = "ld";
 let crDetailPage = 1;
 let crLdCache = null, crNvkdCache = null;
 let crDetailRows = [];
+let crUnit = "";
+let crUnitsLoaded = false;
+let crView = null;
+function crSetUnitOptions(extra) {
+  const sel = $("crUnitFilter");
+  const cur = sel.value;
+  const all = [...new Set([...[...sel.querySelectorAll("option")].map((o) => o.value).filter(Boolean), ...(extra || [])])];
+  const ordered = sortUnitsFixed(all.map((n) => ({ name: n })), (x) => x.name).map((x) => x.name);
+  sel.innerHTML = "<option value=''>Tất cả đơn vị</option>" + ordered.map((n) => "<option value='" + esc(n) + "'>" + esc(n) + "</option>").join("");
+  if (all.includes(cur)) { sel.value = cur; crUnit = cur; } else { sel.value = ""; crUnit = ""; }
+}
+async function crLoadUnitOptions() {
+  crUnitsLoaded = true;
+  try {
+    const d = await api("/api/units");
+    crSetUnitOptions((d.units || []).map((u) => u.ten_don_vi));
+  } catch (e) { /* fallback: chi lay ten don vi tu du lieu bao cao khi tai */ }
+}
+function crFiltUnit(rows, getName) { return crUnit ? (rows || []).filter((r) => (getName(r) || "") === crUnit) : (rows || []); }
+function crUnitSuffix() { return crUnit ? " — Đơn vị: " + crUnit : ""; }
+function crKpiLd(d, units) {
+  if (!crUnit) { crSetKpi((d.tong_luot || 0).toLocaleString("vi-VN"), "Tổng lượt chăm sóc", (d.tong_diem || 0).toLocaleString("vi-VN"), "Số điểm đã chăm sóc"); return; }
+  const s = (k) => units.reduce((a, r) => a + (r[k] || 0), 0);
+  crSetKpi(s("luot").toLocaleString("vi-VN"), "Tổng lượt chăm sóc", s("diem").toLocaleString("vi-VN"), "Số điểm đã chăm sóc");
+}
+function crKpiNvkd(d, units) {
+  if (!crUnit) { const t = d.tong || {}; crSetKpi((t.sl_duq_cs || 0) + "/" + (t.sl_duq || 0), "ĐUQ đã chăm sóc", (t.sl_dbl_cs || 0) + "/" + (t.sl_dbl || 0), "ĐBL đã chăm sóc"); return; }
+  const s = (k) => units.reduce((a, r) => a + (r[k] || 0), 0);
+  crSetKpi(s("sl_duq_cs") + "/" + s("sl_duq"), "ĐUQ đã chăm sóc", s("sl_dbl_cs") + "/" + s("sl_dbl"), "ĐBL đã chăm sóc");
+}
 function careRepRange() {
   if ($("crMode").value === "month") {
     const v = $("crMonth").value;
@@ -18787,60 +18818,60 @@ function careRepMonth() {
 async function careRepLoadLd(p) {
   const k = p.from + "|" + p.to;
   if (!crLdCache || crLdCache.k !== k) crLdCache = { k, d: await api("/api/care/reports/duq?from=" + p.from + "&to=" + p.to) };
+  crSetUnitOptions((crLdCache.d.by_unit || []).map((r) => r.ten));
   return crLdCache.d;
 }
 async function careRepLoadNvkd(month) {
   if (!crNvkdCache || crNvkdCache.k !== month) crNvkdCache = { k: month, d: await api("/api/care/reports/nvkd?thang=" + month) };
+  crSetUnitOptions((crNvkdCache.d.by_unit || []).map((r) => r.ten));
   return crNvkdCache.d;
 }
 function crTyLe(v) { return v == null ? "—" : v + "%"; }
 function crSetKpi(a, aLbl, b, bLbl) { $("careRepTotal").textContent = a; $("careRepTotalLbl").textContent = aLbl; $("careRepPos").textContent = b; $("careRepPosLbl").textContent = bLbl; }
 function crTy(a, b) { return b > 0 ? (Math.round(a / b * 1000) / 10) + "%" : "—"; }
 function crRenderUnitLd(d, p) {
-  const u = d.by_unit || [];
+  const u = crFiltUnit(d.by_unit, (r) => r.ten);
   const sum = (k) => u.reduce((a, r) => a + (r[k] || 0), 0);
-  crSetKpi((d.tong_luot || 0).toLocaleString("vi-VN"), "Tổng lượt chăm sóc", (d.tong_diem || 0).toLocaleString("vi-VN"), "Số điểm đã chăm sóc");
+  crKpiLd(d, u);
   $("careRepHead").innerHTML = "<tr><th>Đơn vị</th><th>SL ĐUQ</th><th>ĐUQ đã CS</th><th>Tỷ lệ CS ĐUQ</th><th>Tổng lượt CS</th><th>Số điểm đã CS</th></tr>";
   let rows = u.map((r) => "<tr><td><b>" + esc(r.ten) + "</b></td><td>" + r.quy_mo_duq + "</td><td>" + r.duq_da_cs + (r.duq_mien_cs ? " <span class='desc'>(gồm " + r.duq_mien_cs + " miễn)</span>" : "") + "</td><td>" + crTyLe(r.ty_le_duq) + "</td><td>" + r.luot + "</td><td>" + r.diem + "</td></tr>").join("");
-  if (u.length) rows += "<tr style='font-weight:700;background:var(--blue-light)'><td>Tổng cộng</td><td>" + sum("quy_mo_duq") + "</td><td>" + sum("duq_da_cs") + "</td><td>" + crTy(sum("duq_da_cs"), sum("quy_mo_duq")) + "</td><td>" + sum("luot") + "</td><td>" + sum("diem") + "</td></tr>";
+  if (u.length > 1) rows += "<tr style='font-weight:700;background:var(--blue-light)'><td>Tổng cộng</td><td>" + sum("quy_mo_duq") + "</td><td>" + sum("duq_da_cs") + "</td><td>" + crTy(sum("duq_da_cs"), sum("quy_mo_duq")) + "</td><td>" + sum("luot") + "</td><td>" + sum("diem") + "</td></tr>";
   $("careRepBody").innerHTML = rows || "<tr><td colspan='6'>Không có dữ liệu trong khoảng đã chọn.</td></tr>";
   $("careRepPager").innerHTML = "";
-  setMsg($("careRepMsg"), "Báo cáo theo đơn vị " + p.from + " đến " + p.to + " — LĐ VNPT KV chăm sóc kênh ĐUQ (chỉ lượt thăm trực tiếp trong app). ĐUQ đã chăm sóc = có ít nhất 1 lượt thăm trong kỳ (kể cả điểm được miễn CS).", true);
+  setMsg($("careRepMsg"), "Báo cáo theo đơn vị " + p.from + " đến " + p.to + " — LĐ VNPT KV chăm sóc kênh ĐUQ (chỉ lượt thăm trực tiếp trong app). ĐUQ đã chăm sóc = có ít nhất 1 lượt thăm trong kỳ (kể cả điểm được miễn CS)." + crUnitSuffix(), true);
 }
 function crRenderUnitNvkd(d, month) {
-  const u = d.by_unit || [];
+  const u = crFiltUnit(d.by_unit, (r) => r.ten);
   const sum = (k) => u.reduce((a, r) => a + (r[k] || 0), 0);
-  const t = d.tong || {};
-  crSetKpi((t.sl_duq_cs || 0) + "/" + (t.sl_duq || 0), "ĐUQ đã chăm sóc", (t.sl_dbl_cs || 0) + "/" + (t.sl_dbl || 0), "ĐBL đã chăm sóc");
+  crKpiNvkd(d, u);
   $("careRepHead").innerHTML = "<tr><th>Đơn vị</th><th>SL ĐUQ</th><th>ĐUQ đã CS</th><th>Tỷ lệ CS ĐUQ</th><th>SL ĐBL</th><th>ĐBL đã CS</th><th>Tỷ lệ CS ĐBL</th></tr>";
   let rows = u.map((r) => "<tr><td><b>" + esc(r.ten) + "</b></td><td>" + r.sl_duq + "</td><td>" + r.sl_duq_cs + "</td><td>" + crTyLe(r.ty_le_duq) + "</td><td>" + r.sl_dbl + "</td><td>" + r.sl_dbl_cs + "</td><td>" + crTyLe(r.ty_le_dbl) + "</td></tr>").join("");
-  if (u.length) rows += "<tr style='font-weight:700;background:var(--blue-light)'><td>Tổng cộng</td><td>" + sum("sl_duq") + "</td><td>" + sum("sl_duq_cs") + "</td><td>" + crTy(sum("sl_duq_cs"), sum("sl_duq")) + "</td><td>" + sum("sl_dbl") + "</td><td>" + sum("sl_dbl_cs") + "</td><td>" + crTy(sum("sl_dbl_cs"), sum("sl_dbl")) + "</td></tr>";
+  if (u.length > 1) rows += "<tr style='font-weight:700;background:var(--blue-light)'><td>Tổng cộng</td><td>" + sum("sl_duq") + "</td><td>" + sum("sl_duq_cs") + "</td><td>" + crTy(sum("sl_duq_cs"), sum("sl_duq")) + "</td><td>" + sum("sl_dbl") + "</td><td>" + sum("sl_dbl_cs") + "</td><td>" + crTy(sum("sl_dbl_cs"), sum("sl_dbl")) + "</td></tr>";
   $("careRepBody").innerHTML = rows || "<tr><td colspan='7'>Không có dữ liệu trong tháng đã chọn" + (d.has_data ? "" : " (chưa có file kết quả chăm sóc tháng này)") + ".</td></tr>";
   $("careRepPager").innerHTML = "";
-  setMsg($("careRepMsg"), "Báo cáo theo đơn vị tháng " + month + " — NVKD chăm sóc kênh điểm bán (chỉ file kết quả chăm sóc import). ĐUQ đạt khi ≥ 2 ngày chăm sóc khác nhau trong tháng; ĐBL đạt khi ≥ 1 ngày.", true);
+  setMsg($("careRepMsg"), "Báo cáo theo đơn vị tháng " + month + " — NVKD chăm sóc kênh điểm bán (chỉ file kết quả chăm sóc import). ĐUQ đạt khi ≥ 2 ngày chăm sóc khác nhau trong tháng; ĐBL đạt khi ≥ 1 ngày." + crUnitSuffix(), true);
 }
 function crRenderPersonLd(d, p) {
-  const u = d.by_leader || [];
+  const u = crFiltUnit(d.by_leader, (r) => r.don_vi_ten);
   const sum = (k) => u.reduce((a, r) => a + (r[k] || 0), 0);
-  crSetKpi((d.tong_luot || 0).toLocaleString("vi-VN"), "Tổng lượt chăm sóc", (d.tong_diem || 0).toLocaleString("vi-VN"), "Số điểm đã chăm sóc");
+  crKpiLd(d, crFiltUnit(d.by_unit, (r) => r.ten));
   $("careRepHead").innerHTML = "<tr><th>Lãnh đạo đơn vị</th><th>Đơn vị</th><th>SL ĐUQ</th><th>ĐUQ đã CS</th><th>Tỷ lệ CS ĐUQ</th></tr>";
   let rows = u.map((r) => "<tr><td><b>" + esc(r.ten) + "</b></td><td>" + esc(r.don_vi_ten || "—") + "</td><td>" + r.quy_mo_duq + "</td><td>" + r.duq_da_cs + (r.duq_mien_cs ? " <span class='desc'>(gồm " + r.duq_mien_cs + " miễn)</span>" : "") + "</td><td>" + crTyLe(r.ty_le_duq) + "</td></tr>").join("");
-  if (u.length) rows += "<tr style='font-weight:700;background:var(--blue-light)'><td>Tổng cộng</td><td></td><td>" + sum("quy_mo_duq") + "</td><td>" + sum("duq_da_cs") + "</td><td>" + crTy(sum("duq_da_cs"), sum("quy_mo_duq")) + "</td></tr>";
+  if (u.length > 1) rows += "<tr style='font-weight:700;background:var(--blue-light)'><td>Tổng cộng</td><td></td><td>" + sum("quy_mo_duq") + "</td><td>" + sum("duq_da_cs") + "</td><td>" + crTy(sum("duq_da_cs"), sum("quy_mo_duq")) + "</td></tr>";
   $("careRepBody").innerHTML = rows || "<tr><td colspan='5'>Không có dữ liệu trong khoảng đã chọn.</td></tr>";
   $("careRepPager").innerHTML = "";
-  setMsg($("careRepMsg"), "Báo cáo theo Lãnh đạo " + p.from + " đến " + p.to + " — LĐ VNPT KV chăm sóc kênh ĐUQ (chỉ lượt thăm trực tiếp trong app).", true);
+  setMsg($("careRepMsg"), "Báo cáo theo Lãnh đạo " + p.from + " đến " + p.to + " — LĐ VNPT KV chăm sóc kênh ĐUQ (chỉ lượt thăm trực tiếp trong app)." + crUnitSuffix(), true);
 }
 function crRenderPersonNvkd(d, month) {
-  const u = d.by_nv || [];
+  const u = crFiltUnit(d.by_nv, (r) => r.ten_don_vi);
   const sum = (k) => u.reduce((a, r) => a + (r[k] || 0), 0);
-  const t = d.tong || {};
-  crSetKpi((t.sl_duq_cs || 0) + "/" + (t.sl_duq || 0), "ĐUQ đã chăm sóc", (t.sl_dbl_cs || 0) + "/" + (t.sl_dbl || 0), "ĐBL đã chăm sóc");
+  crKpiNvkd(d, crFiltUnit(d.by_unit, (r) => r.ten));
   $("careRepHead").innerHTML = "<tr><th>Nhân viên quản lý</th><th>Đơn vị</th><th>SL ĐUQ</th><th>ĐUQ đã CS</th><th>Tỷ lệ CS ĐUQ</th><th>SL ĐBL</th><th>ĐBL đã CS</th><th>Tỷ lệ CS ĐBL</th></tr>";
   let rows = u.map((r) => "<tr><td><b>" + esc(r.ten_nv) + "</b></td><td>" + esc(r.ten_don_vi || "—") + "</td><td>" + r.sl_duq + "</td><td>" + r.sl_duq_cs + "</td><td>" + crTyLe(r.ty_le_duq) + "</td><td>" + r.sl_dbl + "</td><td>" + r.sl_dbl_cs + "</td><td>" + crTyLe(r.ty_le_dbl) + "</td></tr>").join("");
-  if (u.length) rows += "<tr style='font-weight:700;background:var(--blue-light)'><td>Tổng cộng</td><td></td><td>" + sum("sl_duq") + "</td><td>" + sum("sl_duq_cs") + "</td><td>" + crTy(sum("sl_duq_cs"), sum("sl_duq")) + "</td><td>" + sum("sl_dbl") + "</td><td>" + sum("sl_dbl_cs") + "</td><td>" + crTy(sum("sl_dbl_cs"), sum("sl_dbl")) + "</td></tr>";
+  if (u.length > 1) rows += "<tr style='font-weight:700;background:var(--blue-light)'><td>Tổng cộng</td><td></td><td>" + sum("sl_duq") + "</td><td>" + sum("sl_duq_cs") + "</td><td>" + crTy(sum("sl_duq_cs"), sum("sl_duq")) + "</td><td>" + sum("sl_dbl") + "</td><td>" + sum("sl_dbl_cs") + "</td><td>" + crTy(sum("sl_dbl_cs"), sum("sl_dbl")) + "</td></tr>";
   $("careRepBody").innerHTML = rows || "<tr><td colspan='8'>Không có dữ liệu trong tháng đã chọn" + (d.has_data ? "" : " (chưa có file kết quả chăm sóc tháng này)") + ".</td></tr>";
   $("careRepPager").innerHTML = "";
-  setMsg($("careRepMsg"), "Báo cáo theo nhân viên quản lý tháng " + month + " — NVKD chăm sóc kênh điểm bán (chỉ file kết quả chăm sóc import). ĐUQ đạt khi ≥ 2 ngày chăm sóc khác nhau trong tháng; ĐBL đạt khi ≥ 1 ngày.", true);
+  setMsg($("careRepMsg"), "Báo cáo theo nhân viên quản lý tháng " + month + " — NVKD chăm sóc kênh điểm bán (chỉ file kết quả chăm sóc import). ĐUQ đạt khi ≥ 2 ngày chăm sóc khác nhau trong tháng; ĐBL đạt khi ≥ 1 ngày." + crUnitSuffix(), true);
 }
 function crDetailRowHtml(r) {
   if (crKind === "ld") return "<tr><td>" + esc(r.ma_kenh) + "</td><td><b>" + esc(r.ten) + "</b></td><td>" + esc(r.don_vi_ten) + "</td><td>" + esc(r.lanh_dao || "—") + "</td><td>" + r.luot + "</td><td>" + (r.lan_cuoi ? esc(r.lan_cuoi) : "—") + "</td><td>" + (r.mien_cs ? "Miễn CS" : (r.luot > 0 ? "Đã chăm sóc" : "Chưa chăm sóc")) + "</td></tr>";
@@ -18868,6 +18899,7 @@ async function crShowUnit() {
       setMsg($("careRepMsg"), "Đang tải báo cáo theo đơn vị…");
       crRenderUnitNvkd(await careRepLoadNvkd(month), month);
     }
+    crView = "unit";
   } catch (e) { setMsg($("careRepMsg"), e.message, false); }
 }
 async function crShowPerson() {
@@ -18883,6 +18915,7 @@ async function crShowPerson() {
       setMsg($("careRepMsg"), "Đang tải báo cáo theo nhân viên…");
       crRenderPersonNvkd(await careRepLoadNvkd(month), month);
     }
+    crView = "person";
   } catch (e) { setMsg($("careRepMsg"), e.message, false); }
 }
 async function crShowDetail() {
@@ -18893,23 +18926,24 @@ async function crShowDetail() {
       const p = careRepRange();
       if (!p) { setMsg($("careRepMsg"), "Hãy chọn khoảng ngày hoặc tháng cần xem báo cáo.", false); return; }
       const d = await careRepLoadLd(p);
-      crSetKpi((d.tong_luot || 0).toLocaleString("vi-VN"), "Tổng lượt chăm sóc", (d.tong_diem || 0).toLocaleString("vi-VN"), "Số điểm đã chăm sóc");
+      crKpiLd(d, crFiltUnit(d.by_unit, (r) => r.ten));
       $("careRepHead").innerHTML = "<tr><th>Mã điểm bán</th><th>Điểm bán</th><th>Đơn vị</th><th>Lãnh đạo</th><th>Số lượt CS</th><th>Lần CS gần nhất</th><th>Trạng thái</th></tr>";
-      crDetailRows = df === "chua" ? (d.chua_cs || []) : df === "da" ? (d.da_cs || []) : [...(d.da_cs || []), ...(d.chua_cs || [])];
+      crDetailRows = crFiltUnit(df === "chua" ? (d.chua_cs || []) : df === "da" ? (d.da_cs || []) : [...(d.da_cs || []), ...(d.chua_cs || [])], (r) => r.don_vi_ten);
       crDetailPage = 1;
       crRenderDetailPage();
-      setMsg($("careRepMsg"), (df === "da" ? "ĐUQ đã chăm sóc: " : df === "chua" ? "ĐUQ chưa chăm sóc: " : "Tất cả kênh ĐUQ: ") + crDetailRows.length + " điểm trong " + p.from + " đến " + p.to + " (15 điểm/trang). Đã chăm sóc = có ít nhất 1 lượt thăm trong kỳ (kể cả điểm được miễn CS); cột Lần CS gần nhất ở danh sách chưa chăm sóc là lần thăm gần nhất từ trước đến nay.", true);
+      crView = "detail";
+      setMsg($("careRepMsg"), (df === "da" ? "ĐUQ đã chăm sóc: " : df === "chua" ? "ĐUQ chưa chăm sóc: " : "Tất cả kênh ĐUQ: ") + crDetailRows.length + " điểm trong " + p.from + " đến " + p.to + " (15 điểm/trang). Đã chăm sóc = có ít nhất 1 lượt thăm trong kỳ (kể cả điểm được miễn CS); cột Lần CS gần nhất ở danh sách chưa chăm sóc là lần thăm gần nhất từ trước đến nay." + crUnitSuffix(), true);
     } else {
       const month = careRepMonth();
       if (!month) { setMsg($("careRepMsg"), "Hãy chọn tháng cần xem báo cáo.", false); return; }
       const d = await careRepLoadNvkd(month);
-      const t = d.tong || {};
-      crSetKpi((t.sl_duq_cs || 0) + "/" + (t.sl_duq || 0), "ĐUQ đã chăm sóc", (t.sl_dbl_cs || 0) + "/" + (t.sl_dbl || 0), "ĐBL đã chăm sóc");
+      crKpiNvkd(d, crFiltUnit(d.by_unit, (r) => r.ten));
       $("careRepHead").innerHTML = "<tr><th>Mã điểm bán</th><th>Điểm bán</th><th>Loại</th><th>Đơn vị</th><th>NV quản lý</th><th>Số ngày CS</th><th>Lần CS gần nhất</th><th>Trạng thái</th></tr>";
-      crDetailRows = df === "chua" ? (d.chua_cs || []) : df === "da" ? (d.da_cs || []) : [...(d.da_cs || []), ...(d.chua_cs || [])];
+      crDetailRows = crFiltUnit(df === "chua" ? (d.chua_cs || []) : df === "da" ? (d.da_cs || []) : [...(d.da_cs || []), ...(d.chua_cs || [])], (r) => r.don_vi_ten);
       crDetailPage = 1;
       crRenderDetailPage();
-      setMsg($("careRepMsg"), (df === "da" ? "Kênh đã chăm sóc: " : df === "chua" ? "Kênh chưa chăm sóc: " : "Tất cả kênh: ") + crDetailRows.length + " điểm trong tháng " + month + " (15 điểm/trang). ĐUQ đạt khi ≥ 2 ngày chăm sóc khác nhau trong tháng; ĐBL đạt khi ≥ 1 ngày.", true);
+      crView = "detail";
+      setMsg($("careRepMsg"), (df === "da" ? "Kênh đã chăm sóc: " : df === "chua" ? "Kênh chưa chăm sóc: " : "Tất cả kênh: ") + crDetailRows.length + " điểm trong tháng " + month + " (15 điểm/trang). ĐUQ đạt khi ≥ 2 ngày chăm sóc khác nhau trong tháng; ĐBL đạt khi ≥ 1 ngày." + crUnitSuffix(), true);
     }
   } catch (e) { setMsg($("careRepMsg"), e.message, false); }
 }
@@ -18917,6 +18951,12 @@ $("careRepUnitBtn").addEventListener("click", crShowUnit);
 $("careRepPersonBtn").addEventListener("click", crShowPerson);
 $("careRepDetailBtn").addEventListener("click", crShowDetail);
 $("crDetailFilter").addEventListener("change", () => { if (crDetailRows.length) crShowDetail(); });
+$("crUnitFilter").addEventListener("change", () => {
+  crUnit = $("crUnitFilter").value;
+  if (crView === "unit") crShowUnit();
+  else if (crView === "person") crShowPerson();
+  else if (crView === "detail") crShowDetail();
+});
 $("crKind").addEventListener("change", () => {
   crKind = $("crKind").value;
   if (crKind === "nvkd") { $("crMode").value = "month"; $("crMode").disabled = true; $("crNvkdNote").classList.remove("hidden"); }
@@ -18928,6 +18968,7 @@ $("crKind").addEventListener("change", () => {
   $("careRepPager").innerHTML = "";
   $("careRepTotal").textContent = "—"; $("careRepPos").textContent = "—";
   crDetailRows = [];
+  crView = null;
   setMsg($("careRepMsg"), "");
 });
 $("careRepExportBtn").addEventListener("click", async () => {
@@ -18937,70 +18978,80 @@ $("careRepExportBtn").addEventListener("click", async () => {
       const p = careRepRange();
       if (!p) { setMsg($("careRepMsg"), "Hãy chọn khoảng ngày hoặc tháng cần xem báo cáo.", false); return; }
       const d = await careRepLoadLd(p);
+      const fu = crFiltUnit(d.by_unit, (r) => r.ten);
+      const fl = crFiltUnit(d.by_leader, (r) => r.don_vi_ten);
+      const fda = crFiltUnit(d.da_cs, (r) => r.don_vi_ten);
+      const fchua = crFiltUnit(d.chua_cs, (r) => r.don_vi_ten);
       const wb = XLSX.utils.book_new();
       const wsU = XLSX.utils.aoa_to_sheet([
         ["BÁO CÁO CHĂM SÓC KÊNH ĐUQ CỦA LĐ VNPT KV — NGUỒN: LƯỢT THĂM TRỰC TIẾP TRONG APP"],
         ["Khoảng thời gian", p.from + " đến " + p.to],
+        ["Lọc theo đơn vị", crUnit || "Tất cả đơn vị"],
         [],
         ["Đơn vị", "SL ĐUQ", "ĐUQ đã CS", "Tỷ lệ CS ĐUQ (%)", "Tổng lượt CS", "Số điểm đã CS"],
-        ...(d.by_unit || []).map((r) => [r.ten, r.quy_mo_duq, r.duq_da_cs, r.ty_le_duq, r.luot, r.diem]),
+        ...fu.map((r) => [r.ten, r.quy_mo_duq, r.duq_da_cs, r.ty_le_duq, r.luot, r.diem]),
       ]);
       wsU["!cols"] = [{ wch: 24 }, { wch: 10 }, { wch: 12 }, { wch: 16 }, { wch: 13 }, { wch: 14 }];
       XLSX.utils.book_append_sheet(wb, wsU, "TheoDonVi");
       const wsL = XLSX.utils.aoa_to_sheet([
         ["Lãnh đạo đơn vị", "Đơn vị", "SL ĐUQ", "ĐUQ đã CS", "Tỷ lệ CS ĐUQ (%)"],
-        ...(d.by_leader || []).map((r) => [r.ten, r.don_vi_ten || "", r.quy_mo_duq, r.duq_da_cs, r.ty_le_duq]),
+        ...fl.map((r) => [r.ten, r.don_vi_ten || "", r.quy_mo_duq, r.duq_da_cs, r.ty_le_duq]),
       ]);
       wsL["!cols"] = [{ wch: 24 }, { wch: 22 }, { wch: 10 }, { wch: 12 }, { wch: 16 }];
       XLSX.utils.book_append_sheet(wb, wsL, "TheoLanhDao");
       const wsDa = XLSX.utils.aoa_to_sheet([
         ["Mã điểm bán", "Điểm bán", "Đơn vị", "Lãnh đạo", "Số lượt CS", "Lần CS gần nhất", "Trạng thái"],
-        ...(d.da_cs || []).map((r) => [r.ma_kenh, r.ten, r.don_vi_ten, r.lanh_dao || "", r.luot, r.lan_cuoi || "", r.mien_cs ? "Miễn CS" : "Đã chăm sóc"]),
+        ...fda.map((r) => [r.ma_kenh, r.ten, r.don_vi_ten, r.lanh_dao || "", r.luot, r.lan_cuoi || "", r.mien_cs ? "Miễn CS" : "Đã chăm sóc"]),
       ]);
       wsDa["!cols"] = [{ wch: 14 }, { wch: 28 }, { wch: 22 }, { wch: 20 }, { wch: 12 }, { wch: 20 }, { wch: 14 }];
       XLSX.utils.book_append_sheet(wb, wsDa, "DUQDaCS");
       const wsChua = XLSX.utils.aoa_to_sheet([
         ["Mã điểm bán", "Điểm bán", "Đơn vị", "Lãnh đạo", "Số lượt CS", "Lần CS gần nhất", "Trạng thái"],
-        ...(d.chua_cs || []).map((r) => [r.ma_kenh, r.ten, r.don_vi_ten, r.lanh_dao || "", r.luot, r.lan_cuoi || "", "Chưa chăm sóc"]),
+        ...fchua.map((r) => [r.ma_kenh, r.ten, r.don_vi_ten, r.lanh_dao || "", r.luot, r.lan_cuoi || "", "Chưa chăm sóc"]),
       ]);
       wsChua["!cols"] = [{ wch: 14 }, { wch: 28 }, { wch: 22 }, { wch: 20 }, { wch: 12 }, { wch: 20 }, { wch: 14 }];
       XLSX.utils.book_append_sheet(wb, wsChua, "DUQChuaCS");
       XLSX.writeFile(wb, "Bao_cao_cham_soc_LD_DUQ_" + p.from + "_den_" + p.to + ".xlsx");
-      setMsg($("careRepMsg"), "Đã xuất file Excel báo cáo LĐ chăm sóc kênh ĐUQ (" + (d.da_cs || []).length + " ĐUQ đã CS, " + (d.chua_cs || []).length + " ĐUQ chưa CS).");
+      setMsg($("careRepMsg"), "Đã xuất file Excel báo cáo LĐ chăm sóc kênh ĐUQ (" + fda.length + " ĐUQ đã CS, " + fchua.length + " ĐUQ chưa CS)." + crUnitSuffix());
     } else {
       const month = careRepMonth();
       if (!month) { setMsg($("careRepMsg"), "Hãy chọn tháng cần xem báo cáo.", false); return; }
       const d = await careRepLoadNvkd(month);
+      const fu = crFiltUnit(d.by_unit, (r) => r.ten);
+      const fn = crFiltUnit(d.by_nv, (r) => r.ten_don_vi);
+      const fda = crFiltUnit(d.da_cs, (r) => r.don_vi_ten);
+      const fchua = crFiltUnit(d.chua_cs, (r) => r.don_vi_ten);
       const wb = XLSX.utils.book_new();
       const wsU = XLSX.utils.aoa_to_sheet([
         ["BÁO CÁO CHĂM SÓC KÊNH ĐIỂM BÁN CỦA NVKD — NGUỒN: FILE KẾT QUẢ CHĂM SÓC IMPORT"],
         ["Tháng", month],
+        ["Lọc theo đơn vị", crUnit || "Tất cả đơn vị"],
         [],
         ["Đơn vị", "SL ĐUQ", "ĐUQ đã CS", "Tỷ lệ CS ĐUQ (%)", "SL ĐBL", "ĐBL đã CS", "Tỷ lệ CS ĐBL (%)"],
-        ...(d.by_unit || []).map((r) => [r.ten, r.sl_duq, r.sl_duq_cs, r.ty_le_duq, r.sl_dbl, r.sl_dbl_cs, r.ty_le_dbl]),
+        ...fu.map((r) => [r.ten, r.sl_duq, r.sl_duq_cs, r.ty_le_duq, r.sl_dbl, r.sl_dbl_cs, r.ty_le_dbl]),
       ]);
       wsU["!cols"] = [{ wch: 24 }, { wch: 10 }, { wch: 12 }, { wch: 16 }, { wch: 10 }, { wch: 12 }, { wch: 16 }];
       XLSX.utils.book_append_sheet(wb, wsU, "TheoDonVi");
       const wsN = XLSX.utils.aoa_to_sheet([
         ["Nhân viên quản lý", "Đơn vị", "SL ĐUQ", "ĐUQ đã CS", "Tỷ lệ CS ĐUQ (%)", "SL ĐBL", "ĐBL đã CS", "Tỷ lệ CS ĐBL (%)"],
-        ...(d.by_nv || []).map((r) => [r.ten_nv, r.ten_don_vi || "", r.sl_duq, r.sl_duq_cs, r.ty_le_duq, r.sl_dbl, r.sl_dbl_cs, r.ty_le_dbl]),
+        ...fn.map((r) => [r.ten_nv, r.ten_don_vi || "", r.sl_duq, r.sl_duq_cs, r.ty_le_duq, r.sl_dbl, r.sl_dbl_cs, r.ty_le_dbl]),
       ]);
       wsN["!cols"] = [{ wch: 24 }, { wch: 22 }, { wch: 10 }, { wch: 12 }, { wch: 16 }, { wch: 10 }, { wch: 12 }, { wch: 16 }];
       XLSX.utils.book_append_sheet(wb, wsN, "TheoNVKD");
       const wsDa = XLSX.utils.aoa_to_sheet([
         ["Mã điểm bán", "Điểm bán", "Loại", "Đơn vị", "NV quản lý", "Số ngày CS", "Lần CS gần nhất", "Trạng thái"],
-        ...(d.da_cs || []).map((r) => [r.ma_kenh, r.ten, r.loai, r.don_vi_ten, r.nv_quan_ly || "", r.so_ngay, r.lan_cuoi || "", "Đã chăm sóc"]),
+        ...fda.map((r) => [r.ma_kenh, r.ten, r.loai, r.don_vi_ten, r.nv_quan_ly || "", r.so_ngay, r.lan_cuoi || "", "Đã chăm sóc"]),
       ]);
       wsDa["!cols"] = [{ wch: 14 }, { wch: 28 }, { wch: 8 }, { wch: 22 }, { wch: 20 }, { wch: 12 }, { wch: 20 }, { wch: 14 }];
       XLSX.utils.book_append_sheet(wb, wsDa, "DaCS");
       const wsChua = XLSX.utils.aoa_to_sheet([
         ["Mã điểm bán", "Điểm bán", "Loại", "Đơn vị", "NV quản lý", "Số ngày CS", "Lần CS gần nhất", "Trạng thái"],
-        ...(d.chua_cs || []).map((r) => [r.ma_kenh, r.ten, r.loai, r.don_vi_ten, r.nv_quan_ly || "", r.so_ngay, r.lan_cuoi || "", "Chưa chăm sóc"]),
+        ...fchua.map((r) => [r.ma_kenh, r.ten, r.loai, r.don_vi_ten, r.nv_quan_ly || "", r.so_ngay, r.lan_cuoi || "", "Chưa chăm sóc"]),
       ]);
       wsChua["!cols"] = [{ wch: 14 }, { wch: 28 }, { wch: 8 }, { wch: 22 }, { wch: 20 }, { wch: 12 }, { wch: 20 }, { wch: 14 }];
       XLSX.utils.book_append_sheet(wb, wsChua, "ChuaCS");
       XLSX.writeFile(wb, "Bao_cao_cham_soc_NVKD_" + month + ".xlsx");
-      setMsg($("careRepMsg"), "Đã xuất file Excel báo cáo NVKD chăm sóc kênh (" + (d.da_cs || []).length + " kênh đã CS, " + (d.chua_cs || []).length + " kênh chưa CS).");
+      setMsg($("careRepMsg"), "Đã xuất file Excel báo cáo NVKD chăm sóc kênh (" + fda.length + " kênh đã CS, " + fchua.length + " kênh chưa CS)." + crUnitSuffix());
     }
   } catch (e) { setMsg($("careRepMsg"), e.message, false); }
 });
