@@ -2656,32 +2656,19 @@ export default {
       // deu tinh (khong loc trang thai/anh/toa do); mau so chi tu bang kenh_ban
       // cua thang + diem chi co trong file CS. DUQ >= 2 ngay khac nhau/thang,
       // DBL >= 1 ngay/thang; ky nam thi dat neu dat chuan o it nhat 1 thang.
-      if (path === "/api/care-nvql" && method === "GET") {
-        if (!hasModule(me, "salesdash")) return err("Tai khoan khong co quyen xem Dashboard ban hang", 403);
-        const ky = url.searchParams.get("ky") === "nam" ? "nam" : "thang";
-        const nowS = saigonNow();
-        let thang = String(url.searchParams.get("thang") || "").trim();
-        if (!/^\d{4}-\d{2}$/.test(thang)) thang = nowS.slice(0, 7);
-        let nam = parseInt(url.searchParams.get("nam"), 10);
-        if (!nam || nam < 2000 || nam > 2100) nam = Number(nowS.slice(0, 4));
-        const curMonths = ky === "nam"
-          ? Array.from({ length: 12 }, (_, i) => nam + "-" + String(i + 1).padStart(2, "0"))
-          : [thang];
-        const periodLabel = ky === "nam" ? "năm " + nam : "tháng " + Number(thang.slice(5, 7)) + "/" + thang.slice(0, 4);
+      // Tinh toan cham soc NVKD tu du lieu import CSKBH (dung chung cho
+      // /api/care-nvql va /api/care/reports/nvkd): vu tru diem ban tu bang
+      // kenh_ban thang gan nhat trong ky + diem chi co trong file CS; moi
+      // dong CS deu tinh, dem theo ngay khac nhau; DUQ >= 2 ngay/thang,
+      // DBL >= 1 ngay/thang. Tra ve posMap (moi diem co ten + days {thang:Set})
+      // cung by_unit/by_nv/tong/diag.
+      const buildCareNvkd = async (env, curMonths, scopeUnitIds) => {
+        const inScope = (duid) => scopeUnitIds === null || (duid != null && scopeUnitIds.includes(duid));
         const normU = (s) => String(s == null ? "" : s).trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[–—−‐‒]/g, "-").replace(/\s+/g, " ").replace(/\s*-\s*/g, "-");
         const allUnits = (await env.DB.prepare("SELECT id, ten_don_vi FROM don_vi").all()).results || [];
         const unitNameToId = {};
         const duidToName = {};
         for (const u of allUnits) { unitNameToId[normU(u.ten_don_vi)] = u.id; duidToName[u.id] = u.ten_don_vi; }
-        let scopeUnitIds = null;
-        const leaderScoped = isLeaderLike && me.don_vi_id;
-        if (leaderScoped) {
-          const urs = (await env.DB.prepare(unitSubtreeCTE() + " SELECT d.id, d.ten_don_vi FROM don_vi d WHERE d.id IN (SELECT id FROM subtree)").bind(me.don_vi_id).all()).results || [];
-          scopeUnitIds = urs.map((u) => u.id);
-        } else if (!isPrivileged) {
-          scopeUnitIds = me.don_vi_id ? [me.don_vi_id] : [];
-        }
-        const inScope = (duid) => scopeUnitIds === null || (duid != null && scopeUnitIds.includes(duid));
         const normE2 = (s) => String(s == null ? "" : s).trim().toUpperCase().replace(/\s+/g, "");
         const resolveType = (hang, loai) => {
           const h = normLoaiKenh(hang);
@@ -2707,7 +2694,7 @@ export default {
           return null;
         };
         const newPos = (key, p) => {
-          const o = { code: "", eload: "", don_vi_id: null, ten_don_vi: "", type: "", mgr: "", mgrTen: "", days: {}, ...p };
+          const o = { code: "", eload: "", ten: "", don_vi_id: null, ten_don_vi: "", type: "", mgr: "", mgrTen: "", days: {}, ...p };
           posMap.set(key, o);
           registerKeys(key, o.code, o.eload);
           return o;
@@ -2727,13 +2714,14 @@ export default {
             if (!key) {
               key = code ? "mk:" + code : (el ? "el:" + el : null);
               if (!key) continue;
-              newPos(key, { code, eload: el, don_vi_id: duid, ten_don_vi: duid != null ? (duidToName[duid] || "") : (r.don_vi || ""), type: tp, mgr: normE2(r.ma_nv_quan_ly), mgrTen: r.ten_nv_bh ? String(r.ten_nv_bh).trim() : "" });
+              newPos(key, { code, eload: el, ten: r.ten_diem_ban ? String(r.ten_diem_ban).trim() : "", don_vi_id: duid, ten_don_vi: duid != null ? (duidToName[duid] || "") : (r.don_vi || ""), type: tp, mgr: normE2(r.ma_nv_quan_ly), mgrTen: r.ten_nv_bh ? String(r.ten_nv_bh).trim() : "" });
               if (code) kbCodeToKey.set(code, key);
             } else {
               const p = posMap.get(key);
               registerKeys(key, code, el);
               if (code) kbCodeToKey.set(code, key);
               if (!p.type && tp) p.type = tp;
+              if (!p.ten && r.ten_diem_ban) p.ten = String(r.ten_diem_ban).trim();
               if (p.don_vi_id == null && duid != null) { p.don_vi_id = duid; p.ten_don_vi = duidToName[duid] || r.don_vi || p.ten_don_vi; }
               if (!p.mgr && normE2(r.ma_nv_quan_ly)) p.mgr = normE2(r.ma_nv_quan_ly);
               if (!p.mgrTen && r.ten_nv_bh) p.mgrTen = String(r.ten_nv_bh).trim();
@@ -2786,12 +2774,13 @@ export default {
             if (!p) {
               key = code ? "mk:" + code : "el:" + el;
               const duid = unitNameToId[normU(r.phong_bhkv)] || null;
-              p = newPos(key, { code, eload: el, don_vi_id: duid, ten_don_vi: duid != null ? (duidToName[duid] || "") : (r.phong_bhkv || ""), type: normLoaiKenh(r.loai_diem_ban), mgr: nvCode, mgrTen: r.nhan_vien_quan_ly ? String(r.nhan_vien_quan_ly).trim() : "" });
+              p = newPos(key, { code, eload: el, ten: r.ten_diem_ban ? String(r.ten_diem_ban).trim() : "", don_vi_id: duid, ten_don_vi: duid != null ? (duidToName[duid] || "") : (r.phong_bhkv || ""), type: normLoaiKenh(r.loai_diem_ban), mgr: nvCode, mgrTen: r.nhan_vien_quan_ly ? String(r.nhan_vien_quan_ly).trim() : "" });
             } else {
               registerKeys(key, code, el);
             }
             if (!p.mgr && nvCode) { p.mgr = nvCode; p.mgrTen = r.nhan_vien_quan_ly ? String(r.nhan_vien_quan_ly).trim() : p.mgrTen; }
             if (!p.type) p.type = normLoaiKenh(r.loai_diem_ban);
+            if (!p.ten && r.ten_diem_ban) p.ten = String(r.ten_diem_ban).trim();
             if (p.don_vi_id == null) {
               const duid = unitNameToId[normU(r.phong_bhkv)] || null;
               if (duid != null) { p.don_vi_id = duid; p.ten_don_vi = duidToName[duid] || p.ten_don_vi; }
@@ -2847,8 +2836,31 @@ export default {
         const tong = by_unit.reduce((t, u) => ({ sl_duq: t.sl_duq + u.sl_duq, sl_duq_cs: t.sl_duq_cs + u.sl_duq_cs, sl_dbl: t.sl_dbl + u.sl_dbl, sl_dbl_cs: t.sl_dbl_cs + u.sl_dbl_cs }), { sl_duq: 0, sl_duq_cs: 0, sl_dbl: 0, sl_dbl_cs: 0 });
         tong.ty_le_duq = rate1(tong.sl_duq_cs, tong.sl_duq);
         tong.ty_le_dbl = rate1(tong.sl_dbl_cs, tong.sl_dbl);
-        const statusTop = Object.entries(diag.status_top).sort((a, b) => b[1] - a[1]).slice(0, 6);
-        return json({ ok: true, ky, thang: ky === "thang" ? curMonths[0] : null, nam: ky === "nam" ? nam : null, period_label: periodLabel, has_data: tables.length > 0, tables, care_rows: careRows, valid_rows: validRows, by_unit, by_nv, tong, meta: { pos_no_mgr: posNoMgr, pos_unclassified: posUnclassified }, diag: { tables, care_rows: careRows, valid_rows: validRows, matched_kb_code: diag.matched_kb, matched_phone: diag.matched_phone, matched_code_other: diag.matched_code, matched_new: diag.matched_new, rows_no_key: diag.rows_no_key, date_bad: diag.date_bad, status_top: statusTop } });
+        return { posMap, by_unit, by_nv, tong, tables, careRows, validRows, meta: { pos_no_mgr: posNoMgr, pos_unclassified: posUnclassified }, diag };
+      };
+      if (path === "/api/care-nvql" && method === "GET") {
+        if (!hasModule(me, "salesdash")) return err("Tai khoan khong co quyen xem Dashboard ban hang", 403);
+        const ky = url.searchParams.get("ky") === "nam" ? "nam" : "thang";
+        const nowS = saigonNow();
+        let thang = String(url.searchParams.get("thang") || "").trim();
+        if (!/^\d{4}-\d{2}$/.test(thang)) thang = nowS.slice(0, 7);
+        let nam = parseInt(url.searchParams.get("nam"), 10);
+        if (!nam || nam < 2000 || nam > 2100) nam = Number(nowS.slice(0, 4));
+        const curMonths = ky === "nam"
+          ? Array.from({ length: 12 }, (_, i) => nam + "-" + String(i + 1).padStart(2, "0"))
+          : [thang];
+        const periodLabel = ky === "nam" ? "năm " + nam : "tháng " + Number(thang.slice(5, 7)) + "/" + thang.slice(0, 4);
+        let scopeUnitIds = null;
+        const leaderScoped = isLeaderLike && me.don_vi_id;
+        if (leaderScoped) {
+          const urs = (await env.DB.prepare(unitSubtreeCTE() + " SELECT d.id, d.ten_don_vi FROM don_vi d WHERE d.id IN (SELECT id FROM subtree)").bind(me.don_vi_id).all()).results || [];
+          scopeUnitIds = urs.map((u) => u.id);
+        } else if (!isPrivileged) {
+          scopeUnitIds = me.don_vi_id ? [me.don_vi_id] : [];
+        }
+        const r = await buildCareNvkd(env, curMonths, scopeUnitIds);
+        const statusTop = Object.entries(r.diag.status_top).sort((a, b) => b[1] - a[1]).slice(0, 6);
+        return json({ ok: true, ky, thang: ky === "thang" ? curMonths[0] : null, nam: ky === "nam" ? nam : null, period_label: periodLabel, has_data: r.tables.length > 0, tables: r.tables, care_rows: r.careRows, valid_rows: r.validRows, by_unit: r.by_unit, by_nv: r.by_nv, tong: r.tong, meta: r.meta, diag: { tables: r.tables, care_rows: r.careRows, valid_rows: r.validRows, matched_kb_code: r.diag.matched_kb, matched_phone: r.diag.matched_phone, matched_code_other: r.diag.matched_code, matched_new: r.diag.matched_new, rows_no_key: r.diag.rows_no_key, date_bad: r.diag.date_bad, status_top: statusTop } });
       }
 
       // ---- Dong bo du lieu tu Google Sheet (module 5.10) ----
@@ -6952,7 +6964,7 @@ function normKbKey(s) {
         await ensureCareTables(env);
         const from = url.searchParams.get("from") || "0000-01-01";
         const to = url.searchParams.get("to") || "9999-12-31";
-        if (isLeaderLike && !me.don_vi_id) return json({ ok: true, tong_luot: 0, tong_diem: 0, by_unit: [], da_cs: [], chua_cs: [] });
+        if (isLeaderLike && !me.don_vi_id) return json({ ok: true, tong_luot: 0, tong_diem: 0, by_unit: [], by_leader: [], da_cs: [], chua_cs: [] });
         let scopeUnitIds = null;
         if (isLeaderLike) {
           const urs = (await env.DB.prepare(unitSubtreeCTE() + " SELECT id FROM don_vi WHERE id IN (SELECT id FROM subtree)").bind(me.don_vi_id).all()).results || [];
@@ -6964,8 +6976,9 @@ function normKbKey(s) {
         for (const u of allUnits) duidToName[u.id] = u.ten_don_vi;
         const normE = (v) => String(v == null ? "" : v).trim().toUpperCase().replace(/\s+/g, "");
         const posRows = (await env.DB.prepare(
-          "SELECT u.id, u.ho_ten, u.ten_nhan_vien, u.ma_kenh, u.so_eload, u.don_vi_id, u.loai_kenh, u.mien_cham_soc, d.ten_don_vi AS don_vi_ten " +
-          "FROM nguoi_dung u LEFT JOIN don_vi d ON d.id = u.don_vi_id " +
+          "SELECT u.id, u.ho_ten, u.ten_nhan_vien, u.ma_kenh, u.so_eload, u.don_vi_id, u.loai_kenh, u.mien_cham_soc, d.ten_don_vi AS don_vi_ten, " +
+          "u.leader_id, l.ho_ten AS leader_ho_ten, l.ten_nhan_vien AS leader_ten_nv, ld.ten_don_vi AS leader_don_vi_ten " +
+          "FROM nguoi_dung u LEFT JOIN don_vi d ON d.id = u.don_vi_id LEFT JOIN nguoi_dung l ON l.id = u.leader_id LEFT JOIN don_vi ld ON ld.id = l.don_vi_id " +
           "WHERE u.role = 'user' AND u.so_eload IS NOT NULL AND TRIM(u.so_eload) != ''"
         ).all()).results || [];
         const posByEload = {};
@@ -7011,16 +7024,53 @@ function normKbKey(s) {
           ty_le_dbl: a.quy_mo_dbl > 0 ? Math.round(a.dbl_da_cs / a.quy_mo_dbl * 1000) / 10 : null,
           luot: a.luot, diem: a.diem.size,
         })).sort((x, y) => (y.ty_le_duq || 0) - (x.ty_le_duq || 0) || String(x.ten).localeCompare(String(y.ten), "vi"));
+        const leaderName = (p) => (p.leader_ten_nv || p.leader_ho_ten || "").trim();
+        const leaderAgg = {};
+        for (const p of uni) {
+          if (!isDuq(p)) continue;
+          const vis = !!visMap[p.id];
+          const k = p.leader_id == null ? "null" : p.leader_id;
+          const a = leaderAgg[k] || (leaderAgg[k] = { leader_id: p.leader_id == null ? null : p.leader_id, ten: leaderName(p) || "Chưa gán lãnh đạo", don_vi_ten: p.leader_don_vi_ten || "", quy_mo_duq: 0, duq_da_cs: 0, duq_mien_cs: 0 });
+          a.quy_mo_duq++; if (vis || p.mien_cham_soc) a.duq_da_cs++; if (p.mien_cham_soc) a.duq_mien_cs++;
+        }
+        const byLeader = Object.values(leaderAgg).map((a) => ({ ...a, ty_le_duq: a.quy_mo_duq > 0 ? Math.round(a.duq_da_cs / a.quy_mo_duq * 1000) / 10 : null })).sort((x, y) => (y.ty_le_duq || 0) - (x.ty_le_duq || 0) || String(x.ten).localeCompare(String(y.ten), "vi"));
         const daCs = [], chuaCs = [];
         for (const p of uni) {
           if (!isDuq(p)) continue;
           const v = visMap[p.id];
-          const row = { ma_kenh: p.ma_kenh || "", ten: p.ho_ten || "", don_vi_ten: p.don_vi_ten || "", nv_quan_ly: p.ten_nhan_vien || "", luot: v ? v.luot : 0, lan_cuoi: v ? v.lan_cuoi : (everMap[p.id] || null), mien_cs: !!p.mien_cham_soc };
+          const row = { ma_kenh: p.ma_kenh || "", ten: p.ho_ten || "", don_vi_ten: p.don_vi_ten || "", nv_quan_ly: p.ten_nhan_vien || "", lanh_dao: leaderName(p), luot: v ? v.luot : 0, lan_cuoi: v ? v.lan_cuoi : (everMap[p.id] || null), mien_cs: !!p.mien_cham_soc };
           if (v || p.mien_cham_soc) daCs.push(row); else chuaCs.push(row);
         }
         daCs.sort((a, b) => (b.luot - a.luot) || String(a.ten).localeCompare(String(b.ten), "vi"));
         chuaCs.sort((a, b) => String(a.ten).localeCompare(String(b.ten), "vi"));
-        return json({ ok: true, tong_luot: tongLuot, tong_diem: diemSet.size, by_unit: byUnit, da_cs: daCs, chua_cs: chuaCs });
+        return json({ ok: true, tong_luot: tongLuot, tong_diem: diemSet.size, by_unit: byUnit, by_leader: byLeader, da_cs: daCs, chua_cs: chuaCs });
+      }
+      if (path === "/api/care/reports/nvkd" && method === "GET") {
+        if (!isPrivileged && !isLeaderLike) return err("Chi admin/subadmin va Lanh dao don vi moi xem duoc bao cao cham soc", 403);
+        if (!hasModule(me, "reports")) return err("Tai khoan khong co quyen xem bao cao", 403);
+        let thang = String(url.searchParams.get("thang") || "").trim();
+        if (!/^\d{4}-\d{2}$/.test(thang)) thang = saigonNow().slice(0, 7);
+        if (isLeaderLike && !me.don_vi_id) return json({ ok: true, thang, has_data: false, tables: [], by_unit: [], by_nv: [], tong: { sl_duq: 0, sl_duq_cs: 0, ty_le_duq: null, sl_dbl: 0, sl_dbl_cs: 0, ty_le_dbl: null }, da_cs: [], chua_cs: [] });
+        let scopeUnitIds = null;
+        if (isLeaderLike) {
+          const urs = (await env.DB.prepare(unitSubtreeCTE() + " SELECT id FROM don_vi WHERE id IN (SELECT id FROM subtree)").bind(me.don_vi_id).all()).results || [];
+          scopeUnitIds = urs.map((u) => u.id);
+        }
+        const r = await buildCareNvkd(env, [thang], scopeUnitIds);
+        const mgrName = new Map((r.by_nv || []).map((nv) => [nv.ma_nv, nv.ten_nv]));
+        const daCs = [], chuaCs = [];
+        for (const p of r.posMap.values()) {
+          if (p.type !== "DUQ" && p.type !== "DBL") continue;
+          if (scopeUnitIds !== null && !(p.don_vi_id != null && scopeUnitIds.includes(p.don_vi_id))) continue;
+          const days = p.days[thang] || new Set();
+          const dayArr = [...days].sort();
+          const cared = p.type === "DUQ" ? days.size >= 2 : days.size >= 1;
+          const row = { ma_kenh: p.code || "", ten: p.ten || "", don_vi_ten: p.ten_don_vi || "", loai: p.type, nv_quan_ly: mgrName.get(p.mgr) || p.mgrTen || p.mgr || "", so_ngay: days.size, lan_cuoi: dayArr.length ? dayArr[dayArr.length - 1] : null };
+          if (cared) daCs.push(row); else chuaCs.push(row);
+        }
+        daCs.sort((a, b) => (b.so_ngay - a.so_ngay) || String(a.ten).localeCompare(String(b.ten), "vi"));
+        chuaCs.sort((a, b) => String(a.ten).localeCompare(String(b.ten), "vi"));
+        return json({ ok: true, thang, has_data: r.tables.length > 0, tables: r.tables, by_unit: r.by_unit, by_nv: r.by_nv, tong: r.tong, da_cs: daCs, chua_cs: chuaCs });
       }
       if (path === "/api/care/reports/detail" && method === "GET") {
         if (!isPrivileged && !isLeaderLike) return err("Chi admin/subadmin va Lanh dao don vi moi xem duoc bao cao cham soc", 403);
