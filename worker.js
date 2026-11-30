@@ -6946,6 +6946,82 @@ function normKbKey(s) {
         const theoDiem = await runQ("SELECT p.ho_ten AS ten, COUNT(*) AS luot, MAX(c.thoi_gian) AS lan_cuoi " + base + " GROUP BY c.pos_user_id ORDER BY luot DESC LIMIT 200", [from, to]);
         return json({ ok: true, tong_luot: tot[0] ? tot[0].luot : 0, tong_diem: tot[0] ? tot[0].diem : 0, theo_dot: theoDot, theo_nguoi: theoNguoi, theo_don_vi: theoDonVi, theo_diem: theoDiem });
       }
+      if (path === "/api/care/reports/duq" && method === "GET") {
+        if (!isPrivileged && !isLeaderLike) return err("Chi admin/subadmin va Lanh dao don vi moi xem duoc bao cao cham soc", 403);
+        if (!hasModule(me, "reports")) return err("Tai khoan khong co quyen xem bao cao", 403);
+        await ensureCareTables(env);
+        const from = url.searchParams.get("from") || "0000-01-01";
+        const to = url.searchParams.get("to") || "9999-12-31";
+        if (isLeaderLike && !me.don_vi_id) return json({ ok: true, tong_luot: 0, tong_diem: 0, by_unit: [], da_cs: [], chua_cs: [] });
+        let scopeUnitIds = null;
+        if (isLeaderLike) {
+          const urs = (await env.DB.prepare(unitSubtreeCTE() + " SELECT id FROM don_vi WHERE id IN (SELECT id FROM subtree)").bind(me.don_vi_id).all()).results || [];
+          scopeUnitIds = urs.map((u) => u.id);
+        }
+        const inScope = (duid) => scopeUnitIds === null || scopeUnitIds.includes(duid);
+        const allUnits = (await env.DB.prepare("SELECT id, ten_don_vi FROM don_vi").all()).results || [];
+        const duidToName = {};
+        for (const u of allUnits) duidToName[u.id] = u.ten_don_vi;
+        const normE = (v) => String(v == null ? "" : v).trim().toUpperCase().replace(/\s+/g, "");
+        const posRows = (await env.DB.prepare(
+          "SELECT u.id, u.ho_ten, u.ten_nhan_vien, u.ma_kenh, u.so_eload, u.don_vi_id, u.loai_kenh, u.mien_cham_soc, d.ten_don_vi AS don_vi_ten " +
+          "FROM nguoi_dung u LEFT JOIN don_vi d ON d.id = u.don_vi_id " +
+          "WHERE u.role = 'user' AND u.so_eload IS NOT NULL AND TRIM(u.so_eload) != ''"
+        ).all()).results || [];
+        const posByEload = {};
+        for (const p of posRows) { const e = normE(p.so_eload); if (e && !posByEload[e]) posByEload[e] = p; }
+        const isDuq = (p) => normLoaiKenh(p.loai_kenh) === "DUQ";
+        const isDbl = (p) => normLoaiKenh(p.loai_kenh) === "DBL";
+        const prefix = isLeaderLike ? unitSubtreeCTE() + " " : "";
+        const scopeSql = isLeaderLike ? " AND p.don_vi_id IN (SELECT id FROM subtree)" : "";
+        const binds0 = isLeaderLike ? [me.don_vi_id] : [];
+        const vIn = (await env.DB.prepare(prefix +
+          "SELECT c.pos_user_id AS pid, p.don_vi_id AS duid, COUNT(*) AS luot, MAX(c.thoi_gian) AS lan_cuoi FROM cham_soc c JOIN nguoi_dung p ON p.id = c.pos_user_id " +
+          "WHERE substr(c.thoi_gian, 1, 10) BETWEEN ? AND ?" + scopeSql + " GROUP BY c.pos_user_id"
+        ).bind(...binds0, from, to).all()).results || [];
+        const vEver = (await env.DB.prepare(prefix +
+          "SELECT c.pos_user_id AS pid, MAX(c.thoi_gian) AS lan_cuoi FROM cham_soc c JOIN nguoi_dung p ON p.id = c.pos_user_id " +
+          "WHERE 1=1" + scopeSql + " GROUP BY c.pos_user_id"
+        ).bind(...binds0).all()).results || [];
+        const visMap = {};
+        for (const r of vIn) visMap[r.pid] = { luot: r.luot, lan_cuoi: r.lan_cuoi };
+        const everMap = {};
+        for (const r of vEver) everMap[r.pid] = r.lan_cuoi;
+        let tongLuot = 0;
+        const diemSet = new Set();
+        for (const r of vIn) { tongLuot += r.luot; diemSet.add(r.pid); }
+        const uni = Object.values(posByEload).filter((p) => inScope(p.don_vi_id));
+        const unitAgg = {};
+        const bump = (duid) => {
+          const k = duid == null ? "null" : duid;
+          return unitAgg[k] || (unitAgg[k] = { don_vi_id: duid == null ? null : duid, ten: duid == null ? "Chưa thuộc đơn vị" : (duidToName[duid] || ("Đơn vị " + duid)), quy_mo_duq: 0, duq_da_cs: 0, duq_mien_cs: 0, quy_mo_dbl: 0, dbl_da_cs: 0, dbl_mien_cs: 0, luot: 0, diem: new Set() });
+        };
+        for (const p of uni) {
+          const a = bump(p.don_vi_id);
+          const vis = !!visMap[p.id];
+          if (isDuq(p)) { a.quy_mo_duq++; if (vis || p.mien_cham_soc) a.duq_da_cs++; if (p.mien_cham_soc) a.duq_mien_cs++; }
+          if (isDbl(p)) { a.quy_mo_dbl++; if (vis || p.mien_cham_soc) a.dbl_da_cs++; if (p.mien_cham_soc) a.dbl_mien_cs++; }
+        }
+        for (const r of vIn) { const a = bump(r.duid); a.luot += r.luot; a.diem.add(r.pid); }
+        const byUnit = Object.values(unitAgg).map((a) => ({
+          don_vi_id: a.don_vi_id, ten: a.ten,
+          quy_mo_duq: a.quy_mo_duq, duq_da_cs: a.duq_da_cs, duq_mien_cs: a.duq_mien_cs,
+          ty_le_duq: a.quy_mo_duq > 0 ? Math.round(a.duq_da_cs / a.quy_mo_duq * 1000) / 10 : null,
+          quy_mo_dbl: a.quy_mo_dbl, dbl_da_cs: a.dbl_da_cs, dbl_mien_cs: a.dbl_mien_cs,
+          ty_le_dbl: a.quy_mo_dbl > 0 ? Math.round(a.dbl_da_cs / a.quy_mo_dbl * 1000) / 10 : null,
+          luot: a.luot, diem: a.diem.size,
+        })).sort((x, y) => (y.ty_le_duq || 0) - (x.ty_le_duq || 0) || String(x.ten).localeCompare(String(y.ten), "vi"));
+        const daCs = [], chuaCs = [];
+        for (const p of uni) {
+          if (!isDuq(p)) continue;
+          const v = visMap[p.id];
+          const row = { ma_kenh: p.ma_kenh || "", ten: p.ho_ten || "", don_vi_ten: p.don_vi_ten || "", nv_quan_ly: p.ten_nhan_vien || "", luot: v ? v.luot : 0, lan_cuoi: v ? v.lan_cuoi : (everMap[p.id] || null), mien_cs: !!p.mien_cham_soc };
+          if (v || p.mien_cham_soc) daCs.push(row); else chuaCs.push(row);
+        }
+        daCs.sort((a, b) => (b.luot - a.luot) || String(a.ten).localeCompare(String(b.ten), "vi"));
+        chuaCs.sort((a, b) => String(a.ten).localeCompare(String(b.ten), "vi"));
+        return json({ ok: true, tong_luot: tongLuot, tong_diem: diemSet.size, by_unit: byUnit, da_cs: daCs, chua_cs: chuaCs });
+      }
       if (path === "/api/care/reports/detail" && method === "GET") {
         if (!isPrivileged && !isLeaderLike) return err("Chi admin/subadmin va Lanh dao don vi moi xem duoc bao cao cham soc", 403);
         if (!hasModule(me, "reports")) return err("Tai khoan khong co quyen xem bao cao", 403);

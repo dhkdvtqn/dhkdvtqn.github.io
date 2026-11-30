@@ -9555,6 +9555,82 @@ function normKbKey(s) {
         const theoDiem = await runQ(&quot;SELECT p.ho_ten AS ten, COUNT(*) AS luot, MAX(c.thoi_gian) AS lan_cuoi &quot; + base + &quot; GROUP BY c.pos_user_id ORDER BY luot DESC LIMIT 200&quot;, [from, to]);
         return json({ ok: true, tong_luot: tot[0] ? tot[0].luot : 0, tong_diem: tot[0] ? tot[0].diem : 0, theo_dot: theoDot, theo_nguoi: theoNguoi, theo_don_vi: theoDonVi, theo_diem: theoDiem });
       }
+      if (path === &quot;/api/care/reports/duq&quot; &amp;&amp; method === &quot;GET&quot;) {
+        if (!isPrivileged &amp;&amp; !isLeaderLike) return err(&quot;Chi admin/subadmin va Lanh dao don vi moi xem duoc bao cao cham soc&quot;, 403);
+        if (!hasModule(me, &quot;reports&quot;)) return err(&quot;Tai khoan khong co quyen xem bao cao&quot;, 403);
+        await ensureCareTables(env);
+        const from = url.searchParams.get(&quot;from&quot;) || &quot;0000-01-01&quot;;
+        const to = url.searchParams.get(&quot;to&quot;) || &quot;9999-12-31&quot;;
+        if (isLeaderLike &amp;&amp; !me.don_vi_id) return json({ ok: true, tong_luot: 0, tong_diem: 0, by_unit: [], da_cs: [], chua_cs: [] });
+        let scopeUnitIds = null;
+        if (isLeaderLike) {
+          const urs = (await env.DB.prepare(unitSubtreeCTE() + &quot; SELECT id FROM don_vi WHERE id IN (SELECT id FROM subtree)&quot;).bind(me.don_vi_id).all()).results || [];
+          scopeUnitIds = urs.map((u) =&gt; u.id);
+        }
+        const inScope = (duid) =&gt; scopeUnitIds === null || scopeUnitIds.includes(duid);
+        const allUnits = (await env.DB.prepare(&quot;SELECT id, ten_don_vi FROM don_vi&quot;).all()).results || [];
+        const duidToName = {};
+        for (const u of allUnits) duidToName[u.id] = u.ten_don_vi;
+        const normE = (v) =&gt; String(v == null ? &quot;&quot; : v).trim().toUpperCase().replace(/\s+/g, &quot;&quot;);
+        const posRows = (await env.DB.prepare(
+          &quot;SELECT u.id, u.ho_ten, u.ten_nhan_vien, u.ma_kenh, u.so_eload, u.don_vi_id, u.loai_kenh, u.mien_cham_soc, d.ten_don_vi AS don_vi_ten &quot; +
+          &quot;FROM nguoi_dung u LEFT JOIN don_vi d ON d.id = u.don_vi_id &quot; +
+          &quot;WHERE u.role = &#x27;user&#x27; AND u.so_eload IS NOT NULL AND TRIM(u.so_eload) != &#x27;&#x27;&quot;
+        ).all()).results || [];
+        const posByEload = {};
+        for (const p of posRows) { const e = normE(p.so_eload); if (e &amp;&amp; !posByEload[e]) posByEload[e] = p; }
+        const isDuq = (p) =&gt; normLoaiKenh(p.loai_kenh) === &quot;DUQ&quot;;
+        const isDbl = (p) =&gt; normLoaiKenh(p.loai_kenh) === &quot;DBL&quot;;
+        const prefix = isLeaderLike ? unitSubtreeCTE() + &quot; &quot; : &quot;&quot;;
+        const scopeSql = isLeaderLike ? &quot; AND p.don_vi_id IN (SELECT id FROM subtree)&quot; : &quot;&quot;;
+        const binds0 = isLeaderLike ? [me.don_vi_id] : [];
+        const vIn = (await env.DB.prepare(prefix +
+          &quot;SELECT c.pos_user_id AS pid, p.don_vi_id AS duid, COUNT(*) AS luot, MAX(c.thoi_gian) AS lan_cuoi FROM cham_soc c JOIN nguoi_dung p ON p.id = c.pos_user_id &quot; +
+          &quot;WHERE substr(c.thoi_gian, 1, 10) BETWEEN ? AND ?&quot; + scopeSql + &quot; GROUP BY c.pos_user_id&quot;
+        ).bind(...binds0, from, to).all()).results || [];
+        const vEver = (await env.DB.prepare(prefix +
+          &quot;SELECT c.pos_user_id AS pid, MAX(c.thoi_gian) AS lan_cuoi FROM cham_soc c JOIN nguoi_dung p ON p.id = c.pos_user_id &quot; +
+          &quot;WHERE 1=1&quot; + scopeSql + &quot; GROUP BY c.pos_user_id&quot;
+        ).bind(...binds0).all()).results || [];
+        const visMap = {};
+        for (const r of vIn) visMap[r.pid] = { luot: r.luot, lan_cuoi: r.lan_cuoi };
+        const everMap = {};
+        for (const r of vEver) everMap[r.pid] = r.lan_cuoi;
+        let tongLuot = 0;
+        const diemSet = new Set();
+        for (const r of vIn) { tongLuot += r.luot; diemSet.add(r.pid); }
+        const uni = Object.values(posByEload).filter((p) =&gt; inScope(p.don_vi_id));
+        const unitAgg = {};
+        const bump = (duid) =&gt; {
+          const k = duid == null ? &quot;null&quot; : duid;
+          return unitAgg[k] || (unitAgg[k] = { don_vi_id: duid == null ? null : duid, ten: duid == null ? &quot;Chưa thuộc đơn vị&quot; : (duidToName[duid] || (&quot;Đơn vị &quot; + duid)), quy_mo_duq: 0, duq_da_cs: 0, duq_mien_cs: 0, quy_mo_dbl: 0, dbl_da_cs: 0, dbl_mien_cs: 0, luot: 0, diem: new Set() });
+        };
+        for (const p of uni) {
+          const a = bump(p.don_vi_id);
+          const vis = !!visMap[p.id];
+          if (isDuq(p)) { a.quy_mo_duq++; if (vis || p.mien_cham_soc) a.duq_da_cs++; if (p.mien_cham_soc) a.duq_mien_cs++; }
+          if (isDbl(p)) { a.quy_mo_dbl++; if (vis || p.mien_cham_soc) a.dbl_da_cs++; if (p.mien_cham_soc) a.dbl_mien_cs++; }
+        }
+        for (const r of vIn) { const a = bump(r.duid); a.luot += r.luot; a.diem.add(r.pid); }
+        const byUnit = Object.values(unitAgg).map((a) =&gt; ({
+          don_vi_id: a.don_vi_id, ten: a.ten,
+          quy_mo_duq: a.quy_mo_duq, duq_da_cs: a.duq_da_cs, duq_mien_cs: a.duq_mien_cs,
+          ty_le_duq: a.quy_mo_duq &gt; 0 ? Math.round(a.duq_da_cs / a.quy_mo_duq * 1000) / 10 : null,
+          quy_mo_dbl: a.quy_mo_dbl, dbl_da_cs: a.dbl_da_cs, dbl_mien_cs: a.dbl_mien_cs,
+          ty_le_dbl: a.quy_mo_dbl &gt; 0 ? Math.round(a.dbl_da_cs / a.quy_mo_dbl * 1000) / 10 : null,
+          luot: a.luot, diem: a.diem.size,
+        })).sort((x, y) =&gt; (y.ty_le_duq || 0) - (x.ty_le_duq || 0) || String(x.ten).localeCompare(String(y.ten), &quot;vi&quot;));
+        const daCs = [], chuaCs = [];
+        for (const p of uni) {
+          if (!isDuq(p)) continue;
+          const v = visMap[p.id];
+          const row = { ma_kenh: p.ma_kenh || &quot;&quot;, ten: p.ho_ten || &quot;&quot;, don_vi_ten: p.don_vi_ten || &quot;&quot;, nv_quan_ly: p.ten_nhan_vien || &quot;&quot;, luot: v ? v.luot : 0, lan_cuoi: v ? v.lan_cuoi : (everMap[p.id] || null), mien_cs: !!p.mien_cham_soc };
+          if (v || p.mien_cham_soc) daCs.push(row); else chuaCs.push(row);
+        }
+        daCs.sort((a, b) =&gt; (b.luot - a.luot) || String(a.ten).localeCompare(String(b.ten), &quot;vi&quot;));
+        chuaCs.sort((a, b) =&gt; String(a.ten).localeCompare(String(b.ten), &quot;vi&quot;));
+        return json({ ok: true, tong_luot: tongLuot, tong_diem: diemSet.size, by_unit: byUnit, da_cs: daCs, chua_cs: chuaCs });
+      }
       if (path === &quot;/api/care/reports/detail&quot; &amp;&amp; method === &quot;GET&quot;) {
         if (!isPrivileged &amp;&amp; !isLeaderLike) return err(&quot;Chi admin/subadmin va Lanh dao don vi moi xem duoc bao cao cham soc&quot;, 403);
         if (!hasModule(me, &quot;reports&quot;)) return err(&quot;Tai khoan khong co quyen xem bao cao&quot;, 403);
@@ -9681,7 +9757,7 @@ function normKbKey(s) {
             </div>
             <div class="full hidden" id="crMonthBox"><label>Chọn tháng</label><input type="month" id="crMonth" style="max-width:280px" /></div>
           </div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn blue" type="button" id="careRepSummaryBtn">Báo cáo tổng hợp chăm sóc</button><button class="btn gray" type="button" id="careRepDetailBtn">Báo cáo chi tiết chăm sóc</button><button class="btn gray" type="button" id="careRepExportBtn">Xuất Excel</button></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn blue" type="button" id="careRepSummaryBtn">Báo cáo tổng hợp chăm sóc</button><button class="btn blue" type="button" id="careRepUnitBtn">Báo cáo theo đơn vị</button><label style="margin:0">Chi tiết: <select id="crDetailFilter" style="width:auto"><option value="all">Tất cả lượt chăm sóc</option><option value="da">ĐUQ đã chăm sóc</option><option value="chua">ĐUQ chưa chăm sóc</option></select></label><button class="btn gray" type="button" id="careRepDetailBtn">Báo cáo chi tiết chăm sóc</button><button class="btn gray" type="button" id="careRepExportBtn">Xuất Excel</button></div>
           <div id="careRepMsg"></div>
           <div class="kpi-row"><div class="kpi"><b id="careRepTotal">—</b><span>Tổng lượt chăm sóc</span></div><div class="kpi"><b id="careRepPos">—</b><span>Số điểm đã chăm sóc</span></div></div>
           <div class="tbl-wrap"><table class="data"><thead id="careRepHead"><tr><th>Đợt chăm sóc</th><th>Số lượt</th><th>Số điểm</th></tr></thead><tbody id="careRepBody"><tr><td colspan="3">Chưa có dữ liệu — hãy chọn khoảng thời gian và bấm báo cáo.</td></tr></tbody></table></div>
@@ -18665,11 +18741,51 @@ $("careRepSummaryBtn").addEventListener("click", async () => {
     setMsg($("careRepMsg"), "");
   } catch (e) { setMsg($("careRepMsg"), e.message, false); }
 });
+let crDuqCache = null;
+async function careRepDuq(p) {
+  const k = p.from + "|" + p.to;
+  if (!crDuqCache || crDuqCache.k !== k) crDuqCache = { k, d: await api("/api/care/reports/duq?from=" + p.from + "&to=" + p.to) };
+  return crDuqCache.d;
+}
+function crTyLe(v) { return v == null ? "—" : v + "%"; }
+async function careRepRenderDuq(p, which) {
+  const d = await careRepDuq(p);
+  const rows = which === "da" ? (d.da_cs || []) : (d.chua_cs || []);
+  const isDa = which === "da";
+  $("careRepTotal").textContent = (d.tong_luot || 0).toLocaleString("vi-VN");
+  $("careRepPos").textContent = (d.tong_diem || 0).toLocaleString("vi-VN");
+  $("careRepHead").innerHTML = "<tr><th>Mã điểm bán</th><th>Điểm bán</th><th>Đơn vị</th><th>NV quản lý</th><th>Số lượt CS</th><th>Lần CS gần nhất</th><th>Trạng thái</th></tr>";
+  $("careRepBody").innerHTML = rows.map((r) =>
+    "<tr><td>" + esc(r.ma_kenh) + "</td><td><b>" + esc(r.ten) + "</b></td><td>" + esc(r.don_vi_ten) + "</td><td>" + esc(r.nv_quan_ly) + "</td><td>" + r.luot + "</td><td>" + (r.lan_cuoi ? esc(r.lan_cuoi) : "—") + "</td><td>" + (r.mien_cs ? "Miễn CS" : (isDa ? "Đã chăm sóc" : "Chưa chăm sóc")) + "</td></tr>").join("") ||
+    "<tr><td colspan='7'>" + (isDa ? "Không có điểm ĐUQ nào được chăm sóc trong khoảng đã chọn." : "Tất cả điểm ĐUQ đều đã được chăm sóc trong khoảng đã chọn.") + "</td></tr>";
+  setMsg($("careRepMsg"), (isDa ? "ĐUQ đã chăm sóc: " + rows.length + " điểm" : "ĐUQ chưa chăm sóc: " + rows.length + " điểm") + " trong " + p.from + " đến " + p.to + ". Đã chăm sóc = có ít nhất 1 lượt thăm trong kỳ (kể cả điểm được miễn CS); cột Lần CS gần nhất ở danh sách chưa chăm sóc là lần thăm gần nhất từ trước đến nay.", true);
+}
+$("careRepUnitBtn").addEventListener("click", async () => {
+  const p = careRepRange();
+  if (!p) { setMsg($("careRepMsg"), "Hãy chọn khoảng ngày hoặc tháng cần xem báo cáo.", false); return; }
+  try {
+    setMsg($("careRepMsg"), "Đang tải báo cáo theo đơn vị…");
+    const d = await careRepDuq(p);
+    $("careRepTotal").textContent = (d.tong_luot || 0).toLocaleString("vi-VN");
+    $("careRepPos").textContent = (d.tong_diem || 0).toLocaleString("vi-VN");
+    const u = d.by_unit || [];
+    const sum = (k) => u.reduce((a, r) => a + (r[k] || 0), 0);
+    const tDuq = sum("quy_mo_duq"), tDuqCs = sum("duq_da_cs"), tDbl = sum("quy_mo_dbl"), tDblCs = sum("dbl_da_cs");
+    const ty = (a, b) => b > 0 ? (Math.round(a / b * 1000) / 10) + "%" : "—";
+    $("careRepHead").innerHTML = "<tr><th>Đơn vị</th><th>SL ĐUQ</th><th>ĐUQ đã CS</th><th>Tỷ lệ CS ĐUQ</th><th>SL ĐBL</th><th>ĐBL đã CS</th><th>Tỷ lệ CS ĐBL</th><th>Tổng lượt CS</th><th>Số điểm đã CS</th></tr>";
+    let rows = u.map((r) => "<tr><td><b>" + esc(r.ten) + "</b></td><td>" + r.quy_mo_duq + "</td><td>" + r.duq_da_cs + (r.duq_mien_cs ? " <span class='desc'>(gồm " + r.duq_mien_cs + " miễn)</span>" : "") + "</td><td>" + crTyLe(r.ty_le_duq) + "</td><td>" + r.quy_mo_dbl + "</td><td>" + r.dbl_da_cs + (r.dbl_mien_cs ? " <span class='desc'>(gồm " + r.dbl_mien_cs + " miễn)</span>" : "") + "</td><td>" + crTyLe(r.ty_le_dbl) + "</td><td>" + r.luot + "</td><td>" + r.diem + "</td></tr>").join("");
+    if (u.length) rows += "<tr style='font-weight:700;background:var(--blue-light)'><td>Tổng cộng</td><td>" + tDuq + "</td><td>" + tDuqCs + "</td><td>" + ty(tDuqCs, tDuq) + "</td><td>" + tDbl + "</td><td>" + tDblCs + "</td><td>" + ty(tDblCs, tDbl) + "</td><td>" + sum("luot") + "</td><td>" + sum("diem") + "</td></tr>";
+    $("careRepBody").innerHTML = rows || "<tr><td colspan='9'>Không có dữ liệu trong khoảng đã chọn.</td></tr>";
+    setMsg($("careRepMsg"), "Báo cáo theo đơn vị " + p.from + " đến " + p.to + ": ĐUQ đã chăm sóc = có ít nhất 1 lượt thăm trong kỳ (kể cả điểm được miễn CS).", true);
+  } catch (e) { setMsg($("careRepMsg"), e.message, false); }
+});
 $("careRepDetailBtn").addEventListener("click", async () => {
   const p = careRepRange();
   if (!p) { setMsg($("careRepMsg"), "Hãy chọn khoảng ngày hoặc tháng cần xem báo cáo.", false); return; }
   try {
     setMsg($("careRepMsg"), "Đang tải chi tiết…");
+    const df = $("crDetailFilter").value;
+    if (df === "da" || df === "chua") { await careRepRenderDuq(p, df); return; }
     const d = await api("/api/care/reports/detail?from=" + p.from + "&to=" + p.to + "&limit=1000");
     $("careRepHead").innerHTML = "<tr><th>Thời gian</th><th>Đợt</th><th>Điểm bán</th><th>Đơn vị</th><th>Người chăm sóc</th><th>Khoảng cách</th><th>Ý kiến điểm bán</th><th>Ghi chú</th><th>Ảnh</th></tr>";
     $("careRepBody").innerHTML = (d.records || []).map((r) =>
@@ -18690,9 +18806,10 @@ $("careRepExportBtn").addEventListener("click", async () => {
   if (!p) { setMsg($("careRepMsg"), "Hãy chọn khoảng ngày hoặc tháng cần xem báo cáo.", false); return; }
   try {
     setMsg($("careRepMsg"), "Đang tạo file Excel…");
-    const [s, d] = await Promise.all([
+    const [s, d, u] = await Promise.all([
       api("/api/care/reports/summary?from=" + p.from + "&to=" + p.to),
       api("/api/care/reports/detail?from=" + p.from + "&to=" + p.to + "&limit=1000"),
+      api("/api/care/reports/duq?from=" + p.from + "&to=" + p.to),
     ]);
     const wb = XLSX.utils.book_new();
     const sumRows = [
@@ -18723,8 +18840,26 @@ $("careRepExportBtn").addEventListener("click", async () => {
     const ws2 = XLSX.utils.aoa_to_sheet(detRows);
     ws2["!cols"] = [{ wch: 20 }, { wch: 26 }, { wch: 26 }, { wch: 22 }, { wch: 22 }, { wch: 14 }, { wch: 40 }, { wch: 40 }];
     XLSX.utils.book_append_sheet(wb, ws2, "ChiTiet");
+    const wsU = XLSX.utils.aoa_to_sheet([
+      ["Đơn vị", "SL ĐUQ", "ĐUQ đã CS", "Tỷ lệ CS ĐUQ (%)", "SL ĐBL", "ĐBL đã CS", "Tỷ lệ CS ĐBL (%)", "Tổng lượt CS", "Số điểm đã CS"],
+      ...(u.by_unit || []).map((r) => [r.ten, r.quy_mo_duq, r.duq_da_cs, r.ty_le_duq, r.quy_mo_dbl, r.dbl_da_cs, r.ty_le_dbl, r.luot, r.diem]),
+    ]);
+    wsU["!cols"] = [{ wch: 24 }, { wch: 10 }, { wch: 12 }, { wch: 16 }, { wch: 10 }, { wch: 12 }, { wch: 16 }, { wch: 13 }, { wch: 14 }];
+    XLSX.utils.book_append_sheet(wb, wsU, "TheoDonVi");
+    const wsDa = XLSX.utils.aoa_to_sheet([
+      ["Mã điểm bán", "Điểm bán", "Đơn vị", "NV quản lý", "Số lượt CS", "Lần CS gần nhất", "Trạng thái"],
+      ...(u.da_cs || []).map((r) => [r.ma_kenh, r.ten, r.don_vi_ten, r.nv_quan_ly, r.luot, r.lan_cuoi || "", r.mien_cs ? "Miễn CS" : "Đã chăm sóc"]),
+    ]);
+    wsDa["!cols"] = [{ wch: 14 }, { wch: 28 }, { wch: 22 }, { wch: 20 }, { wch: 12 }, { wch: 20 }, { wch: 14 }];
+    XLSX.utils.book_append_sheet(wb, wsDa, "DUQDaCS");
+    const wsChua = XLSX.utils.aoa_to_sheet([
+      ["Mã điểm bán", "Điểm bán", "Đơn vị", "NV quản lý", "Số lượt CS", "Lần CS gần nhất", "Trạng thái"],
+      ...(u.chua_cs || []).map((r) => [r.ma_kenh, r.ten, r.don_vi_ten, r.nv_quan_ly, r.luot, r.lan_cuoi || "", "Chưa chăm sóc"]),
+    ]);
+    wsChua["!cols"] = [{ wch: 14 }, { wch: 28 }, { wch: 22 }, { wch: 20 }, { wch: 12 }, { wch: 20 }, { wch: 14 }];
+    XLSX.utils.book_append_sheet(wb, wsChua, "DUQChuaCS");
     XLSX.writeFile(wb, "Bao_cao_cham_soc_" + p.from + "_den_" + p.to + ".xlsx");
-    setMsg($("careRepMsg"), "Đã xuất file Excel báo cáo chăm sóc (" + (d.records || []).length + " dòng chi tiết).");
+    setMsg($("careRepMsg"), "Đã xuất file Excel báo cáo chăm sóc (" + (d.records || []).length + " dòng chi tiết, " + (u.da_cs || []).length + " ĐUQ đã CS, " + (u.chua_cs || []).length + " ĐUQ chưa CS).");
   } catch (e) { setMsg($("careRepMsg"), e.message, false); }
 });
 let lsRows = [];
