@@ -16648,10 +16648,10 @@ function khStatusPill(r) {
   if (r.trang_thai === "DA_XU_LY") return "<span class='pill ok'>✓ Đã xử lý</span>";
   return "<span class='pill'>Chờ xử lý</span>";
 }
-/* Phan trang (20 dong/trang) + sap xep theo cot, dung chung cho danh sach
+/* Phan trang (15 dong/trang) + sap xep theo cot, dung chung cho danh sach
    ho so KH (thay SIM / cap lai so / cap nhat TTTB) va bao cao chi tiet 4.4.
    Sap xep theo tieu de cot (th[data-sort]), giong bang nguoi dung / nhan su. */
-const KH_PAGE_SIZE = 20;
+const KH_PAGE_SIZE = 15;
 function khSortRows(rows, key, dir, valFn) {
   if (!key) return rows;
   return [...rows].sort((a, b) => {
