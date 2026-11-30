@@ -9945,7 +9945,7 @@ function normKbKey(s) {
             <div><label>Số CCCD/CC/hộ chiếu (*)</label><input id="khDocNo" placeholder="Nhập số giấy tờ" required /></div>
             <div><label>Số seri SIM cũ (*)</label><input id="khSeriCu" inputmode="numeric" maxlength="10" placeholder="10 số seri SIM cũ" required /></div>
             <div><label>Số seri SIM mới (*)</label><div style="display:flex;gap:10px;align-items:center"><input id="khSeriMoi" inputmode="numeric" maxlength="10" placeholder="10 số seri SIM mới" required style="flex:1;min-width:0" /><label class="checkline" style="flex:none;white-space:nowrap"><input type="checkbox" id="khEsim" /> <span style="flex:1;min-width:0">Là ESIM</span></label></div></div>
-            <div><label>Ảnh chụp thông tin thuê bao trên CCBS/Employee (*)</label><input type="file" id="khCcbs" accept="image/*" capture="environment" required /><div class="desc" id="khCcbsInfo">Chưa chọn ảnh. Ảnh chụp màn hình thông tin thuê bao trên CCBS/Employee, gửi nguyên file gốc (không đóng dấu).</div></div>
+            <div><label>Ảnh chụp thông tin thuê bao trên CCBS/Employee (*)</label><input type="file" id="khCcbs" accept="image/*" capture="environment" required /><div class="desc" id="khCcbsInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp (không đóng dấu tọa độ).</div></div>
             <div><label>Ảnh phôi SIM gốc</label><input type="file" id="khPhoiCu" accept="image/*" capture="environment" /><div class="desc" id="khPhoiCuInfo">Nếu KH dùng ESIM thì chụp màn hình ESIM trên điện thoại.</div></div>
             <div><label id="khPhoiMoiLabel">Ảnh phôi SIM mới (*)</label><input type="file" id="khPhoiMoi" accept="image/*" capture="environment" required /><div class="desc" id="khPhoiMoiInfo">Chưa chọn ảnh.</div></div>
             <div><label>Phiếu yêu cầu thay SIM (*)</label><input type="file" id="khPhieu" accept="image/*" capture="environment" required /><div class="desc" id="khPhieuInfo">Chưa chọn ảnh.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="khMauPhieuBtn">📥 Tải mẫu phiếu</button><span class="desc" id="khMauPhieuInfo">Chưa có mẫu phiếu.</span><span id="khMauPhieuUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="khMauPhieuInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="khMauPhieuUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
@@ -16265,8 +16265,9 @@ $("chMapNamesBtn").addEventListener("click", () => {
 
 /* ---------------- Quan ly ho so KH - thay SIM ---------------- */
 // Anh giay to / chan dung / cam ket / ho so khac (anh) duoc dong dau toa do
-// + thoi gian giong anh cham soc diem ban (canvas, nen < 1MB). Phieu yeu cau,
-// anh loi he thong va anh thong tin thue bao CCBS/Employee gui nguyen file goc (khong dong dau).
+// + thoi gian giong anh cham soc diem ban (canvas, nen < 1MB). Phieu yeu cau
+// va anh loi he thong gui nguyen file goc (khong dong dau).
+// Anh thong tin thue bao CCBS/Employee chi dong dau ngay gio chup (khong dong dau toa do).
 // OCR chay bang Tesseract.js (CDN, lazy-load): doc so tren anh mat truoc
 // giay to roi doi chieu voi so da nhap — khop moi duoc gui ho so.
 let khFront = null, khBack = null, khPhieu = null, khPortrait = null, khCommit = null;
@@ -16423,6 +16424,62 @@ async function khPickStamped(inputEl, infoEl) {
     return null;
   }
 }
+// Anh CCBS/Employee: chi dong dau ngay gio chup, KHONG dong dau toa do
+// (khong goi fetchDeviceLocation nen khong hoi quyen dinh vi).
+async function khStampTimeOnly(file) {
+  const photoTime = new Date();
+  const img = await new Promise((resolve, reject) => {
+    const im = new Image();
+    im.onload = () => resolve(im);
+    im.onerror = () => reject(new Error("Không đọc được file ảnh"));
+    im.src = URL.createObjectURL(file);
+  });
+  const MAX = 1600;
+  const baseScale = Math.min(1, MAX / Math.max(img.width, img.height));
+  function makeCanvas(scaleMul) {
+    const cv = document.createElement("canvas");
+    cv.width = Math.max(1, Math.round(img.width * baseScale * scaleMul));
+    cv.height = Math.max(1, Math.round(img.height * baseScale * scaleMul));
+    const ctx = cv.getContext("2d");
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    const barH = Math.max(30, Math.round(cv.height * 0.06));
+    ctx.fillStyle = "rgba(0,0,0,0.62)";
+    ctx.fillRect(0, cv.height - barH, cv.width, barH);
+    ctx.fillStyle = "#fff";
+    ctx.font = Math.max(15, Math.round(barH * 0.45)) + "px sans-serif";
+    ctx.fillText("Thời gian chụp: " + fmtDT(photoTime), 12, cv.height - Math.round(barH * 0.3));
+    return cv;
+  }
+  const MAX_BYTES = 1000 * 1000;
+  const attempts = [
+    { s: 1, q: 0.85 }, { s: 1, q: 0.7 }, { s: 1, q: 0.55 },
+    { s: 0.75, q: 0.7 }, { s: 0.75, q: 0.55 },
+    { s: 0.5, q: 0.6 }, { s: 0.5, q: 0.45 }, { s: 0.35, q: 0.5 },
+  ];
+  let blob = null;
+  for (const a of attempts) {
+    const b = await new Promise((resolve) => makeCanvas(a.s).toBlob(resolve, "image/jpeg", a.q));
+    if (!b) continue;
+    blob = b;
+    if (b.size < MAX_BYTES) break;
+  }
+  URL.revokeObjectURL(img.src);
+  if (!blob) throw new Error("Không xử lý được ảnh");
+  return { blob, lat: null, lng: null, photoTime: photoTime.toISOString() };
+}
+async function khPickStampedTime(inputEl, infoEl) {
+  const file = inputEl.files[0];
+  if (!file) return null;
+  infoEl.textContent = "Đang đóng dấu ngày giờ chụp…";
+  try {
+    const st = await khStampTimeOnly(file);
+    infoEl.innerHTML = esc("Đã đóng dấu thời gian chụp " + fmtDT(new Date(st.photoTime)) + ". Dung lượng sau nén: " + (st.blob.size / 1024).toFixed(0) + " KB.") + "<br /><img src='" + URL.createObjectURL(st.blob) + "' style='max-width:180px;border-radius:8px;margin-top:6px' alt='Ảnh đã đóng dấu' />";
+    return st;
+  } catch (e) {
+    infoEl.textContent = "Chưa đóng dấu được ảnh: " + e.message + ". Hãy chọn lại ảnh.";
+    return null;
+  }
+}
 async function khPickPlain(inputEl, infoEl) {
   const file = inputEl.files[0];
   if (!file) return null;
@@ -16542,7 +16599,7 @@ $("khCommit").addEventListener("change", async () => { khCommit = await khPickSt
 // Anh phoi SIM gui nguyen nhu anh phieu (khong dong dau toa do/gio).
 $("khPhoiCu").addEventListener("change", async () => { khPhoiCu = await khPickPlain($("khPhoiCu"), $("khPhoiCuInfo")); khUpdateMissing(); });
 $("khPhoiMoi").addEventListener("change", async () => { khPhoiMoi = await khPickPlain($("khPhoiMoi"), $("khPhoiMoiInfo")); khUpdateMissing(); });
-$("khCcbs").addEventListener("change", async () => { khCcbs = await khPickPlain($("khCcbs"), $("khCcbsInfo")); khUpdateMissing(); });
+$("khCcbs").addEventListener("change", async () => { khCcbs = await khPickStampedTime($("khCcbs"), $("khCcbsInfo")); khUpdateMissing(); });
 $("khEsim").addEventListener("change", () => khSyncEsim());
 $("khOther").addEventListener("change", async () => { khOther = await khPickMulti($("khOther"), $("khOtherInfo"), { stampImages: true, allowPdf: true }); });
 $("khErr").addEventListener("change", async () => { khErr = await khPickMulti($("khErr"), $("khErrInfo"), { stampImages: false, allowPdf: false, max: 5 }); khUpdateMissing(); });
@@ -16570,7 +16627,7 @@ function khResetForm() {
   $("khErrInfo").textContent = "Bắt buộc ít nhất 1 ảnh. Tối đa 5 ảnh.";
   $("khPhoiCuInfo").textContent = "Nếu KH dùng ESIM thì chụp màn hình ESIM trên điện thoại.";
   $("khPhoiMoiInfo").textContent = "Chưa chọn ảnh.";
-  $("khCcbsInfo").textContent = "Chưa chọn ảnh. Ảnh chụp màn hình thông tin thuê bao trên CCBS/Employee, gửi nguyên file gốc (không đóng dấu).";
+  $("khCcbsInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp (không đóng dấu tọa độ).";
   $("khDkkdInfo").textContent = "Chỉ nhận file PDF.";
   $("khNddTruocInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
   $("khNddSauInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
