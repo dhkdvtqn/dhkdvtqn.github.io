@@ -9959,18 +9959,18 @@ function normKbKey(s) {
             <div><label>Ảnh phôi SIM gốc</label><input type="file" id="khPhoiCu" accept="image/*" capture="environment" /><div class="desc" id="khPhoiCuInfo">Nếu KH dùng ESIM thì chụp màn hình ESIM trên điện thoại.</div></div>
             <div><label id="khPhoiMoiLabel">Ảnh phôi SIM mới (*)</label><input type="file" id="khPhoiMoi" accept="image/*" capture="environment" required /><div class="desc" id="khPhoiMoiInfo">Chưa chọn ảnh.</div></div>
             <div><label>Phiếu yêu cầu thay SIM (*)</label><input type="file" id="khPhieu" accept="image/*" capture="environment" required /><div class="desc" id="khPhieuInfo">Chưa chọn ảnh.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="khMauPhieuBtn">📥 Tải mẫu phiếu</button><span class="desc" id="khMauPhieuInfo">Chưa có mẫu phiếu.</span><span id="khMauPhieuUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="khMauPhieuInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="khMauPhieuUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
-            <div><label>Ảnh mặt trước giấy tờ (*)</label><input type="file" id="khDocFront" accept="image/*" capture="environment" required /><div class="desc" id="khDocFrontInfo">Chưa chọn ảnh. Sau khi tải lên, hệ thống tự đóng dấu tọa độ + thời gian và đọc OCR để đối chiếu số giấy tờ.</div></div>
+            <div><label>Ảnh mặt trước giấy tờ (*)</label><input type="file" id="khDocFront" accept="image/*" capture="environment" required /><div class="desc" id="khDocFrontInfo">Chưa chọn ảnh. Sau khi tải lên, hệ thống tự đóng dấu ngày giờ chụp và đọc OCR để đối chiếu số giấy tờ.</div></div>
             <div id="khDocBackBox"><label>Ảnh mặt sau giấy tờ (*)</label><input type="file" id="khDocBack" accept="image/*" capture="environment" /><div class="desc" id="khDocBackInfo">Chưa chọn ảnh. Chỉ bắt buộc khi loại giấy tờ là CCCD/CC gắn chíp.</div></div>
-            <div><label>Ảnh chân dung KH (*)</label><input type="file" id="khPortrait" accept="image/*" capture="environment" required /><div class="desc" id="khPortraitInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div></div>
-            <div><label>Ảnh bản cam kết của KH</label><input type="file" id="khCommit" accept="image/*" capture="environment" /><div class="desc" id="khCommitInfo">Không bắt buộc. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="khMauCamKetBtn">📥 Tải mẫu bản cam kết</button><span class="desc" id="khMauCamKetInfo">Chưa có mẫu bản cam kết.</span><span id="khMauCamKetUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="khMauCamKetInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="khMauCamKetUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
-            <div><label>Ảnh các hồ sơ khác liên quan</label><input type="file" id="khOther" accept="image/*,.pdf" multiple /><div class="desc" id="khOtherInfo">Không bắt buộc. Cho phép ảnh hoặc file PDF; ảnh sẽ được đóng dấu tọa độ + thời gian.</div></div>
+            <div><label>Ảnh chân dung KH (*)</label><input type="file" id="khPortrait" accept="image/*" capture="environment" required /><div class="desc" id="khPortraitInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.</div></div>
+            <div><label>Ảnh bản cam kết của KH</label><input type="file" id="khCommit" accept="image/*" capture="environment" /><div class="desc" id="khCommitInfo">Không bắt buộc. Ảnh sẽ được đóng dấu ngày giờ chụp.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="khMauCamKetBtn">📥 Tải mẫu bản cam kết</button><span class="desc" id="khMauCamKetInfo">Chưa có mẫu bản cam kết.</span><span id="khMauCamKetUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="khMauCamKetInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="khMauCamKetUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
+            <div><label>Ảnh các hồ sơ khác liên quan</label><input type="file" id="khOther" accept="image/*,.pdf" multiple /><div class="desc" id="khOtherInfo">Không bắt buộc. Cho phép ảnh hoặc file PDF; ảnh sẽ được đóng dấu ngày giờ chụp.</div></div>
             <div><label>Ảnh chụp lỗi hệ thống (*) (tối đa 5 ảnh)</label><input type="file" id="khErr" accept="image/*" multiple required /><div class="desc" id="khErrInfo">Bắt buộc ít nhất 1 ảnh. Tối đa 5 ảnh.</div></div>
             <div id="khDnBox" class="hidden" style="grid-column:1/-1">
               <h3 style="margin:10px 0 4px;color:var(--blue-dark)">Giấy tờ bổ sung cho khách hàng doanh nghiệp (KHDN)</h3>
               <div class="form-grid">
                 <div><label>Bản scan giấy ĐKKD (*)</label><input type="file" id="khDkkd" accept="application/pdf" /><div class="desc" id="khDkkdInfo">Chỉ nhận file PDF.</div></div>
-                <div><label>Ảnh mặt trước CCCD người đại diện pháp luật (*)</label><input type="file" id="khNddTruoc" accept="image/*" capture="environment" /><div class="desc" id="khNddTruocInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div></div>
-                <div><label>Ảnh mặt sau CCCD người đại diện pháp luật (*)</label><input type="file" id="khNddSau" accept="image/*" capture="environment" /><div class="desc" id="khNddSauInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div></div>
+                <div><label>Ảnh mặt trước CCCD người đại diện pháp luật (*)</label><input type="file" id="khNddTruoc" accept="image/*" capture="environment" /><div class="desc" id="khNddTruocInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.</div></div>
+                <div><label>Ảnh mặt sau CCCD người đại diện pháp luật (*)</label><input type="file" id="khNddSau" accept="image/*" capture="environment" /><div class="desc" id="khNddSauInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.</div></div>
                 <div><label>Giấy giới thiệu người đại diện DN</label><input type="file" id="khGioiThieu" accept="image/*" capture="environment" /><div class="desc" id="khGioiThieuInfo">Chưa chọn ảnh.</div><div class="desc" style="margin-top:4px">Nếu trường hợp DN cử người đại diện đến làm thủ tục thay SIM và lưu ý trong giấy giới thiệu phải đảm bảo liệt kê danh sách các số thuê bao thực hiện thay SIM.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="khMauGioiThieuBtn">📥 Tải mẫu giấy giới thiệu</button><span class="desc" id="khMauGioiThieuInfo">Chưa có mẫu giấy giới thiệu.</span><span id="khMauGioiThieuUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="khMauGioiThieuInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="khMauGioiThieuUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
                 <div><label>Phiếu xác nhận DN không sở hữu quyền sử dụng thuê bao</label><input type="file" id="khXacNhan" accept="image/*" capture="environment" /><div class="desc" id="khXacNhanInfo">Chưa chọn ảnh.</div><div class="desc" style="margin-top:4px">Trong trường hợp tên KH trên hệ thống là tên KHDN nhưng doanh nghiệp chỉ là người thanh toán cước hàng tháng cho KH (hỗ trợ cước) thì phải upload bổ sung mẫu phiếu này.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="khMauXacNhanBtn">📥 Tải mẫu phiếu</button><span class="desc" id="khMauXacNhanInfo">Chưa có mẫu phiếu.</span><span id="khMauXacNhanUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="khMauXacNhanInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="khMauXacNhanUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
               </div>
@@ -10003,15 +10003,15 @@ function normKbKey(s) {
             <div><label>Loại giấy tờ (*)</label><select id="ktDocType" required><option value="">— Chọn loại giấy tờ —</option><option value="CCCD">CCCD/CC gắn chíp</option><option value="HO_CHIEU">Hộ chiếu</option><option value="VNEID">VNeID mức 2</option></select></div>
             <div><label>Số giấy tờ (CCCD/CC/Hộ chiếu) (*)</label><input id="ktDocNo" placeholder="Nhập số giấy tờ" required /></div>
             <div><label>Ngày tháng năm sinh (*)</label><input type="date" id="ktDob" required /></div>
-            <div><label>Ảnh phiếu yêu cầu cập nhật TTTB (*)</label><input type="file" id="ktPhieu" accept="image/*" capture="environment" required /><div class="desc" id="ktPhieuInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="ktMauPhieuBtn">📥 Tải mẫu phiếu</button><span class="desc" id="ktMauPhieuInfo">Chưa có mẫu phiếu.</span><span id="ktMauPhieuUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="ktMauPhieuInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="ktMauPhieuUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
-            <div><label>Ảnh bản cam kết của KH (*)</label><input type="file" id="ktCamKet" accept="image/*" capture="environment" required /><div class="desc" id="ktCamKetInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="ktMauCamKetBtn">📥 Tải mẫu bản cam kết</button><span class="desc" id="ktMauCamKetInfo">Chưa có mẫu bản cam kết.</span><span id="ktMauCamKetUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="ktMauCamKetInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="ktMauCamKetUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
-            <div><label>Ảnh mặt trước CCCD/CC/Hộ chiếu (*)</label><input type="file" id="ktTruoc" accept="image/*" capture="environment" required /><div class="desc" id="ktTruocInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div></div>
+            <div><label>Ảnh phiếu yêu cầu cập nhật TTTB (*)</label><input type="file" id="ktPhieu" accept="image/*" capture="environment" required /><div class="desc" id="ktPhieuInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="ktMauPhieuBtn">📥 Tải mẫu phiếu</button><span class="desc" id="ktMauPhieuInfo">Chưa có mẫu phiếu.</span><span id="ktMauPhieuUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="ktMauPhieuInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="ktMauPhieuUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
+            <div><label>Ảnh bản cam kết của KH (*)</label><input type="file" id="ktCamKet" accept="image/*" capture="environment" required /><div class="desc" id="ktCamKetInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="ktMauCamKetBtn">📥 Tải mẫu bản cam kết</button><span class="desc" id="ktMauCamKetInfo">Chưa có mẫu bản cam kết.</span><span id="ktMauCamKetUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="ktMauCamKetInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="ktMauCamKetUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
+            <div><label>Ảnh mặt trước CCCD/CC/Hộ chiếu (*)</label><input type="file" id="ktTruoc" accept="image/*" capture="environment" required /><div class="desc" id="ktTruocInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.</div></div>
             <div class="desc" id="ktOcrBox" style="grid-column:1/-1">Chưa kiểm tra OCR. Hãy tải ảnh mặt trước CCCD/CC/Hộ chiếu để hệ thống đọc và đối chiếu họ tên, ngày sinh, số giấy tờ.</div>
             <div><button class="btn gray" type="button" id="ktOcrBtn">🔍 Chạy lại OCR</button></div>
-            <div><label>Ảnh mặt sau CCCD/CC <span id="ktSauReq"></span></label><input type="file" id="ktSau" accept="image/*" capture="environment" /><div class="desc" id="ktSauInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div></div>
-            <div><label>Ảnh chân dung của KH (*)</label><input type="file" id="ktChanDung" accept="image/*" capture="environment" required /><div class="desc" id="ktChanDungInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div></div>
-            <div><label>Ảnh phôi SIM gốc (*)</label><input type="file" id="ktPhoiCu" accept="image/*" capture="environment" required /><div class="desc" id="ktPhoiCuInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div></div>
-            <div><label>Các loại giấy tờ khác liên quan</label><input type="file" id="ktKhac" accept="image/*,.pdf" multiple /><div class="desc" id="ktKhacInfo">Không bắt buộc — tối đa 10 file (ảnh hoặc PDF). Ảnh sẽ được đóng dấu tọa độ + thời gian.</div></div>
+            <div><label>Ảnh mặt sau CCCD/CC <span id="ktSauReq"></span></label><input type="file" id="ktSau" accept="image/*" capture="environment" /><div class="desc" id="ktSauInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.</div></div>
+            <div><label>Ảnh chân dung của KH (*)</label><input type="file" id="ktChanDung" accept="image/*" capture="environment" required /><div class="desc" id="ktChanDungInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.</div></div>
+            <div><label>Ảnh phôi SIM gốc (*)</label><input type="file" id="ktPhoiCu" accept="image/*" capture="environment" required /><div class="desc" id="ktPhoiCuInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.</div></div>
+            <div><label>Các loại giấy tờ khác liên quan</label><input type="file" id="ktKhac" accept="image/*,.pdf" multiple /><div class="desc" id="ktKhacInfo">Không bắt buộc — tối đa 10 file (ảnh hoặc PDF). Ảnh sẽ được đóng dấu ngày giờ chụp.</div></div>
             <div style="grid-column:1/-1"><label>Ghi chú (*)</label><textarea id="ktNote" rows="2" placeholder="Nhập ghi chú…" required></textarea></div>
             <div style="grid-column:1/-1"><label class="checkline"><input type="checkbox" id="ktConfirm" /><span style="flex:1;min-width:0">Tôi xác nhận các thông tin khai báo là chính xác và hoàn toàn chịu trách nhiệm trước pháp luật và VNPT Quảng Ninh nếu sai phạm. (*)</span></label></div>
             <div style="grid-column:1/-1">
@@ -10043,14 +10043,14 @@ function normKbKey(s) {
             <div><label>Lý do đề nghị cấp số (*)</label><select id="kcReason" required><option value="">— Chọn lý do —</option><option>Khôi phục thuê bao chính chủ</option><option>Cấp mới theo nhu cầu của KH</option></select></div>
             <div><label>Trạng thái số thuê bao trên SMCS (*)</label><select id="kcSmcsStatus" required><option value="">— Chọn trạng thái —</option><option>Kho số thu hồi</option><option>Kho TT08</option><option>Kho THM của QNH</option><option>Kho THM của tỉnh khác</option><option>Kho số chung VNP</option><option>Kho số của tỉnh khác</option><option>Kho số kích hoạt sẵn</option><option>Kho số KHCN cam kết</option><option>Kho SIM của đại lý</option><option>Kho SIM của chuỗi TGDĐ</option></select></div>
             <div><label>Ảnh tra cứu thông tin trên SMCS (*)</label><input type="file" id="kcSmcs" accept="image/*" capture="environment" required /><div class="desc" id="kcSmcsInfo">Chưa chọn ảnh.</div><div class="desc">Hướng dẫn tra cứu: <b style="color:var(--ok)">Truy cập SMCS</b>, chọn mục <b style="color:var(--ok)">Tiện ích</b> rồi chọn mục <b style="color:var(--ok)">Tra cứu TT sản phẩm (hàng hóa)</b>. Chọn Loại sản phẩm là "<b style="color:var(--ok)">Số thuê bao</b>". Mục nhập "<b style="color:var(--ok)">Serial/Số thuê bao</b>" nhập với định dạng <b style="color:var(--ok)">8491xxxxxxx</b>. VD: 84912345678. Chụp màn hình kết quả tra cứu và upload lên hệ thống.</div></div>
-            <div><label>Ảnh chụp CCCD mặt trước (*)</label><input type="file" id="kcTruoc" accept="image/*" capture="environment" required /><div class="desc" id="kcTruocInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div></div>
+            <div><label>Ảnh chụp CCCD mặt trước (*)</label><input type="file" id="kcTruoc" accept="image/*" capture="environment" required /><div class="desc" id="kcTruocInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.</div></div>
             <div class="desc" id="kcOcrBox" style="grid-column:1/-1">Chưa kiểm tra OCR. Hãy tải ảnh mặt trước CCCD/CC/Hộ chiếu để hệ thống đọc và đối chiếu họ tên, ngày sinh, số giấy tờ.</div>
             <div><button class="btn gray" type="button" id="kcOcrBtn">🔍 Chạy lại OCR</button></div>
-            <div><label>Ảnh chụp CCCD mặt sau (*)</label><input type="file" id="kcSau" accept="image/*" capture="environment" required /><div class="desc" id="kcSauInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div></div>
+            <div><label>Ảnh chụp CCCD mặt sau (*)</label><input type="file" id="kcSau" accept="image/*" capture="environment" required /><div class="desc" id="kcSauInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.</div></div>
             <div><label>Ảnh chụp phiếu yêu cầu (*)</label><input type="file" id="kcPhieu" accept="image/*" capture="environment" required /><div class="desc" id="kcPhieuInfo">Chưa chọn ảnh.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="kcMauPhieuBtn">📥 Tải mẫu phiếu</button><span class="desc" id="kcMauPhieuInfo">Chưa có mẫu phiếu.</span><span id="kcMauPhieuUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="kcMauPhieuInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="kcMauPhieuUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
-            <div><label>Ảnh chụp bản cam kết (*)</label><input type="file" id="kcCamKet" accept="image/*" capture="environment" required /><div class="desc" id="kcCamKetInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="kcMauCamKetBtn">📥 Tải mẫu bản cam kết</button><span class="desc" id="kcMauCamKetInfo">Chưa có mẫu bản cam kết.</span><span id="kcMauCamKetUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="kcMauCamKetInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="kcMauCamKetUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
+            <div><label>Ảnh chụp bản cam kết (*)</label><input type="file" id="kcCamKet" accept="image/*" capture="environment" required /><div class="desc" id="kcCamKetInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="kcMauCamKetBtn">📥 Tải mẫu bản cam kết</button><span class="desc" id="kcMauCamKetInfo">Chưa có mẫu bản cam kết.</span><span id="kcMauCamKetUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="kcMauCamKetInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="kcMauCamKetUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
             <div><label>Ảnh chụp phôi SIM gốc</label><input type="file" id="kcPhoiCu" accept="image/*" capture="environment" /><div class="desc" id="kcPhoiCuInfo">Không bắt buộc (nếu có).</div></div>
-            <div><label>Ảnh chụp chân dung KH (*)</label><input type="file" id="kcChanDung" accept="image/*" capture="environment" required /><div class="desc" id="kcChanDungInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.</div></div>
+            <div><label>Ảnh chụp chân dung KH (*)</label><input type="file" id="kcChanDung" accept="image/*" capture="environment" required /><div class="desc" id="kcChanDungInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.</div></div>
             <div style="grid-column:1/-1"><label>Ghi chú (*)</label><textarea id="kcNote" rows="2" placeholder="Nhập ghi chú…" required></textarea></div>
             <div><label>User CCBS của NVKD (*)</label><input id="kcCcbs" placeholder="VD: nvkd_qnh" required /></div>
             <div style="grid-column:1/-1">
@@ -16309,10 +16309,10 @@ $("chMapNamesBtn").addEventListener("click", () => {
 });
 
 /* ---------------- Quan ly ho so KH - thay SIM ---------------- */
-// Anh giay to / chan dung / cam ket / ho so khac (anh) duoc dong dau toa do
-// + thoi gian giong anh cham soc diem ban (canvas, nen < 1MB). Phieu yeu cau
-// va anh loi he thong gui nguyen file goc (khong dong dau).
-// Anh thong tin thue bao CCBS/Employee chi dong dau ngay gio chup (khong dong dau toa do).
+// Anh ho so KH chi dong dau ngay gio chup, KHONG dong dau toa do
+// (tu 01/12/2026 theo yeu cau cua anh; khong can xin quyen vi tri nua).
+// Anh cham soc diem ban van dong dau ca toa do + thoi gian (can doi chieu
+// ban kinh 20m). Phieu yeu cau va anh loi he thong gui nguyen file goc.
 // OCR chay bang Tesseract.js (CDN, lazy-load): doc so tren anh mat truoc
 // giay to roi doi chieu voi so da nhap — khop moi duoc gui ho so.
 let khFront = null, khBack = null, khPhieu = null, khPortrait = null, khCommit = null;
@@ -16411,67 +16411,6 @@ function khSetOcr(status, text) {
   box.innerHTML = "<b style='color:" + color + "'>" + esc(text) + "</b>";
 }
 async function khStampPhoto(file) {
-  const loc = await fetchDeviceLocation();
-  const photoTime = new Date();
-  const img = await new Promise((resolve, reject) => {
-    const im = new Image();
-    im.onload = () => resolve(im);
-    im.onerror = () => reject(new Error("Không đọc được file ảnh"));
-    im.src = URL.createObjectURL(file);
-  });
-  const MAX = 1600;
-  const baseScale = Math.min(1, MAX / Math.max(img.width, img.height));
-  function makeStampedCanvas(scaleMul) {
-    const cv = document.createElement("canvas");
-    cv.width = Math.max(1, Math.round(img.width * baseScale * scaleMul));
-    cv.height = Math.max(1, Math.round(img.height * baseScale * scaleMul));
-    const ctx = cv.getContext("2d");
-    ctx.drawImage(img, 0, 0, cv.width, cv.height);
-    const barH = Math.max(46, Math.round(cv.height * 0.1));
-    ctx.fillStyle = "rgba(0,0,0,0.62)";
-    ctx.fillRect(0, cv.height - barH, cv.width, barH);
-    ctx.fillStyle = "#fff";
-    ctx.font = Math.max(15, Math.round(barH * 0.3)) + "px sans-serif";
-    ctx.fillText("Lat: " + loc.lat.toFixed(6) + "   Lng: " + loc.lng.toFixed(6), 12, cv.height - barH + Math.round(barH * 0.42));
-    ctx.fillText("Thời gian chụp: " + fmtDT(photoTime), 12, cv.height - Math.round(barH * 0.16));
-    return cv;
-  }
-  const MAX_BYTES = 1000 * 1000;
-  const attempts = [
-    { s: 1, q: 0.85 }, { s: 1, q: 0.7 }, { s: 1, q: 0.55 },
-    { s: 0.75, q: 0.7 }, { s: 0.75, q: 0.55 },
-    { s: 0.5, q: 0.6 }, { s: 0.5, q: 0.45 }, { s: 0.35, q: 0.5 },
-  ];
-  let blob = null;
-  for (const a of attempts) {
-    const b = await new Promise((resolve) => makeStampedCanvas(a.s).toBlob(resolve, "image/jpeg", a.q));
-    if (!b) continue;
-    blob = b;
-    if (b.size < MAX_BYTES) break;
-  }
-  URL.revokeObjectURL(img.src);
-  if (!blob) throw new Error("Không xử lý được ảnh");
-  return { blob, lat: loc.lat, lng: loc.lng, photoTime: photoTime.toISOString() };
-}
-function khStampInfo(st) {
-  return "Đã đóng dấu: Lat " + st.lat.toFixed(6) + ", Lng " + st.lng.toFixed(6) + " — Thời gian chụp " + fmtDT(new Date(st.photoTime)) + ". Dung lượng sau nén: " + (st.blob.size / 1024).toFixed(0) + " KB.";
-}
-async function khPickStamped(inputEl, infoEl) {
-  const file = inputEl.files[0];
-  if (!file) return null;
-  infoEl.textContent = "Đang xử lý ảnh và lấy vị trí lúc chụp…";
-  try {
-    const st = await khStampPhoto(file);
-    infoEl.innerHTML = esc(khStampInfo(st)) + "<br /><img src='" + URL.createObjectURL(st.blob) + "' style='max-width:180px;border-radius:8px;margin-top:6px' alt='Ảnh đã đóng dấu' />";
-    return st;
-  } catch (e) {
-    infoEl.textContent = "Chưa đóng dấu được ảnh: " + e.message + ". Hãy bật định vị và chọn lại ảnh.";
-    return null;
-  }
-}
-// Anh CCBS/Employee: chi dong dau ngay gio chup, KHONG dong dau toa do
-// (khong goi fetchDeviceLocation nen khong hoi quyen dinh vi).
-async function khStampTimeOnly(file) {
   const photoTime = new Date();
   const img = await new Promise((resolve, reject) => {
     const im = new Image();
@@ -16512,13 +16451,16 @@ async function khStampTimeOnly(file) {
   if (!blob) throw new Error("Không xử lý được ảnh");
   return { blob, lat: null, lng: null, photoTime: photoTime.toISOString() };
 }
-async function khPickStampedTime(inputEl, infoEl) {
+function khStampInfo(st) {
+  return "Đã đóng dấu thời gian chụp " + fmtDT(new Date(st.photoTime)) + ". Dung lượng sau nén: " + (st.blob.size / 1024).toFixed(0) + " KB.";
+}
+async function khPickStamped(inputEl, infoEl) {
   const file = inputEl.files[0];
   if (!file) return null;
   infoEl.textContent = "Đang đóng dấu ngày giờ chụp…";
   try {
-    const st = await khStampTimeOnly(file);
-    infoEl.innerHTML = esc("Đã đóng dấu thời gian chụp " + fmtDT(new Date(st.photoTime)) + ". Dung lượng sau nén: " + (st.blob.size / 1024).toFixed(0) + " KB.") + "<br /><img src='" + URL.createObjectURL(st.blob) + "' style='max-width:180px;border-radius:8px;margin-top:6px' alt='Ảnh đã đóng dấu' />";
+    const st = await khStampPhoto(file);
+    infoEl.innerHTML = esc(khStampInfo(st)) + "<br /><img src='" + URL.createObjectURL(st.blob) + "' style='max-width:180px;border-radius:8px;margin-top:6px' alt='Ảnh đã đóng dấu' />";
     return st;
   } catch (e) {
     infoEl.textContent = "Chưa đóng dấu được ảnh: " + e.message + ". Hãy chọn lại ảnh.";
@@ -16644,7 +16586,7 @@ $("khCommit").addEventListener("change", async () => { khCommit = await khPickSt
 // Anh phoi SIM gui nguyen nhu anh phieu (khong dong dau toa do/gio).
 $("khPhoiCu").addEventListener("change", async () => { khPhoiCu = await khPickPlain($("khPhoiCu"), $("khPhoiCuInfo")); khUpdateMissing(); });
 $("khPhoiMoi").addEventListener("change", async () => { khPhoiMoi = await khPickPlain($("khPhoiMoi"), $("khPhoiMoiInfo")); khUpdateMissing(); });
-$("khCcbs").addEventListener("change", async () => { khCcbs = await khPickStampedTime($("khCcbs"), $("khCcbsInfo")); khUpdateMissing(); });
+$("khCcbs").addEventListener("change", async () => { khCcbs = await khPickStamped($("khCcbs"), $("khCcbsInfo")); khUpdateMissing(); });
 $("khEsim").addEventListener("change", () => khSyncEsim());
 $("khOther").addEventListener("change", async () => { khOther = await khPickMulti($("khOther"), $("khOtherInfo"), { stampImages: true, allowPdf: true }); });
 $("khErr").addEventListener("change", async () => { khErr = await khPickMulti($("khErr"), $("khErrInfo"), { stampImages: false, allowPdf: false, max: 5 }); khUpdateMissing(); });
@@ -16664,18 +16606,18 @@ function khResetForm() {
   $("khLoaiKh").value = "KHCN";
   $("khDocBackBox").classList.remove("hidden");
   $("khPhieuInfo").textContent = "Chưa chọn ảnh.";
-  $("khDocFrontInfo").textContent = "Chưa chọn ảnh. Sau khi tải lên, hệ thống tự đóng dấu tọa độ + thời gian và đọc OCR để đối chiếu số giấy tờ.";
+  $("khDocFrontInfo").textContent = "Chưa chọn ảnh. Sau khi tải lên, hệ thống tự đóng dấu ngày giờ chụp và đọc OCR để đối chiếu số giấy tờ.";
   $("khDocBackInfo").textContent = "Chưa chọn ảnh. Chỉ bắt buộc khi loại giấy tờ là CCCD/CC gắn chíp.";
-  $("khPortraitInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
-  $("khCommitInfo").textContent = "Không bắt buộc. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
-  $("khOtherInfo").textContent = "Không bắt buộc. Cho phép ảnh hoặc file PDF; ảnh sẽ được đóng dấu tọa độ + thời gian.";
+  $("khPortraitInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
+  $("khCommitInfo").textContent = "Không bắt buộc. Ảnh sẽ được đóng dấu ngày giờ chụp.";
+  $("khOtherInfo").textContent = "Không bắt buộc. Cho phép ảnh hoặc file PDF; ảnh sẽ được đóng dấu ngày giờ chụp.";
   $("khErrInfo").textContent = "Bắt buộc ít nhất 1 ảnh. Tối đa 5 ảnh.";
   $("khPhoiCuInfo").textContent = "Nếu KH dùng ESIM thì chụp màn hình ESIM trên điện thoại.";
   $("khPhoiMoiInfo").textContent = "Chưa chọn ảnh.";
   $("khCcbsInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp (không đóng dấu tọa độ).";
   $("khDkkdInfo").textContent = "Chỉ nhận file PDF.";
-  $("khNddTruocInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
-  $("khNddSauInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
+  $("khNddTruocInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
+  $("khNddSauInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
   $("khGioiThieuInfo").textContent = "Chưa chọn ảnh.";
   $("khXacNhanInfo").textContent = "Chưa chọn ảnh.";
   khFront = khBack = khPhieu = khPortrait = khCommit = null;
@@ -17067,8 +17009,8 @@ async function khOpenEdit(id) {
     $("khDocFrontInfo").textContent = khEditKeys.truoc ? "Đã có ảnh — chọn lại để thay. Hệ thống sẽ đọc lại OCR nếu đổi ảnh." : "Chưa chọn ảnh.";
     $("khDocBackInfo").textContent = khEditKeys.sau ? "Đã có ảnh — chọn lại để thay." : (isCccd ? "Chưa chọn ảnh. Chỉ bắt buộc khi loại giấy tờ là CCCD/CC gắn chíp." : "Không cần với Hộ chiếu / VNeID mức 2.");
     $("khPortraitInfo").textContent = kept(khEditKeys.chandung);
-    $("khCommitInfo").textContent = khEditKeys.camket ? "Đã có ảnh — chọn lại để thay." : "Không bắt buộc. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
-    $("khOtherInfo").textContent = khEditKeys.khac.length ? ("Đã có " + khEditKeys.khac.length + " file — chọn lại để thay toàn bộ.") : "Không bắt buộc. Cho phép ảnh hoặc file PDF; ảnh sẽ được đóng dấu tọa độ + thời gian.";
+    $("khCommitInfo").textContent = khEditKeys.camket ? "Đã có ảnh — chọn lại để thay." : "Không bắt buộc. Ảnh sẽ được đóng dấu ngày giờ chụp.";
+    $("khOtherInfo").textContent = khEditKeys.khac.length ? ("Đã có " + khEditKeys.khac.length + " file — chọn lại để thay toàn bộ.") : "Không bắt buộc. Cho phép ảnh hoặc file PDF; ảnh sẽ được đóng dấu ngày giờ chụp.";
     $("khErrInfo").textContent = khEditKeys.loi.length ? ("Đã có " + khEditKeys.loi.length + " ảnh — chọn lại để thay toàn bộ.") : "Bắt buộc ít nhất 1 ảnh. Tối đa 5 ảnh.";
     $("khPhoiCuInfo").textContent = khEditKeys.phoicu ? "Đã có ảnh — chọn lại để thay." : "Nếu KH dùng ESIM thì chụp màn hình ESIM trên điện thoại.";
     $("khPhoiMoiInfo").textContent = kept(khEditKeys.phoimoi);
@@ -17281,12 +17223,12 @@ function kcResetForm() {
   $("kcReason").value = ""; $("kcSmcsStatus").value = "";
   ["kcSmcs", "kcTruoc", "kcSau", "kcPhieu", "kcCamKet", "kcPhoiCu", "kcChanDung"].forEach((id) => { $(id).value = ""; });
   $("kcSmcsInfo").textContent = "Chưa chọn ảnh.";
-  $("kcTruocInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
-  $("kcSauInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
+  $("kcTruocInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
+  $("kcSauInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
   $("kcPhieuInfo").textContent = "Chưa chọn ảnh.";
-  $("kcCamKetInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
+  $("kcCamKetInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
   $("kcPhoiCuInfo").textContent = "Không bắt buộc (nếu có).";
-  $("kcChanDungInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
+  $("kcChanDungInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
   kcSmcs = kcTruoc = kcSau = kcPhieu = kcCamKet = kcPhoiCu = kcChanDung = null;
   kcEditId = null; kcEditKeys = null;
   kcEditFrontBlob = null; kcEditOcr = { ten: "", dob: "", doc: "" };
@@ -17575,12 +17517,12 @@ async function kcOpenEdit(id) {
     $("kcCcbs").value = r.user_ccbs || "";
     const kept = (key) => key ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh.";
     $("kcSmcsInfo").textContent = kept(kcEditKeys.smcs);
-    $("kcTruocInfo").textContent = kcEditKeys.truoc ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
-    $("kcSauInfo").textContent = kcEditKeys.sau ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
+    $("kcTruocInfo").textContent = kcEditKeys.truoc ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
+    $("kcSauInfo").textContent = kcEditKeys.sau ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
     $("kcPhieuInfo").textContent = kept(kcEditKeys.phieu);
-    $("kcCamKetInfo").textContent = kcEditKeys.camket ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
+    $("kcCamKetInfo").textContent = kcEditKeys.camket ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
     $("kcPhoiCuInfo").textContent = kcEditKeys.phoicu ? "Đã có ảnh — chọn lại để thay." : "Không bắt buộc (nếu có).";
-    $("kcChanDungInfo").textContent = kcEditKeys.chandung ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
+    $("kcChanDungInfo").textContent = kcEditKeys.chandung ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
     kcEditOcr = { ten: r.ten_kh || "", dob: (r.ngay_sinh || "").slice(0, 10), doc: r.so_giay_to || "" };
     kcEditFrontBlob = null;
     if (r.ocr_trang_thai === "OK") kcSetOcr("OK", "✓ OCR khớp (theo phiếu đã gửi): họ tên “" + (r.ten_kh || "") + "”, ngày sinh " + kcFmtDate(r.ngay_sinh) + ", số giấy tờ “" + khNormDoc(r.so_giay_to) + "”.");
@@ -17776,13 +17718,13 @@ function ktResetForm() {
   $("ktDocType").value = "";
   $("ktConfirm").checked = false;
   ["ktPhieu", "ktCamKet", "ktTruoc", "ktSau", "ktChanDung", "ktPhoiCu", "ktKhac"].forEach((id) => { $(id).value = ""; });
-  $("ktPhieuInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
-  $("ktCamKetInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
-  $("ktTruocInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
-  $("ktSauInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
-  $("ktChanDungInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
-  $("ktPhoiCuInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
-  $("ktKhacInfo").textContent = "Không bắt buộc — tối đa 10 file (ảnh hoặc PDF). Ảnh sẽ được đóng dấu tọa độ + thời gian.";
+  $("ktPhieuInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
+  $("ktCamKetInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
+  $("ktTruocInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
+  $("ktSauInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
+  $("ktChanDungInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
+  $("ktPhoiCuInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
+  $("ktKhacInfo").textContent = "Không bắt buộc — tối đa 10 file (ảnh hoặc PDF). Ảnh sẽ được đóng dấu ngày giờ chụp.";
   ktPhieu = ktCamKet = ktTruoc = ktSau = ktChanDung = ktPhoiCu = null;
   ktKhac = [];
   ktEditId = null; ktEditKeys = null;
@@ -18051,15 +17993,15 @@ async function ktOpenEdit(id) {
     $("ktNote").value = r.ghi_chu || "";
     $("ktConfirm").checked = true;
     const kept = (key) => key ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh.";
-    $("ktPhieuInfo").textContent = ktEditKeys.phieu ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
-    $("ktCamKetInfo").textContent = ktEditKeys.camket ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
-    $("ktTruocInfo").textContent = ktEditKeys.truoc ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
-    $("ktSauInfo").textContent = ktEditKeys.sau ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
-    $("ktChanDungInfo").textContent = ktEditKeys.chandung ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
-    $("ktPhoiCuInfo").textContent = ktEditKeys.phoicu ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu tọa độ + thời gian.";
+    $("ktPhieuInfo").textContent = ktEditKeys.phieu ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
+    $("ktCamKetInfo").textContent = ktEditKeys.camket ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
+    $("ktTruocInfo").textContent = ktEditKeys.truoc ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
+    $("ktSauInfo").textContent = ktEditKeys.sau ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
+    $("ktChanDungInfo").textContent = ktEditKeys.chandung ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
+    $("ktPhoiCuInfo").textContent = ktEditKeys.phoicu ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
     let khacN = 0;
     try { khacN = (JSON.parse(r.khac_keys || "[]") || []).length; } catch (e) { khacN = 0; }
-    $("ktKhacInfo").textContent = khacN ? ("Đã có " + khacN + " file — chọn lại để thay toàn bộ.") : "Không bắt buộc — tối đa 10 file (ảnh hoặc PDF). Ảnh sẽ được đóng dấu tọa độ + thời gian.";
+    $("ktKhacInfo").textContent = khacN ? ("Đã có " + khacN + " file — chọn lại để thay toàn bộ.") : "Không bắt buộc — tối đa 10 file (ảnh hoặc PDF). Ảnh sẽ được đóng dấu ngày giờ chụp.";
     ktEditOcr = { ten: r.ten_thue_bao || "", dob: (r.ngay_sinh || "").slice(0, 10), doc: r.so_giay_to || "" };
     ktEditFrontBlob = null;
     if (r.ocr_trang_thai === "OK") ktSetOcr("OK", "✓ OCR khớp (theo phiếu đã gửi): họ tên “" + (r.ten_thue_bao || "") + "”, ngày sinh " + kcFmtDate(r.ngay_sinh) + ", số giấy tờ “" + khNormDoc(r.so_giay_to) + "”.");
