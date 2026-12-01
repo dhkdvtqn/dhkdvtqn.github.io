@@ -14582,14 +14582,29 @@ $("ttdImpBtn").addEventListener("click", async () => {
     loadTtdTables();
   } catch (e) { setMsg($("ttdMsg"), e.message, false); }
 });
+// Nut khoa/mo khoa thay the dung chung cho danh sach bang da import (5.9/5.11/5.12) —
+// giong 5.1/5.2/5.3/5.4: admin thay nut o cot Trang thai, user thuong chi thay chu.
+function tableLockCell(r) {
+  if (me && me.role === "admin") return "<button class='btn sm " + (r.locked ? "gray" : "blue") + "' type='button' data-lock-table='" + esc(r.table) + "' data-locked='" + (r.locked ? 1 : 0) + "'>" + (r.locked ? "Mở khóa" : "Khóa") + "</button>";
+  return r.locked ? "🔒 Khóa thay thế" : "🔓 Mở";
+}
+async function tableLockClick(btn, reloadFn, msgEl) {
+  const name = btn.dataset.lockTable;
+  const toLocked = btn.dataset.locked !== "1";
+  if (!confirm((toLocked ? "Khóa" : "Mở khóa") + " thay thế cho bảng " + name + "?\n" + (toLocked ? "Sau khi khóa, chỉ admin mới thay thế được dữ liệu của bảng này." : "Sau khi mở khóa, user có quyền import cũng được thay thế dữ liệu của bảng này."))) return;
+  try { await api("/api/table-locks", { method: "POST", body: JSON.stringify({ table: name, locked: toLocked }) }); reloadFn(); }
+  catch (e) { setMsg(msgEl, e.message, false); }
+}
 async function loadTtdTables() {
   try {
     const d = await api("/api/ttcskh/tables");
     const rows = d.tables || [];
-    $("ttdTablesBody").innerHTML = rows.length ? rows.map((r) => "<tr><td><b>" + esc(r.table) + "</b></td><td>" + esc(r.name) + "</td><td>" + fmtInt(r.rows) + "</td><td>" + fmtLastImport(r.last_import_at) + "</td><td>" + (r.locked ? "🔒 Khóa thay thế" : "🔓 Mở") + "</td><td>" + (me && me.role === "admin" ? "<button class=\"btn gray\" type=\"button\" data-ttd-del=\"" + esc(r.table) + "\">Xóa bảng</button>" : "") + "</td></tr>").join("") : '<tr><td colspan="6">Chưa có bảng dữ liệu TTCSKH nào.</td></tr>';
+    $("ttdTablesBody").innerHTML = rows.length ? rows.map((r) => "<tr><td><b>" + esc(r.table) + "</b></td><td>" + esc(r.name) + "</td><td>" + fmtInt(r.rows) + "</td><td>" + fmtLastImport(r.last_import_at) + "</td><td>" + tableLockCell(r) + "</td><td>" + (me && me.role === "admin" ? "<button class=\"btn gray\" type=\"button\" data-ttd-del=\"" + esc(r.table) + "\">Xóa bảng</button>" : "") + "</td></tr>").join("") : '<tr><td colspan="6">Chưa có bảng dữ liệu TTCSKH nào.</td></tr>';
   } catch (e) { $("ttdTablesBody").innerHTML = '<tr><td colspan="6">' + esc(e.message) + "</td></tr>"; }
 }
 $("ttdTablesBody").addEventListener("click", async (e) => {
+  const lk = e.target.closest("[data-lock-table]");
+  if (lk) { await tableLockClick(lk, loadTtdTables, $("ttdMsg")); return; }
   const btn = e.target.closest("[data-ttd-del]");
   if (!btn) return;
   if (!confirm("Xóa toàn bộ bảng " + btn.dataset.ttdDel + "? Hành động này không hoàn tác được.")) return;
@@ -14696,7 +14711,7 @@ async function loadCskbhTables() {
   try {
     const d = await api("/api/cskbh/tables");
     const rows = d.tables || [];
-    el.innerHTML = rows.length ? rows.map((r) => "<tr><td><b>" + esc(r.table) + "</b></td><td>" + esc(r.name) + "</td><td>" + fmtInt(r.rows) + "</td><td>" + fmtLastImport(r.last_import_at) + "</td><td>" + (r.locked ? "🔒 Khóa thay thế" : "🔓 Mở") + "</td><td>" + (me && me.role === "admin" ? "<button class=\"btn gray\" type=\"button\" data-cskbh-del=\"" + esc(r.table) + "\">Xóa bảng</button>" : "") + "</td></tr>").join("") : '<tr><td colspan="6">Chưa import bảng nào.</td></tr>';
+    el.innerHTML = rows.length ? rows.map((r) => "<tr><td><b>" + esc(r.table) + "</b></td><td>" + esc(r.name) + "</td><td>" + fmtInt(r.rows) + "</td><td>" + fmtLastImport(r.last_import_at) + "</td><td>" + tableLockCell(r) + "</td><td>" + (me && me.role === "admin" ? "<button class=\"btn gray\" type=\"button\" data-cskbh-del=\"" + esc(r.table) + "\">Xóa bảng</button>" : "") + "</td></tr>").join("") : '<tr><td colspan="6">Chưa import bảng nào.</td></tr>';
   } catch (e) {
     el.innerHTML = '<tr><td colspan="6">' + esc(e.message) + "</td></tr>";
   }
@@ -14704,6 +14719,8 @@ async function loadCskbhTables() {
 $("cskbhPreviewBtn").addEventListener("click", previewCskbh);
 $("cskbhImpBtn").addEventListener("click", importCskbh);
 $("cskbhTablesBody").addEventListener("click", async (e) => {
+  const lk = e.target.closest("[data-lock-table]");
+  if (lk) { await tableLockClick(lk, loadCskbhTables, $("cskbhMsg")); return; }
   const b = e.target.closest("[data-cskbh-del]"); if (!b) return;
   const name = b.getAttribute("data-cskbh-del");
   if (!confirm("Xóa toàn bộ bảng " + name + "?")) return;
@@ -15013,7 +15030,7 @@ async function loadBrisTables() {
   try {
     const d = await api("/api/bris/tables");
     const rows = d.tables || [];
-    el.innerHTML = rows.length ? rows.map((r) => "<tr><td><b>" + esc(r.table) + "</b></td><td>" + esc(r.name) + "</td><td>" + fmtInt(r.rows) + "</td><td>" + fmtLastImport(r.last_import_at) + "</td><td>" + (r.locked ? "🔒 Khóa thay thế" : "🔓 Mở") + "</td><td>" + (me && me.role === "admin" ? "<button class=\"btn gray\" type=\"button\" data-bris-del=\"" + esc(r.table) + "\">Xóa bảng</button>" : "") + "</td></tr>").join("") : '<tr><td colspan="6">Chưa import bảng nào.</td></tr>';
+    el.innerHTML = rows.length ? rows.map((r) => "<tr><td><b>" + esc(r.table) + "</b></td><td>" + esc(r.name) + "</td><td>" + fmtInt(r.rows) + "</td><td>" + fmtLastImport(r.last_import_at) + "</td><td>" + tableLockCell(r) + "</td><td>" + (me && me.role === "admin" ? "<button class=\"btn gray\" type=\"button\" data-bris-del=\"" + esc(r.table) + "\">Xóa bảng</button>" : "") + "</td></tr>").join("") : '<tr><td colspan="6">Chưa import bảng nào.</td></tr>';
   } catch (e) {
     el.innerHTML = '<tr><td colspan="6">' + esc(e.message) + "</td></tr>";
   }
@@ -15026,6 +15043,8 @@ $("brisHdrPos").addEventListener("change", () => { if ($("brisFile").files[0]) p
 $("brisDataPos").addEventListener("change", () => { if ($("brisFile").files[0]) previewBris(); });
 $("brisImpBtn").addEventListener("click", importBris);
 $("brisTablesBody").addEventListener("click", async (e) => {
+  const lk = e.target.closest("[data-lock-table]");
+  if (lk) { await tableLockClick(lk, loadBrisTables, $("brisMsg")); return; }
   const b = e.target.closest("[data-bris-del]"); if (!b) return;
   const name = b.getAttribute("data-bris-del");
   if (!confirm("Xóa toàn bộ bảng " + name + "?")) return;
