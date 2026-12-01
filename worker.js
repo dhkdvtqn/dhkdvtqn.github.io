@@ -2886,10 +2886,10 @@ export default {
       ];
       // Cot dich + ten bang thang hien tai cua 1 mon. Tra {error} neu loai
       // SMCS/TNTTTB chua duoc cau hinh o muc 5.6.
-      const gsheetTarget = async (env, key) => {
+      const gsheetTarget = async (env, key, monthArg) => {
         const item = GSHEET_ITEMS.find((x) => x.key === key);
         if (!item) return { error: "Mon dong bo khong ton tai: " + key };
-        const month = saigonNow().slice(0, 7);
+        const month = (monthArg === undefined || monthArg === null || String(monthArg) === "") ? saigonNow().slice(0, 7) : String(monthArg);
         if (item.kind === "ttcskh") {
           const t = TTCSKH_TYPES.find((x) => x.code === key);
           return { item, month, prefix: t.prefix, name: t.name, table: monthTableName(t.prefix, month), columns: t.columns.map(([k, ty, lb]) => ({ key: k, type: ty, label: lb })) };
@@ -2915,12 +2915,23 @@ export default {
         await env.DB.prepare("UPDATE gsheet_sync_config SET last_sync_at = ?, last_sync_rows = ?, last_sync_status = ?, last_sync_msg = ? WHERE data_key = ?").bind(saigonNow(), rows, status, msg || "", key).run();
       };
       const gsheetErr = (message, status) => Object.assign(new Error(message), { status });
+      // Thang dong bo YYYY-MM; trong -> thang Saigon hien tai; sai dinh dang -> { ok:false }.
+      const gsheetReqMonth = (v) => {
+        const m = String(v || "").trim();
+        if (!m) return { ok: true, month: saigonNow().slice(0, 7) };
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) return { ok: false, error: "Thang dong bo khong hop le (YYYY-MM): " + m };
+        return { ok: true, month: m };
+      };
       // Dong bo 1 mon: tai sheet -> ap vung/map -> thay the bang thang hien tai.
-      const gsheetSyncOne = async (env, meUser, key) => {
-        const target = await gsheetTarget(env, key);
+      const gsheetSyncOne = async (env, meUser, key, monthArg) => {
+        const target = await gsheetTarget(env, key, monthArg);
         if (target.error) throw gsheetErr(target.error, 422);
         const cfg = await gsheetReadConfig(env, key);
         if (!cfg || !cfg.sheet_url) throw gsheetErr("Mon " + key + " chua cau hinh link Google Sheet. Hay nhap link, xem truoc va luu cau hinh truoc.", 422);
+        // Bang thang dong bo bi khoa -> canh bao + KHONG cho dong bo (ca admin),
+        // kiem tra som truoc khi tai sheet.
+        const locked = await isTableLocked(env, target.table);
+        if (locked) throw gsheetErr("Bang " + target.table + " da bi khoa (thang " + target.month + "). Khong the dong bo vao bang da khoa.", 403);
         let grid;
         try { grid = await fetchSheetGrid(cfg.sheet_url, cfg.gid); }
         catch (e) { throw gsheetErr(e.message, 422); }
@@ -2947,10 +2958,6 @@ export default {
           if (any) dbRows.push(obj);
         }
         if (!dbRows.length) throw gsheetErr("Sheet khong co dong du lieu nao sau khi ap vung va map cot (tieu de: " + ranged.headers.filter((h) => String(h).trim() !== "").join(", ") + ").", 422);
-        if (!isAdmin) {
-          const locked = await isTableLocked(env, target.table);
-          if (locked) throw gsheetErr("Bang " + target.table + " dang bi khoa thay the. Chi admin moi duoc dong bo thay the bang nay. Lien he admin de mo khoa neu can.", 403);
-        }
         await env.DB.prepare('DROP TABLE IF EXISTS "' + target.table + '"').run();
         await env.DB.prepare(createTableSQL(target.table, columns)).run();
         await ensureListColumns(env, target.table, columns);
@@ -2979,12 +2986,14 @@ export default {
       if (path === "/api/gsheet/config" && method === "GET") {
         if (!isAdminLike) return err("Chi admin/subadmin moi duoc su dung module Dong bo Google Sheet", 403);
         await ensureGsheetConfig(env);
-        const month = saigonNow().slice(0, 7);
+        const mr = gsheetReqMonth(url.searchParams.get("thang"));
+        if (!mr.ok) return err(mr.error, 422);
+        const month = mr.month;
         const items = [];
         for (const it of GSHEET_ITEMS) {
-          const target = await gsheetTarget(env, it.key);
+          const target = await gsheetTarget(env, it.key, month);
           const cfg = await gsheetReadConfig(env, it.key);
-          let table = null, exists = false, rows = 0;
+          let table = null, exists = false, rows = 0, locked = false;
           if (!target.error) {
             table = target.table;
             const ex = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name = ?").bind(table).first();
@@ -2993,8 +3002,9 @@ export default {
               const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM "' + table + '"').first();
               rows = c ? c.n : 0;
             }
+            locked = await isTableLocked(env, table);
           }
-          items.push({ key: it.key, name: it.name, kind: it.kind, error: target.error || null, columns: target.error ? [] : target.columns, table, exists, rows, config: cfg });
+          items.push({ key: it.key, name: it.name, kind: it.kind, error: target.error || null, columns: target.error ? [] : target.columns, table, exists, rows, locked, config: cfg });
         }
         return json({ ok: true, month, items });
       }
@@ -3047,8 +3057,10 @@ export default {
         if (!isAdminLike) return err("Chi admin/subadmin moi duoc su dung module Dong bo Google Sheet", 403);
         const b = await readBody(request);
         const key = String(b.key || "").toUpperCase();
+        const mr = gsheetReqMonth(b.thang);
+        if (!mr.ok) return err(mr.error, 422);
         try {
-          const r = await gsheetSyncOne(env, me, key);
+          const r = await gsheetSyncOne(env, me, key, mr.month);
           return json({ ok: true, ...r });
         } catch (e) {
           try { await gsheetWriteSyncStatus(env, key, "error", null, e.message); } catch (e2) { /* bo qua */ }
@@ -3057,12 +3069,15 @@ export default {
       }
       if (path === "/api/gsheet/sync-all" && method === "POST") {
         if (!isAdminLike) return err("Chi admin/subadmin moi duoc su dung module Dong bo Google Sheet", 403);
+        const b = await readBody(request);
+        const mr = gsheetReqMonth(b.thang);
+        if (!mr.ok) return err(mr.error, 422);
         const results = [];
         for (const it of GSHEET_ITEMS) {
           const cfg = await gsheetReadConfig(env, it.key);
           if (!cfg || !cfg.sheet_url) { results.push({ key: it.key, ok: false, skipped: true, error: "Chua cau hinh" }); continue; }
           try {
-            const r = await gsheetSyncOne(env, me, it.key);
+            const r = await gsheetSyncOne(env, me, it.key, mr.month);
             results.push({ key: it.key, ok: true, table: r.table, inserted: r.inserted });
           } catch (e) {
             try { await gsheetWriteSyncStatus(env, it.key, "error", null, e.message); } catch (e2) { /* bo qua */ }

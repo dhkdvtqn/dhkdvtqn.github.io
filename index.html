@@ -2402,12 +2402,13 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
         </section>
         <section class="panel hidden" id="panel-gsheet">
           <h2>🔄 Đồng bộ dữ liệu từ Google Sheet</h2>
-            <p class="desc">Đồng bộ dữ liệu đầu vào từ Google Sheet công khai vào bảng của <b>tháng hiện tại</b>. Mỗi món có link + vùng dữ liệu + map cột riêng, lưu trong CSDL. Bấm <b>"Đồng bộ dữ liệu từ Google Sheet"</b> để nạp lại tất cả các món đã cấu hình cùng lúc — mỗi lần đồng bộ <b>thay thế toàn bộ</b> dữ liệu của bảng tháng đó; bảng chưa có sẽ tự tạo mới. Link Google Sheet phải để ở chế độ chia sẻ <b>"Bất kỳ ai có đường liên kết đều có thể xem"</b>.</p>
+            <p class="desc">Đồng bộ dữ liệu đầu vào từ Google Sheet công khai vào bảng của <b>tháng đã chọn</b>. Mỗi món có link + vùng dữ liệu + map cột riêng, lưu trong CSDL. Bấm <b>"Đồng bộ dữ liệu từ Google Sheet"</b> để nạp lại tất cả các món đã cấu hình cùng lúc — mỗi lần đồng bộ <b>thay thế toàn bộ</b> dữ liệu của bảng tháng đó; bảng chưa có sẽ tự tạo mới. Link Google Sheet phải để ở chế độ chia sẻ <b>"Bất kỳ ai có đường liên kết đều có thể xem"</b>.</p>
             <div class="card" style="margin-bottom:14px">
               <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
                 <button class="btn blue" type="button" id="gsheetSyncAllBtn" style="font-size:16px;padding:12px 20px">🔄 Đồng bộ dữ liệu từ Google Sheet</button>
-                <span class="muted" id="gsheetMonthLabel"></span>
+                <label class="muted" style="display:inline-flex;gap:6px;align-items:center">Tháng đồng bộ: <input type="month" id="gsheetMonth" style="max-width:150px" /></label>
               </div>
+              <div id="gsheetLockWarn" class="form-err" style="margin-top:8px" hidden></div>
               <div id="gsheetSyncAllMsg" style="margin-top:8px"></div>
               <div id="gsheetSyncAllResult" style="margin-top:8px"></div>
             </div>
@@ -5509,10 +5510,10 @@ export default {
       ];
       // Cot dich + ten bang thang hien tai cua 1 mon. Tra {error} neu loai
       // SMCS/TNTTTB chua duoc cau hinh o muc 5.6.
-      const gsheetTarget = async (env, key) =&gt; {
+      const gsheetTarget = async (env, key, monthArg) =&gt; {
         const item = GSHEET_ITEMS.find((x) =&gt; x.key === key);
         if (!item) return { error: &quot;Mon dong bo khong ton tai: &quot; + key };
-        const month = saigonNow().slice(0, 7);
+        const month = (monthArg === undefined || monthArg === null || String(monthArg) === &quot;&quot;) ? saigonNow().slice(0, 7) : String(monthArg);
         if (item.kind === &quot;ttcskh&quot;) {
           const t = TTCSKH_TYPES.find((x) =&gt; x.code === key);
           return { item, month, prefix: t.prefix, name: t.name, table: monthTableName(t.prefix, month), columns: t.columns.map(([k, ty, lb]) =&gt; ({ key: k, type: ty, label: lb })) };
@@ -5538,12 +5539,23 @@ export default {
         await env.DB.prepare(&quot;UPDATE gsheet_sync_config SET last_sync_at = ?, last_sync_rows = ?, last_sync_status = ?, last_sync_msg = ? WHERE data_key = ?&quot;).bind(saigonNow(), rows, status, msg || &quot;&quot;, key).run();
       };
       const gsheetErr = (message, status) =&gt; Object.assign(new Error(message), { status });
+      // Thang dong bo YYYY-MM; trong -&gt; thang Saigon hien tai; sai dinh dang -&gt; { ok:false }.
+      const gsheetReqMonth = (v) =&gt; {
+        const m = String(v || &quot;&quot;).trim();
+        if (!m) return { ok: true, month: saigonNow().slice(0, 7) };
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) return { ok: false, error: &quot;Thang dong bo khong hop le (YYYY-MM): &quot; + m };
+        return { ok: true, month: m };
+      };
       // Dong bo 1 mon: tai sheet -&gt; ap vung/map -&gt; thay the bang thang hien tai.
-      const gsheetSyncOne = async (env, meUser, key) =&gt; {
-        const target = await gsheetTarget(env, key);
+      const gsheetSyncOne = async (env, meUser, key, monthArg) =&gt; {
+        const target = await gsheetTarget(env, key, monthArg);
         if (target.error) throw gsheetErr(target.error, 422);
         const cfg = await gsheetReadConfig(env, key);
         if (!cfg || !cfg.sheet_url) throw gsheetErr(&quot;Mon &quot; + key + &quot; chua cau hinh link Google Sheet. Hay nhap link, xem truoc va luu cau hinh truoc.&quot;, 422);
+        // Bang thang dong bo bi khoa -&gt; canh bao + KHONG cho dong bo (ca admin),
+        // kiem tra som truoc khi tai sheet.
+        const locked = await isTableLocked(env, target.table);
+        if (locked) throw gsheetErr(&quot;Bang &quot; + target.table + &quot; da bi khoa (thang &quot; + target.month + &quot;). Khong the dong bo vao bang da khoa.&quot;, 403);
         let grid;
         try { grid = await fetchSheetGrid(cfg.sheet_url, cfg.gid); }
         catch (e) { throw gsheetErr(e.message, 422); }
@@ -5570,10 +5582,6 @@ export default {
           if (any) dbRows.push(obj);
         }
         if (!dbRows.length) throw gsheetErr(&quot;Sheet khong co dong du lieu nao sau khi ap vung va map cot (tieu de: &quot; + ranged.headers.filter((h) =&gt; String(h).trim() !== &quot;&quot;).join(&quot;, &quot;) + &quot;).&quot;, 422);
-        if (!isAdmin) {
-          const locked = await isTableLocked(env, target.table);
-          if (locked) throw gsheetErr(&quot;Bang &quot; + target.table + &quot; dang bi khoa thay the. Chi admin moi duoc dong bo thay the bang nay. Lien he admin de mo khoa neu can.&quot;, 403);
-        }
         await env.DB.prepare(&#x27;DROP TABLE IF EXISTS &quot;&#x27; + target.table + &#x27;&quot;&#x27;).run();
         await env.DB.prepare(createTableSQL(target.table, columns)).run();
         await ensureListColumns(env, target.table, columns);
@@ -5602,12 +5610,14 @@ export default {
       if (path === &quot;/api/gsheet/config&quot; &amp;&amp; method === &quot;GET&quot;) {
         if (!isAdminLike) return err(&quot;Chi admin/subadmin moi duoc su dung module Dong bo Google Sheet&quot;, 403);
         await ensureGsheetConfig(env);
-        const month = saigonNow().slice(0, 7);
+        const mr = gsheetReqMonth(url.searchParams.get(&quot;thang&quot;));
+        if (!mr.ok) return err(mr.error, 422);
+        const month = mr.month;
         const items = [];
         for (const it of GSHEET_ITEMS) {
-          const target = await gsheetTarget(env, it.key);
+          const target = await gsheetTarget(env, it.key, month);
           const cfg = await gsheetReadConfig(env, it.key);
-          let table = null, exists = false, rows = 0;
+          let table = null, exists = false, rows = 0, locked = false;
           if (!target.error) {
             table = target.table;
             const ex = await env.DB.prepare(&quot;SELECT name FROM sqlite_master WHERE type=&#x27;table&#x27; AND name = ?&quot;).bind(table).first();
@@ -5616,8 +5626,9 @@ export default {
               const c = await env.DB.prepare(&#x27;SELECT COUNT(*) AS n FROM &quot;&#x27; + table + &#x27;&quot;&#x27;).first();
               rows = c ? c.n : 0;
             }
+            locked = await isTableLocked(env, table);
           }
-          items.push({ key: it.key, name: it.name, kind: it.kind, error: target.error || null, columns: target.error ? [] : target.columns, table, exists, rows, config: cfg });
+          items.push({ key: it.key, name: it.name, kind: it.kind, error: target.error || null, columns: target.error ? [] : target.columns, table, exists, rows, locked, config: cfg });
         }
         return json({ ok: true, month, items });
       }
@@ -5670,8 +5681,10 @@ export default {
         if (!isAdminLike) return err(&quot;Chi admin/subadmin moi duoc su dung module Dong bo Google Sheet&quot;, 403);
         const b = await readBody(request);
         const key = String(b.key || &quot;&quot;).toUpperCase();
+        const mr = gsheetReqMonth(b.thang);
+        if (!mr.ok) return err(mr.error, 422);
         try {
-          const r = await gsheetSyncOne(env, me, key);
+          const r = await gsheetSyncOne(env, me, key, mr.month);
           return json({ ok: true, ...r });
         } catch (e) {
           try { await gsheetWriteSyncStatus(env, key, &quot;error&quot;, null, e.message); } catch (e2) { /* bo qua */ }
@@ -5680,12 +5693,15 @@ export default {
       }
       if (path === &quot;/api/gsheet/sync-all&quot; &amp;&amp; method === &quot;POST&quot;) {
         if (!isAdminLike) return err(&quot;Chi admin/subadmin moi duoc su dung module Dong bo Google Sheet&quot;, 403);
+        const b = await readBody(request);
+        const mr = gsheetReqMonth(b.thang);
+        if (!mr.ok) return err(mr.error, 422);
         const results = [];
         for (const it of GSHEET_ITEMS) {
           const cfg = await gsheetReadConfig(env, it.key);
           if (!cfg || !cfg.sheet_url) { results.push({ key: it.key, ok: false, skipped: true, error: &quot;Chua cau hinh&quot; }); continue; }
           try {
-            const r = await gsheetSyncOne(env, me, it.key);
+            const r = await gsheetSyncOne(env, me, it.key, mr.month);
             results.push({ key: it.key, ok: true, table: r.table, inserted: r.inserted });
           } catch (e) {
             try { await gsheetWriteSyncStatus(env, it.key, &quot;error&quot;, null, e.message); } catch (e2) { /* bo qua */ }
@@ -15021,17 +15037,43 @@ $("brisTablesBody").addEventListener("click", async (e) => {
 let gsheetItems = [];
 let gsheetPreview = {}; // key -> ket qua xem truoc gan nhat
 let gsheetPendingMsg = {}; // key -> thong bao hien sau khi load lai danh sach
-async function loadGsheet() {
+let gsheetMonth = ""; // thang dong bo dang chon (YYYY-MM); trong = thang hien tai
+function gsheetMonthFmt() {
+  const mm = String(gsheetMonth || "").split("-");
+  return mm.length === 2 ? mm[1] + "/" + mm[0] : "";
+}
+function gsheetCurMonth() {
+  return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 7); // thang Saigon hien tai
+}
+async function loadGsheet(monthArg) {
   const list = $("gsheetList");
   try {
-    const d = await api("/api/gsheet/config");
+    const m = monthArg || gsheetMonth || "";
+    const d = await api("/api/gsheet/config" + (m ? "?thang=" + encodeURIComponent(m) : ""));
     gsheetItems = d.items || [];
     gsheetPreview = {};
-    const mm = String(d.month || "").split("-");
-    $("gsheetMonthLabel").textContent = mm.length === 2 ? "Tháng đồng bộ: " + mm[1] + "/" + mm[0] : "";
+    gsheetMonth = String(d.month || "");
+    const inp = $("gsheetMonth");
+    inp.value = gsheetMonth;
+    inp.max = gsheetCurMonth();
     renderGsheetList();
+    gsheetRefreshLockUI();
   } catch (e) {
     list.innerHTML = '<p class="form-err">' + esc(e.message) + "</p>";
+  }
+}
+function gsheetRefreshLockUI() {
+  const warn = $("gsheetLockWarn");
+  const configured = gsheetItems.filter((x) => x.config && x.config.sheet_url);
+  const allLocked = configured.length > 0 && configured.every((x) => x.locked);
+  if (allLocked) {
+    warn.hidden = false;
+    warn.textContent = "⚠ Bảng tháng " + gsheetMonthFmt() + " đã bị khóa — không thể đồng bộ. Hãy chọn tháng khác.";
+    $("gsheetSyncAllBtn").disabled = true;
+  } else {
+    warn.hidden = true;
+    warn.textContent = "";
+    $("gsheetSyncAllBtn").disabled = false;
   }
 }
 function gsheetColOptions(it, sel) {
@@ -15040,13 +15082,14 @@ function gsheetColOptions(it, sel) {
 function gsheetCardHtml(it) {
   const cfg = it.config || {};
   const errNote = it.error ? '<p class="form-err">' + esc(it.error) + "</p>" : "";
+  const lockNote = it.locked ? '<p class="form-err">⚠ Bảng ' + esc(it.table || "") + " đã bị khóa — không thể đồng bộ tháng này.</p>" : "";
   const tableInfo = it.table ? "<b>" + esc(it.table) + "</b> · " + (it.exists ? fmtInt(it.rows) + " dòng" : "chưa có bảng") : "";
   const last = cfg.last_sync_at
     ? "Đồng bộ gần nhất: " + esc(cfg.last_sync_at) + (cfg.last_sync_rows != null ? " · " + fmtInt(cfg.last_sync_rows) + " dòng" : "") + (cfg.last_sync_status === "error" ? " · ❌ " + esc(cfg.last_sync_msg || "lỗi") : " · ✅ thành công")
     : "Chưa đồng bộ lần nào";
   return '<div class="card gsheet-card">' +
     "<h3>" + esc(it.name) + "</h3>" +
-    '<div class="muted" style="margin:4px 0 8px">' + tableInfo + "</div>" + errNote +
+    '<div class="muted" style="margin:4px 0 8px">' + tableInfo + "</div>" + errNote + lockNote +
     '<div><label>Link Google Sheet (công khai)</label><input type="url" id="gs-url-' + it.key + '" placeholder="https://docs.google.com/spreadsheets/d/…/edit#gid=0" value="' + esc(cfg.sheet_url || "") + '" style="width:100%" /></div>' +
     '<div class="gsheet-range" style="margin-top:8px">' +
       '<div><label>Từ cột</label><input id="gs-sc-' + it.key + '" placeholder="A" value="' + esc(cfg.start_col || "") + '" /></div>' +
@@ -15058,7 +15101,7 @@ function gsheetCardHtml(it) {
     '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">' +
       '<button class="btn gray" type="button" data-gs-action="preview" data-key="' + it.key + '">Xem trước</button>' +
       '<button class="btn blue" type="button" data-gs-action="save" data-key="' + it.key + '">Lưu cấu hình</button>' +
-      '<button class="btn" type="button" data-gs-action="sync" data-key="' + it.key + '">Đồng bộ</button>' +
+      '<button class="btn" type="button" data-gs-action="sync" data-key="' + it.key + '"' + (it.locked ? " disabled" : "") + '>Đồng bộ</button>' +
     "</div>" +
     '<div id="gs-msg-' + it.key + '" style="margin-top:6px"></div>' +
     '<div id="gs-prev-' + it.key + '" style="margin-top:8px"></div>' +
@@ -15134,10 +15177,10 @@ async function gsheetSyncOne(key) {
   const it = gsheetItems.find((x) => x.key === key);
   const msg = $("gs-msg-" + key);
   if (!it || !it.config || !it.config.sheet_url) { setMsg(msg, "Món này chưa cấu hình link Google Sheet.", false); return; }
-  if (!confirm("Đồng bộ " + key + " sẽ THAY THẾ TOÀN BỘ dữ liệu của bảng " + (it.table || "") + " tháng hiện tại bằng dữ liệu mới từ Google Sheet. Tiếp tục?")) return;
+  if (!confirm("Đồng bộ " + key + " sẽ THAY THẾ TOÀN BỘ dữ liệu của bảng " + (it.table || "") + " (tháng " + gsheetMonthFmt() + ") bằng dữ liệu mới từ Google Sheet. Tiếp tục?")) return;
   setMsg(msg, "Đang đồng bộ…");
   try {
-    const d = await api("/api/gsheet/sync", { method: "POST", body: JSON.stringify({ key }) });
+    const d = await api("/api/gsheet/sync", { method: "POST", body: JSON.stringify({ key, thang: gsheetMonth }) });
     gsheetPendingMsg[key] = "✅ Đã đồng bộ " + fmtInt(d.inserted) + " dòng vào " + d.table + ".";
     await loadGsheet();
   } catch (e) { setMsg(msg, e.message, false); }
@@ -15150,15 +15193,16 @@ $("gsheetList").addEventListener("click", (ev) => {
   if (btn.dataset.gsAction === "save") gsheetSaveOne(key);
   if (btn.dataset.gsAction === "sync") gsheetSyncOne(key);
 });
+$("gsheetMonth").addEventListener("change", () => { if ($("gsheetMonth").value) loadGsheet($("gsheetMonth").value); });
 $("gsheetSyncAllBtn").addEventListener("click", async () => {
   const configured = gsheetItems.filter((x) => x.config && x.config.sheet_url);
   const msg = $("gsheetSyncAllMsg"), res = $("gsheetSyncAllResult");
   if (!configured.length) { setMsg(msg, "Chưa có món nào được cấu hình link Google Sheet.", false); return; }
-  if (!confirm("Đồng bộ " + configured.length + " món đã cấu hình — mỗi bảng tháng hiện tại sẽ bị THAY THẾ TOÀN BỘ bằng dữ liệu mới từ Google Sheet. Tiếp tục?")) return;
+  if (!confirm("Đồng bộ " + configured.length + " món đã cấu hình — mỗi bảng tháng " + gsheetMonthFmt() + " sẽ bị THAY THẾ TOÀN BỘ bằng dữ liệu mới từ Google Sheet. Tiếp tục?")) return;
   setMsg(msg, "Đang đồng bộ " + configured.length + " món…");
   res.innerHTML = "";
   try {
-    const d = await api("/api/gsheet/sync-all", { method: "POST", body: JSON.stringify({}) });
+    const d = await api("/api/gsheet/sync-all", { method: "POST", body: JSON.stringify({ thang: gsheetMonth }) });
     const okN = d.results.filter((r) => r.ok).length;
     res.innerHTML = '<div class="tbl-wrap"><table class="data"><thead><tr><th>Món</th><th>Kết quả</th></tr></thead><tbody>' + d.results.map((r) => "<tr><td><b>" + esc(r.key) + "</b></td><td>" + (r.ok ? "✅ " + fmtInt(r.inserted) + " dòng vào " + esc(r.table || "") : r.skipped ? "— chưa cấu hình" : "❌ " + esc(r.error || "lỗi")) + "</td></tr>").join("") + "</tbody></table></div>";
     setMsg(msg, "Hoàn tất: " + okN + "/" + d.results.length + " món đồng bộ thành công.", okN === d.results.length);
