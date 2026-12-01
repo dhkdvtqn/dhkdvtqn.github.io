@@ -893,9 +893,10 @@ async function ensureKhSimTable(env) {
 // nguoi gui sua xong tro ve CHO_XU_LY) -> DA_XU_LY (duyet xu ly xong).
 const KC_LY_DO = ["Khôi phục thuê bao chính chủ", "Cấp mới theo nhu cầu của KH"];
 const KC_SMCS = ["Kho số thu hồi", "Kho TT08", "Kho THM của QNH", "Kho THM của tỉnh khác", "Kho số chung VNP", "Kho số của tỉnh khác", "Kho số kích hoạt sẵn", "Kho số KHCN cam kết", "Kho SIM của đại lý", "Kho SIM của chuỗi TGDĐ"];
+const KC_LOAI_SO = ["Số không cam kết", "Số có cước cam kết"];
 async function ensureKhCaplaiTable(env) {
   await env.DB.prepare(
-    "CREATE TABLE IF NOT EXISTS kh_caplai_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, so_thue_bao TEXT NOT NULL, ten_kh TEXT NOT NULL, ngay_sinh TEXT NOT NULL, so_giay_to TEXT NOT NULL, ngay_can_huy TEXT NOT NULL, ly_do TEXT NOT NULL, trang_thai_smcs TEXT NOT NULL, smcs_key TEXT, cccd_truoc_key TEXT, cccd_sau_key TEXT, phieu_key TEXT, cam_ket_key TEXT, phoi_cu_key TEXT, chan_dung_key TEXT, ghi_chu TEXT NOT NULL, user_ccbs TEXT NOT NULL, trang_thai TEXT NOT NULL DEFAULT 'CHO_XU_LY', yeu_cau_ghi_chu TEXT, ket_qua_xu_ly TEXT, created_by INTEGER, created_by_ten TEXT, ma_hrm TEXT, don_vi_id INTEGER, don_vi_ten TEXT, created_at TEXT, updated_at TEXT, ocr_trang_thai TEXT, ocr_ten_kh TEXT, ocr_ngay_sinh TEXT, ocr_so_doc TEXT)"
+    "CREATE TABLE IF NOT EXISTS kh_caplai_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, so_thue_bao TEXT NOT NULL, ten_kh TEXT NOT NULL, ngay_sinh TEXT NOT NULL, so_giay_to TEXT NOT NULL, ngay_can_huy TEXT NOT NULL, ly_do TEXT NOT NULL, trang_thai_smcs TEXT NOT NULL, loai_so TEXT, smcs_key TEXT, cccd_truoc_key TEXT, cccd_sau_key TEXT, phieu_key TEXT, cam_ket_key TEXT, phoi_cu_key TEXT, chan_dung_key TEXT, ghi_chu TEXT NOT NULL, user_ccbs TEXT NOT NULL, trang_thai TEXT NOT NULL DEFAULT 'CHO_XU_LY', yeu_cau_ghi_chu TEXT, ket_qua_xu_ly TEXT, created_by INTEGER, created_by_ten TEXT, ma_hrm TEXT, don_vi_id INTEGER, don_vi_ten TEXT, created_at TEXT, updated_at TEXT, ocr_trang_thai TEXT, ocr_ten_kh TEXT, ocr_ngay_sinh TEXT, ocr_so_doc TEXT)"
   ).run();
   // Migration: phieu cu (truoc khi co OCR) chua co 4 cot OCR
   const cols = await env.DB.prepare("PRAGMA table_info(kh_caplai_requests)").all();
@@ -904,6 +905,7 @@ async function ensureKhCaplaiTable(env) {
   if (!names.has("ocr_ten_kh")) await env.DB.prepare("ALTER TABLE kh_caplai_requests ADD COLUMN ocr_ten_kh TEXT").run();
   if (!names.has("ocr_ngay_sinh")) await env.DB.prepare("ALTER TABLE kh_caplai_requests ADD COLUMN ocr_ngay_sinh TEXT").run();
   if (!names.has("ocr_so_doc")) await env.DB.prepare("ALTER TABLE kh_caplai_requests ADD COLUMN ocr_so_doc TEXT").run();
+  if (!names.has("loai_so")) await env.DB.prepare("ALTER TABLE kh_caplai_requests ADD COLUMN loai_so TEXT").run();
 }
 async function putKhCaplaiFile(env, slot, file) {
   if (!env.ANH) throw new Error("Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker)");
@@ -5933,6 +5935,7 @@ function normKbKey(s) {
         const ngayCanHuy = toText(fd.get("ngay_can_huy"));
         const lyDo = toText(fd.get("ly_do"));
         const ttSmcs = toText(fd.get("trang_thai_smcs"));
+        const loaiSo = toText(fd.get("loai_so"));
         const ghiChu = toText(fd.get("ghi_chu"));
         const userCcbs = toText(fd.get("user_ccbs"));
         const ocrTrangThai = toText(fd.get("ocr_trang_thai"));
@@ -5946,6 +5949,7 @@ function normKbKey(s) {
         if (!ngayCanHuy) return err("Thieu ngay bi CAN huy", 422);
         if (!KC_LY_DO.includes(lyDo)) return err("Ly do de nghi cap so khong hop le", 422);
         if (!KC_SMCS.includes(ttSmcs)) return err("Trang thai so thue bao tren SMCS khong hop le", 422);
+        if (!KC_LOAI_SO.includes(loaiSo)) return err("Loai so thue bao khong hop le", 422);
         if (!ghiChu) return err("Thieu ghi chu", 422);
         if (!userCcbs) return err("Thieu User CCBS cua NVKD", 422);
         const fSmcs = fd.get("smcs");
@@ -5984,8 +5988,8 @@ function normKbKey(s) {
           if (dv) donViTen = dv.ten_don_vi || "";
         }
         const r = await env.DB.prepare(
-          "INSERT INTO kh_caplai_requests (so_thue_bao, ten_kh, ngay_sinh, so_giay_to, ngay_can_huy, ly_do, trang_thai_smcs, smcs_key, cccd_truoc_key, cccd_sau_key, phieu_key, cam_ket_key, phoi_cu_key, chan_dung_key, ghi_chu, user_ccbs, trang_thai, created_by, created_by_ten, ma_hrm, don_vi_id, don_vi_ten, created_at, updated_at, ocr_trang_thai, ocr_ten_kh, ocr_ngay_sinh, ocr_so_doc) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
-        ).bind(soThueBao, tenKh, ngaySinh, soGiayTo, ngayCanHuy, lyDo, ttSmcs, smcsKey, truocKey, sauKey, phieuKey, camKetKey, phoiCuKey, chanDungKey, ghiChu, userCcbs, "CHO_XU_LY", me.id, me.ho_ten, (me.ma_hrm || me.ma_nhan_vien || ""), me.don_vi_id || null, donViTen, saigonNow(), saigonNow(), ocrTrangThai, ocrTenKh, ocrNgaySinh, ocrSoDoc).run();
+          "INSERT INTO kh_caplai_requests (so_thue_bao, ten_kh, ngay_sinh, so_giay_to, ngay_can_huy, ly_do, trang_thai_smcs, loai_so, smcs_key, cccd_truoc_key, cccd_sau_key, phieu_key, cam_ket_key, phoi_cu_key, chan_dung_key, ghi_chu, user_ccbs, trang_thai, created_by, created_by_ten, ma_hrm, don_vi_id, don_vi_ten, created_at, updated_at, ocr_trang_thai, ocr_ten_kh, ocr_ngay_sinh, ocr_so_doc) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+        ).bind(soThueBao, tenKh, ngaySinh, soGiayTo, ngayCanHuy, lyDo, ttSmcs, loaiSo, smcsKey, truocKey, sauKey, phieuKey, camKetKey, phoiCuKey, chanDungKey, ghiChu, userCcbs, "CHO_XU_LY", me.id, me.ho_ten, (me.ma_hrm || me.ma_nhan_vien || ""), me.don_vi_id || null, donViTen, saigonNow(), saigonNow(), ocrTrangThai, ocrTenKh, ocrNgaySinh, ocrSoDoc).run();
         notifyKhNew(env, ctx, { title: "📁 Hồ sơ KH mới: cấp lại số", body: (me.ho_ten || "NVKD") + " vừa gửi phiếu cấp lại số — " + soThueBao, url: "/?panel=panel-kh-caplai", creatorId: me.id });
         return json({ ok: true, id: r.meta.last_row_id });
       }
@@ -6016,7 +6020,7 @@ function normKbKey(s) {
       if (kcMatch && method === "GET") {
         if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
         await ensureKhCaplaiTable(env);
-        const rec = await env.DB.prepare("SELECT k.id, k.so_thue_bao, k.ten_kh, k.ngay_sinh, k.so_giay_to, k.ngay_can_huy, k.ly_do, k.trang_thai_smcs, k.smcs_key, k.cccd_truoc_key, k.cccd_sau_key, k.phieu_key, k.cam_ket_key, k.phoi_cu_key, k.chan_dung_key, k.ghi_chu, k.user_ccbs, k.trang_thai, k.yeu_cau_ghi_chu, k.ket_qua_xu_ly, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten, k.created_at, k.updated_at, k.ocr_trang_thai, k.ocr_ten_kh, k.ocr_ngay_sinh, k.ocr_so_doc FROM kh_caplai_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?").bind(Number(kcMatch[1])).first();
+        const rec = await env.DB.prepare("SELECT k.id, k.so_thue_bao, k.ten_kh, k.ngay_sinh, k.so_giay_to, k.ngay_can_huy, k.ly_do, k.trang_thai_smcs, k.loai_so, k.smcs_key, k.cccd_truoc_key, k.cccd_sau_key, k.phieu_key, k.cam_ket_key, k.phoi_cu_key, k.chan_dung_key, k.ghi_chu, k.user_ccbs, k.trang_thai, k.yeu_cau_ghi_chu, k.ket_qua_xu_ly, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten, k.created_at, k.updated_at, k.ocr_trang_thai, k.ocr_ten_kh, k.ocr_ngay_sinh, k.ocr_so_doc FROM kh_caplai_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?").bind(Number(kcMatch[1])).first();
         if (!rec) return err("Khong tim thay phieu", 404);
         if (!(await kcCanView(rec))) return err("Phieu khong thuoc pham vi cua ban", 403);
         return json({ ok: true, row: rec });
@@ -6025,7 +6029,7 @@ function normKbKey(s) {
         if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
         if (!isAdminLike && !me.can_duyet_khoso) return err("Chi admin hoac tai khoan duoc duyet moi duoc yeu cau cap nhat phieu", 403);
         await ensureKhCaplaiTable(env);
-        const rec = await env.DB.prepare("SELECT k.id, k.so_thue_bao, k.ten_kh, k.ngay_sinh, k.so_giay_to, k.ngay_can_huy, k.ly_do, k.trang_thai_smcs, k.smcs_key, k.cccd_truoc_key, k.cccd_sau_key, k.phieu_key, k.cam_ket_key, k.phoi_cu_key, k.chan_dung_key, k.ghi_chu, k.user_ccbs, k.trang_thai, k.yeu_cau_ghi_chu, k.ket_qua_xu_ly, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten, k.created_at, k.updated_at, k.ocr_trang_thai, k.ocr_ten_kh, k.ocr_ngay_sinh, k.ocr_so_doc FROM kh_caplai_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?").bind(Number(kcReqMatch[1])).first();
+        const rec = await env.DB.prepare("SELECT k.id, k.so_thue_bao, k.ten_kh, k.ngay_sinh, k.so_giay_to, k.ngay_can_huy, k.ly_do, k.trang_thai_smcs, k.loai_so, k.smcs_key, k.cccd_truoc_key, k.cccd_sau_key, k.phieu_key, k.cam_ket_key, k.phoi_cu_key, k.chan_dung_key, k.ghi_chu, k.user_ccbs, k.trang_thai, k.yeu_cau_ghi_chu, k.ket_qua_xu_ly, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten, k.created_at, k.updated_at, k.ocr_trang_thai, k.ocr_ten_kh, k.ocr_ngay_sinh, k.ocr_so_doc FROM kh_caplai_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?").bind(Number(kcReqMatch[1])).first();
         if (!rec) return err("Khong tim thay phieu", 404);
         if (!(await kcCanView(rec))) return err("Phieu khong thuoc pham vi cua ban", 403);
         if (rec.trang_thai !== "CHO_XU_LY") return err("Chi yeu cau cap nhat duoc phieu dang cho xu ly", 422);
@@ -6040,7 +6044,7 @@ function normKbKey(s) {
         if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
         if (!isAdminLike && !me.can_duyet_khoso) return err("Chi admin hoac tai khoan duoc duyet moi duoc xu ly phieu", 403);
         await ensureKhCaplaiTable(env);
-        const rec = await env.DB.prepare("SELECT k.id, k.so_thue_bao, k.ten_kh, k.ngay_sinh, k.so_giay_to, k.ngay_can_huy, k.ly_do, k.trang_thai_smcs, k.smcs_key, k.cccd_truoc_key, k.cccd_sau_key, k.phieu_key, k.cam_ket_key, k.phoi_cu_key, k.chan_dung_key, k.ghi_chu, k.user_ccbs, k.trang_thai, k.yeu_cau_ghi_chu, k.ket_qua_xu_ly, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten, k.created_at, k.updated_at, k.ocr_trang_thai, k.ocr_ten_kh, k.ocr_ngay_sinh, k.ocr_so_doc FROM kh_caplai_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?").bind(Number(kcXuLyMatch[1])).first();
+        const rec = await env.DB.prepare("SELECT k.id, k.so_thue_bao, k.ten_kh, k.ngay_sinh, k.so_giay_to, k.ngay_can_huy, k.ly_do, k.trang_thai_smcs, k.loai_so, k.smcs_key, k.cccd_truoc_key, k.cccd_sau_key, k.phieu_key, k.cam_ket_key, k.phoi_cu_key, k.chan_dung_key, k.ghi_chu, k.user_ccbs, k.trang_thai, k.yeu_cau_ghi_chu, k.ket_qua_xu_ly, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten, k.created_at, k.updated_at, k.ocr_trang_thai, k.ocr_ten_kh, k.ocr_ngay_sinh, k.ocr_so_doc FROM kh_caplai_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?").bind(Number(kcXuLyMatch[1])).first();
         if (!rec) return err("Khong tim thay phieu", 404);
         if (!(await kcCanView(rec))) return err("Phieu khong thuoc pham vi cua ban", 403);
         if (rec.trang_thai !== "CHO_XU_LY") return err("Chi xu ly duoc phieu dang cho xu ly", 422);
@@ -6054,7 +6058,7 @@ function normKbKey(s) {
       if (kcMatch && method === "PUT") {
         if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen dung module Quan ly ho so KH", 403);
         await ensureKhCaplaiTable(env);
-        const rec = await env.DB.prepare("SELECT k.id, k.so_thue_bao, k.ten_kh, k.ngay_sinh, k.so_giay_to, k.ngay_can_huy, k.ly_do, k.trang_thai_smcs, k.smcs_key, k.cccd_truoc_key, k.cccd_sau_key, k.phieu_key, k.cam_ket_key, k.phoi_cu_key, k.chan_dung_key, k.ghi_chu, k.user_ccbs, k.trang_thai, k.yeu_cau_ghi_chu, k.ket_qua_xu_ly, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten, k.created_at, k.updated_at, k.ocr_trang_thai, k.ocr_ten_kh, k.ocr_ngay_sinh, k.ocr_so_doc FROM kh_caplai_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?").bind(Number(kcMatch[1])).first();
+        const rec = await env.DB.prepare("SELECT k.id, k.so_thue_bao, k.ten_kh, k.ngay_sinh, k.so_giay_to, k.ngay_can_huy, k.ly_do, k.trang_thai_smcs, k.loai_so, k.smcs_key, k.cccd_truoc_key, k.cccd_sau_key, k.phieu_key, k.cam_ket_key, k.phoi_cu_key, k.chan_dung_key, k.ghi_chu, k.user_ccbs, k.trang_thai, k.yeu_cau_ghi_chu, k.ket_qua_xu_ly, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten, k.created_at, k.updated_at, k.ocr_trang_thai, k.ocr_ten_kh, k.ocr_ngay_sinh, k.ocr_so_doc FROM kh_caplai_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?").bind(Number(kcMatch[1])).first();
         if (!rec) return err("Khong tim thay phieu", 404);
         if (!isAdminLike && rec.created_by !== me.id) return err("Chi nguoi gui phieu hoac admin moi duoc sua", 403);
         if (rec.trang_thai !== "CAN_CAP_NHAT") return err("Phieu chua duoc yeu cau cap nhat lai", 422);
@@ -6068,6 +6072,7 @@ function normKbKey(s) {
         const ngayCanHuy = toText(fd.get("ngay_can_huy"));
         const lyDo = toText(fd.get("ly_do"));
         const ttSmcs = toText(fd.get("trang_thai_smcs"));
+        const loaiSo = toText(fd.get("loai_so"));
         const ghiChu = toText(fd.get("ghi_chu"));
         const userCcbs = toText(fd.get("user_ccbs"));
         const ocrTrangThai = toText(fd.get("ocr_trang_thai"));
@@ -6081,6 +6086,7 @@ function normKbKey(s) {
         if (!ngayCanHuy) return err("Thieu ngay bi CAN huy", 422);
         if (!KC_LY_DO.includes(lyDo)) return err("Ly do de nghi cap so khong hop le", 422);
         if (!KC_SMCS.includes(ttSmcs)) return err("Trang thai so thue bao tren SMCS khong hop le", 422);
+        if (!KC_LOAI_SO.includes(loaiSo)) return err("Loai so thue bao khong hop le", 422);
         if (!ghiChu) return err("Thieu ghi chu", 422);
         if (!userCcbs) return err("Thieu User CCBS cua NVKD", 422);
         const fSmcs = fd.get("smcs");
@@ -6122,14 +6128,14 @@ function normKbKey(s) {
         const phoiCuKey = await replaceKey("phoicu", fPhoiCu, rec.phoi_cu_key);
         const chanDungKey = await replaceKey("chandung", fChanDung, rec.chan_dung_key);
         await env.DB.prepare(
-          "UPDATE kh_caplai_requests SET so_thue_bao = ?, ten_kh = ?, ngay_sinh = ?, so_giay_to = ?, ngay_can_huy = ?, ly_do = ?, trang_thai_smcs = ?, smcs_key = ?, cccd_truoc_key = ?, cccd_sau_key = ?, phieu_key = ?, cam_ket_key = ?, phoi_cu_key = ?, chan_dung_key = ?, ghi_chu = ?, user_ccbs = ?, updated_at = ?, ocr_trang_thai = ?, ocr_ten_kh = ?, ocr_ngay_sinh = ?, ocr_so_doc = ?, trang_thai = 'CHO_XU_LY', yeu_cau_ghi_chu = NULL WHERE id = ?"
-        ).bind(soThueBao, tenKh, ngaySinh, soGiayTo, ngayCanHuy, lyDo, ttSmcs, smcsKey, truocKey, sauKey, phieuKey, camKetKey, phoiCuKey, chanDungKey, ghiChu, userCcbs, saigonNow(), ocrTrangThai, ocrTenKh, ocrNgaySinh, ocrSoDoc, rec.id).run();
+          "UPDATE kh_caplai_requests SET so_thue_bao = ?, ten_kh = ?, ngay_sinh = ?, so_giay_to = ?, ngay_can_huy = ?, ly_do = ?, trang_thai_smcs = ?, loai_so = ?, smcs_key = ?, cccd_truoc_key = ?, cccd_sau_key = ?, phieu_key = ?, cam_ket_key = ?, phoi_cu_key = ?, chan_dung_key = ?, ghi_chu = ?, user_ccbs = ?, updated_at = ?, ocr_trang_thai = ?, ocr_ten_kh = ?, ocr_ngay_sinh = ?, ocr_so_doc = ?, trang_thai = 'CHO_XU_LY', yeu_cau_ghi_chu = NULL WHERE id = ?"
+        ).bind(soThueBao, tenKh, ngaySinh, soGiayTo, ngayCanHuy, lyDo, ttSmcs, loaiSo, smcsKey, truocKey, sauKey, phieuKey, camKetKey, phoiCuKey, chanDungKey, ghiChu, userCcbs, saigonNow(), ocrTrangThai, ocrTenKh, ocrNgaySinh, ocrSoDoc, rec.id).run();
         return json({ ok: true, id: rec.id });
       }
       if (kcFileMatch && method === "GET") {
         if (!hasModule(me, "khoso")) return err("Tai khoan khong co quyen xem ho so KH", 403);
         await ensureKhCaplaiTable(env);
-        const rec = await env.DB.prepare("SELECT k.id, k.so_thue_bao, k.ten_kh, k.ngay_sinh, k.so_giay_to, k.ngay_can_huy, k.ly_do, k.trang_thai_smcs, k.smcs_key, k.cccd_truoc_key, k.cccd_sau_key, k.phieu_key, k.cam_ket_key, k.phoi_cu_key, k.chan_dung_key, k.ghi_chu, k.user_ccbs, k.trang_thai, k.yeu_cau_ghi_chu, k.ket_qua_xu_ly, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten, k.created_at, k.updated_at, k.ocr_trang_thai, k.ocr_ten_kh, k.ocr_ngay_sinh, k.ocr_so_doc FROM kh_caplai_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?").bind(Number(kcFileMatch[1])).first();
+        const rec = await env.DB.prepare("SELECT k.id, k.so_thue_bao, k.ten_kh, k.ngay_sinh, k.so_giay_to, k.ngay_can_huy, k.ly_do, k.trang_thai_smcs, k.loai_so, k.smcs_key, k.cccd_truoc_key, k.cccd_sau_key, k.phieu_key, k.cam_ket_key, k.phoi_cu_key, k.chan_dung_key, k.ghi_chu, k.user_ccbs, k.trang_thai, k.yeu_cau_ghi_chu, k.ket_qua_xu_ly, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, ''), NULLIF(u.ma_hrm, ''), NULLIF(u.ma_nhan_vien, ''), '') AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, ''), d.ten_don_vi, '') AS don_vi_ten, k.created_at, k.updated_at, k.ocr_trang_thai, k.ocr_ten_kh, k.ocr_ngay_sinh, k.ocr_so_doc FROM kh_caplai_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?").bind(Number(kcFileMatch[1])).first();
         if (!rec) return err("Khong tim thay phieu", 404);
         if (!(await kcCanView(rec))) return err("Phieu khong thuoc pham vi cua ban", 403);
         const slot = url.searchParams.get("slot") || "";

@@ -637,6 +637,8 @@
 #appRoot table.data th {background:var(--blue);color:#fff;text-align:left;padding:9px 10px;font-weight:700;overflow-wrap:anywhere;word-break:break-word}
 #appRoot table.data td {padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere;word-break:break-word}
 #appRoot table.data td.cell-name {min-width:85px;max-width:150px}
+#appRoot table.data td.cell-sdt {white-space:nowrap;overflow-wrap:normal;word-break:normal;font-size:12px}
+#appRoot table.data td.cell-code {white-space:nowrap;overflow-wrap:normal;word-break:normal}
 #appRoot table.data tr:nth-child(even) td {background:#f6fafd}
 #appRoot .tbl-wrap {overflow-x:auto;max-width:100%;border:1.5px solid var(--line);border-radius:12px}
 #appRoot .gsheet-grid {display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
@@ -1048,6 +1050,8 @@ html.is-mobile #appRoot table.data:not(.stacked) td:not(.cell-name){overflow-wra
 html.is-mobile #appRoot table.data .delta,html.is-mobile #appRoot table.data .pill{white-space:nowrap}
 /* Cot ten (ten NV / ten diem ban / ten dot) tren dien thoai: rong hon de text toi da 2 dong */
 html.is-mobile #appRoot #careNvBody td:nth-child(3),html.is-mobile #appRoot #ovPosBody td:first-child,html.is-mobile #appRoot #srPosBody td:first-child,html.is-mobile #appRoot #lsBody td:nth-child(2),html.is-mobile #appRoot #careBatchBody td:first-child{min-width:110px}
+/* Cot SDT ho so KH (01/12/2026): desktop 12px, mobile ve 7px nhu cac o khac (font dat truc tiep tren td thang ke thua tu table) */
+html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
 
 </style>
 </head>
@@ -3512,9 +3516,10 @@ async function ensureKhSimTable(env) {
 // nguoi gui sua xong tro ve CHO_XU_LY) -&gt; DA_XU_LY (duyet xu ly xong).
 const KC_LY_DO = [&quot;Khôi phục thuê bao chính chủ&quot;, &quot;Cấp mới theo nhu cầu của KH&quot;];
 const KC_SMCS = [&quot;Kho số thu hồi&quot;, &quot;Kho TT08&quot;, &quot;Kho THM của QNH&quot;, &quot;Kho THM của tỉnh khác&quot;, &quot;Kho số chung VNP&quot;, &quot;Kho số của tỉnh khác&quot;, &quot;Kho số kích hoạt sẵn&quot;, &quot;Kho số KHCN cam kết&quot;, &quot;Kho SIM của đại lý&quot;, &quot;Kho SIM của chuỗi TGDĐ&quot;];
+const KC_LOAI_SO = [&quot;Số không cam kết&quot;, &quot;Số có cước cam kết&quot;];
 async function ensureKhCaplaiTable(env) {
   await env.DB.prepare(
-    &quot;CREATE TABLE IF NOT EXISTS kh_caplai_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, so_thue_bao TEXT NOT NULL, ten_kh TEXT NOT NULL, ngay_sinh TEXT NOT NULL, so_giay_to TEXT NOT NULL, ngay_can_huy TEXT NOT NULL, ly_do TEXT NOT NULL, trang_thai_smcs TEXT NOT NULL, smcs_key TEXT, cccd_truoc_key TEXT, cccd_sau_key TEXT, phieu_key TEXT, cam_ket_key TEXT, phoi_cu_key TEXT, chan_dung_key TEXT, ghi_chu TEXT NOT NULL, user_ccbs TEXT NOT NULL, trang_thai TEXT NOT NULL DEFAULT &#x27;CHO_XU_LY&#x27;, yeu_cau_ghi_chu TEXT, ket_qua_xu_ly TEXT, created_by INTEGER, created_by_ten TEXT, ma_hrm TEXT, don_vi_id INTEGER, don_vi_ten TEXT, created_at TEXT, updated_at TEXT, ocr_trang_thai TEXT, ocr_ten_kh TEXT, ocr_ngay_sinh TEXT, ocr_so_doc TEXT)&quot;
+    &quot;CREATE TABLE IF NOT EXISTS kh_caplai_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, so_thue_bao TEXT NOT NULL, ten_kh TEXT NOT NULL, ngay_sinh TEXT NOT NULL, so_giay_to TEXT NOT NULL, ngay_can_huy TEXT NOT NULL, ly_do TEXT NOT NULL, trang_thai_smcs TEXT NOT NULL, loai_so TEXT, smcs_key TEXT, cccd_truoc_key TEXT, cccd_sau_key TEXT, phieu_key TEXT, cam_ket_key TEXT, phoi_cu_key TEXT, chan_dung_key TEXT, ghi_chu TEXT NOT NULL, user_ccbs TEXT NOT NULL, trang_thai TEXT NOT NULL DEFAULT &#x27;CHO_XU_LY&#x27;, yeu_cau_ghi_chu TEXT, ket_qua_xu_ly TEXT, created_by INTEGER, created_by_ten TEXT, ma_hrm TEXT, don_vi_id INTEGER, don_vi_ten TEXT, created_at TEXT, updated_at TEXT, ocr_trang_thai TEXT, ocr_ten_kh TEXT, ocr_ngay_sinh TEXT, ocr_so_doc TEXT)&quot;
   ).run();
   // Migration: phieu cu (truoc khi co OCR) chua co 4 cot OCR
   const cols = await env.DB.prepare(&quot;PRAGMA table_info(kh_caplai_requests)&quot;).all();
@@ -3523,6 +3528,7 @@ async function ensureKhCaplaiTable(env) {
   if (!names.has(&quot;ocr_ten_kh&quot;)) await env.DB.prepare(&quot;ALTER TABLE kh_caplai_requests ADD COLUMN ocr_ten_kh TEXT&quot;).run();
   if (!names.has(&quot;ocr_ngay_sinh&quot;)) await env.DB.prepare(&quot;ALTER TABLE kh_caplai_requests ADD COLUMN ocr_ngay_sinh TEXT&quot;).run();
   if (!names.has(&quot;ocr_so_doc&quot;)) await env.DB.prepare(&quot;ALTER TABLE kh_caplai_requests ADD COLUMN ocr_so_doc TEXT&quot;).run();
+  if (!names.has(&quot;loai_so&quot;)) await env.DB.prepare(&quot;ALTER TABLE kh_caplai_requests ADD COLUMN loai_so TEXT&quot;).run();
 }
 async function putKhCaplaiFile(env, slot, file) {
   if (!env.ANH) throw new Error(&quot;Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker)&quot;);
@@ -8552,6 +8558,7 @@ function normKbKey(s) {
         const ngayCanHuy = toText(fd.get(&quot;ngay_can_huy&quot;));
         const lyDo = toText(fd.get(&quot;ly_do&quot;));
         const ttSmcs = toText(fd.get(&quot;trang_thai_smcs&quot;));
+        const loaiSo = toText(fd.get(&quot;loai_so&quot;));
         const ghiChu = toText(fd.get(&quot;ghi_chu&quot;));
         const userCcbs = toText(fd.get(&quot;user_ccbs&quot;));
         const ocrTrangThai = toText(fd.get(&quot;ocr_trang_thai&quot;));
@@ -8565,6 +8572,7 @@ function normKbKey(s) {
         if (!ngayCanHuy) return err(&quot;Thieu ngay bi CAN huy&quot;, 422);
         if (!KC_LY_DO.includes(lyDo)) return err(&quot;Ly do de nghi cap so khong hop le&quot;, 422);
         if (!KC_SMCS.includes(ttSmcs)) return err(&quot;Trang thai so thue bao tren SMCS khong hop le&quot;, 422);
+        if (!KC_LOAI_SO.includes(loaiSo)) return err(&quot;Loai so thue bao khong hop le&quot;, 422);
         if (!ghiChu) return err(&quot;Thieu ghi chu&quot;, 422);
         if (!userCcbs) return err(&quot;Thieu User CCBS cua NVKD&quot;, 422);
         const fSmcs = fd.get(&quot;smcs&quot;);
@@ -8603,8 +8611,8 @@ function normKbKey(s) {
           if (dv) donViTen = dv.ten_don_vi || &quot;&quot;;
         }
         const r = await env.DB.prepare(
-          &quot;INSERT INTO kh_caplai_requests (so_thue_bao, ten_kh, ngay_sinh, so_giay_to, ngay_can_huy, ly_do, trang_thai_smcs, smcs_key, cccd_truoc_key, cccd_sau_key, phieu_key, cam_ket_key, phoi_cu_key, chan_dung_key, ghi_chu, user_ccbs, trang_thai, created_by, created_by_ten, ma_hrm, don_vi_id, don_vi_ten, created_at, updated_at, ocr_trang_thai, ocr_ten_kh, ocr_ngay_sinh, ocr_so_doc) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)&quot;
-        ).bind(soThueBao, tenKh, ngaySinh, soGiayTo, ngayCanHuy, lyDo, ttSmcs, smcsKey, truocKey, sauKey, phieuKey, camKetKey, phoiCuKey, chanDungKey, ghiChu, userCcbs, &quot;CHO_XU_LY&quot;, me.id, me.ho_ten, (me.ma_hrm || me.ma_nhan_vien || &quot;&quot;), me.don_vi_id || null, donViTen, saigonNow(), saigonNow(), ocrTrangThai, ocrTenKh, ocrNgaySinh, ocrSoDoc).run();
+          &quot;INSERT INTO kh_caplai_requests (so_thue_bao, ten_kh, ngay_sinh, so_giay_to, ngay_can_huy, ly_do, trang_thai_smcs, loai_so, smcs_key, cccd_truoc_key, cccd_sau_key, phieu_key, cam_ket_key, phoi_cu_key, chan_dung_key, ghi_chu, user_ccbs, trang_thai, created_by, created_by_ten, ma_hrm, don_vi_id, don_vi_ten, created_at, updated_at, ocr_trang_thai, ocr_ten_kh, ocr_ngay_sinh, ocr_so_doc) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)&quot;
+        ).bind(soThueBao, tenKh, ngaySinh, soGiayTo, ngayCanHuy, lyDo, ttSmcs, loaiSo, smcsKey, truocKey, sauKey, phieuKey, camKetKey, phoiCuKey, chanDungKey, ghiChu, userCcbs, &quot;CHO_XU_LY&quot;, me.id, me.ho_ten, (me.ma_hrm || me.ma_nhan_vien || &quot;&quot;), me.don_vi_id || null, donViTen, saigonNow(), saigonNow(), ocrTrangThai, ocrTenKh, ocrNgaySinh, ocrSoDoc).run();
         notifyKhNew(env, ctx, { title: &quot;📁 Hồ sơ KH mới: cấp lại số&quot;, body: (me.ho_ten || &quot;NVKD&quot;) + &quot; vừa gửi phiếu cấp lại số — &quot; + soThueBao, url: &quot;/?panel=panel-kh-caplai&quot;, creatorId: me.id });
         return json({ ok: true, id: r.meta.last_row_id });
       }
@@ -8635,7 +8643,7 @@ function normKbKey(s) {
       if (kcMatch &amp;&amp; method === &quot;GET&quot;) {
         if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
         await ensureKhCaplaiTable(env);
-        const rec = await env.DB.prepare(&quot;SELECT k.id, k.so_thue_bao, k.ten_kh, k.ngay_sinh, k.so_giay_to, k.ngay_can_huy, k.ly_do, k.trang_thai_smcs, k.smcs_key, k.cccd_truoc_key, k.cccd_sau_key, k.phieu_key, k.cam_ket_key, k.phoi_cu_key, k.chan_dung_key, k.ghi_chu, k.user_ccbs, k.trang_thai, k.yeu_cau_ghi_chu, k.ket_qua_xu_ly, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at, k.ocr_trang_thai, k.ocr_ten_kh, k.ocr_ngay_sinh, k.ocr_so_doc FROM kh_caplai_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?&quot;).bind(Number(kcMatch[1])).first();
+        const rec = await env.DB.prepare(&quot;SELECT k.id, k.so_thue_bao, k.ten_kh, k.ngay_sinh, k.so_giay_to, k.ngay_can_huy, k.ly_do, k.trang_thai_smcs, k.loai_so, k.smcs_key, k.cccd_truoc_key, k.cccd_sau_key, k.phieu_key, k.cam_ket_key, k.phoi_cu_key, k.chan_dung_key, k.ghi_chu, k.user_ccbs, k.trang_thai, k.yeu_cau_ghi_chu, k.ket_qua_xu_ly, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at, k.ocr_trang_thai, k.ocr_ten_kh, k.ocr_ngay_sinh, k.ocr_so_doc FROM kh_caplai_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?&quot;).bind(Number(kcMatch[1])).first();
         if (!rec) return err(&quot;Khong tim thay phieu&quot;, 404);
         if (!(await kcCanView(rec))) return err(&quot;Phieu khong thuoc pham vi cua ban&quot;, 403);
         return json({ ok: true, row: rec });
@@ -8644,7 +8652,7 @@ function normKbKey(s) {
         if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
         if (!isAdminLike &amp;&amp; !me.can_duyet_khoso) return err(&quot;Chi admin hoac tai khoan duoc duyet moi duoc yeu cau cap nhat phieu&quot;, 403);
         await ensureKhCaplaiTable(env);
-        const rec = await env.DB.prepare(&quot;SELECT k.id, k.so_thue_bao, k.ten_kh, k.ngay_sinh, k.so_giay_to, k.ngay_can_huy, k.ly_do, k.trang_thai_smcs, k.smcs_key, k.cccd_truoc_key, k.cccd_sau_key, k.phieu_key, k.cam_ket_key, k.phoi_cu_key, k.chan_dung_key, k.ghi_chu, k.user_ccbs, k.trang_thai, k.yeu_cau_ghi_chu, k.ket_qua_xu_ly, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at, k.ocr_trang_thai, k.ocr_ten_kh, k.ocr_ngay_sinh, k.ocr_so_doc FROM kh_caplai_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?&quot;).bind(Number(kcReqMatch[1])).first();
+        const rec = await env.DB.prepare(&quot;SELECT k.id, k.so_thue_bao, k.ten_kh, k.ngay_sinh, k.so_giay_to, k.ngay_can_huy, k.ly_do, k.trang_thai_smcs, k.loai_so, k.smcs_key, k.cccd_truoc_key, k.cccd_sau_key, k.phieu_key, k.cam_ket_key, k.phoi_cu_key, k.chan_dung_key, k.ghi_chu, k.user_ccbs, k.trang_thai, k.yeu_cau_ghi_chu, k.ket_qua_xu_ly, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at, k.ocr_trang_thai, k.ocr_ten_kh, k.ocr_ngay_sinh, k.ocr_so_doc FROM kh_caplai_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?&quot;).bind(Number(kcReqMatch[1])).first();
         if (!rec) return err(&quot;Khong tim thay phieu&quot;, 404);
         if (!(await kcCanView(rec))) return err(&quot;Phieu khong thuoc pham vi cua ban&quot;, 403);
         if (rec.trang_thai !== &quot;CHO_XU_LY&quot;) return err(&quot;Chi yeu cau cap nhat duoc phieu dang cho xu ly&quot;, 422);
@@ -8659,7 +8667,7 @@ function normKbKey(s) {
         if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
         if (!isAdminLike &amp;&amp; !me.can_duyet_khoso) return err(&quot;Chi admin hoac tai khoan duoc duyet moi duoc xu ly phieu&quot;, 403);
         await ensureKhCaplaiTable(env);
-        const rec = await env.DB.prepare(&quot;SELECT k.id, k.so_thue_bao, k.ten_kh, k.ngay_sinh, k.so_giay_to, k.ngay_can_huy, k.ly_do, k.trang_thai_smcs, k.smcs_key, k.cccd_truoc_key, k.cccd_sau_key, k.phieu_key, k.cam_ket_key, k.phoi_cu_key, k.chan_dung_key, k.ghi_chu, k.user_ccbs, k.trang_thai, k.yeu_cau_ghi_chu, k.ket_qua_xu_ly, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at, k.ocr_trang_thai, k.ocr_ten_kh, k.ocr_ngay_sinh, k.ocr_so_doc FROM kh_caplai_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?&quot;).bind(Number(kcXuLyMatch[1])).first();
+        const rec = await env.DB.prepare(&quot;SELECT k.id, k.so_thue_bao, k.ten_kh, k.ngay_sinh, k.so_giay_to, k.ngay_can_huy, k.ly_do, k.trang_thai_smcs, k.loai_so, k.smcs_key, k.cccd_truoc_key, k.cccd_sau_key, k.phieu_key, k.cam_ket_key, k.phoi_cu_key, k.chan_dung_key, k.ghi_chu, k.user_ccbs, k.trang_thai, k.yeu_cau_ghi_chu, k.ket_qua_xu_ly, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at, k.ocr_trang_thai, k.ocr_ten_kh, k.ocr_ngay_sinh, k.ocr_so_doc FROM kh_caplai_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?&quot;).bind(Number(kcXuLyMatch[1])).first();
         if (!rec) return err(&quot;Khong tim thay phieu&quot;, 404);
         if (!(await kcCanView(rec))) return err(&quot;Phieu khong thuoc pham vi cua ban&quot;, 403);
         if (rec.trang_thai !== &quot;CHO_XU_LY&quot;) return err(&quot;Chi xu ly duoc phieu dang cho xu ly&quot;, 422);
@@ -8673,7 +8681,7 @@ function normKbKey(s) {
       if (kcMatch &amp;&amp; method === &quot;PUT&quot;) {
         if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen dung module Quan ly ho so KH&quot;, 403);
         await ensureKhCaplaiTable(env);
-        const rec = await env.DB.prepare(&quot;SELECT k.id, k.so_thue_bao, k.ten_kh, k.ngay_sinh, k.so_giay_to, k.ngay_can_huy, k.ly_do, k.trang_thai_smcs, k.smcs_key, k.cccd_truoc_key, k.cccd_sau_key, k.phieu_key, k.cam_ket_key, k.phoi_cu_key, k.chan_dung_key, k.ghi_chu, k.user_ccbs, k.trang_thai, k.yeu_cau_ghi_chu, k.ket_qua_xu_ly, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at, k.ocr_trang_thai, k.ocr_ten_kh, k.ocr_ngay_sinh, k.ocr_so_doc FROM kh_caplai_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?&quot;).bind(Number(kcMatch[1])).first();
+        const rec = await env.DB.prepare(&quot;SELECT k.id, k.so_thue_bao, k.ten_kh, k.ngay_sinh, k.so_giay_to, k.ngay_can_huy, k.ly_do, k.trang_thai_smcs, k.loai_so, k.smcs_key, k.cccd_truoc_key, k.cccd_sau_key, k.phieu_key, k.cam_ket_key, k.phoi_cu_key, k.chan_dung_key, k.ghi_chu, k.user_ccbs, k.trang_thai, k.yeu_cau_ghi_chu, k.ket_qua_xu_ly, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at, k.ocr_trang_thai, k.ocr_ten_kh, k.ocr_ngay_sinh, k.ocr_so_doc FROM kh_caplai_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?&quot;).bind(Number(kcMatch[1])).first();
         if (!rec) return err(&quot;Khong tim thay phieu&quot;, 404);
         if (!isAdminLike &amp;&amp; rec.created_by !== me.id) return err(&quot;Chi nguoi gui phieu hoac admin moi duoc sua&quot;, 403);
         if (rec.trang_thai !== &quot;CAN_CAP_NHAT&quot;) return err(&quot;Phieu chua duoc yeu cau cap nhat lai&quot;, 422);
@@ -8687,6 +8695,7 @@ function normKbKey(s) {
         const ngayCanHuy = toText(fd.get(&quot;ngay_can_huy&quot;));
         const lyDo = toText(fd.get(&quot;ly_do&quot;));
         const ttSmcs = toText(fd.get(&quot;trang_thai_smcs&quot;));
+        const loaiSo = toText(fd.get(&quot;loai_so&quot;));
         const ghiChu = toText(fd.get(&quot;ghi_chu&quot;));
         const userCcbs = toText(fd.get(&quot;user_ccbs&quot;));
         const ocrTrangThai = toText(fd.get(&quot;ocr_trang_thai&quot;));
@@ -8700,6 +8709,7 @@ function normKbKey(s) {
         if (!ngayCanHuy) return err(&quot;Thieu ngay bi CAN huy&quot;, 422);
         if (!KC_LY_DO.includes(lyDo)) return err(&quot;Ly do de nghi cap so khong hop le&quot;, 422);
         if (!KC_SMCS.includes(ttSmcs)) return err(&quot;Trang thai so thue bao tren SMCS khong hop le&quot;, 422);
+        if (!KC_LOAI_SO.includes(loaiSo)) return err(&quot;Loai so thue bao khong hop le&quot;, 422);
         if (!ghiChu) return err(&quot;Thieu ghi chu&quot;, 422);
         if (!userCcbs) return err(&quot;Thieu User CCBS cua NVKD&quot;, 422);
         const fSmcs = fd.get(&quot;smcs&quot;);
@@ -8741,14 +8751,14 @@ function normKbKey(s) {
         const phoiCuKey = await replaceKey(&quot;phoicu&quot;, fPhoiCu, rec.phoi_cu_key);
         const chanDungKey = await replaceKey(&quot;chandung&quot;, fChanDung, rec.chan_dung_key);
         await env.DB.prepare(
-          &quot;UPDATE kh_caplai_requests SET so_thue_bao = ?, ten_kh = ?, ngay_sinh = ?, so_giay_to = ?, ngay_can_huy = ?, ly_do = ?, trang_thai_smcs = ?, smcs_key = ?, cccd_truoc_key = ?, cccd_sau_key = ?, phieu_key = ?, cam_ket_key = ?, phoi_cu_key = ?, chan_dung_key = ?, ghi_chu = ?, user_ccbs = ?, updated_at = ?, ocr_trang_thai = ?, ocr_ten_kh = ?, ocr_ngay_sinh = ?, ocr_so_doc = ?, trang_thai = &#x27;CHO_XU_LY&#x27;, yeu_cau_ghi_chu = NULL WHERE id = ?&quot;
-        ).bind(soThueBao, tenKh, ngaySinh, soGiayTo, ngayCanHuy, lyDo, ttSmcs, smcsKey, truocKey, sauKey, phieuKey, camKetKey, phoiCuKey, chanDungKey, ghiChu, userCcbs, saigonNow(), ocrTrangThai, ocrTenKh, ocrNgaySinh, ocrSoDoc, rec.id).run();
+          &quot;UPDATE kh_caplai_requests SET so_thue_bao = ?, ten_kh = ?, ngay_sinh = ?, so_giay_to = ?, ngay_can_huy = ?, ly_do = ?, trang_thai_smcs = ?, loai_so = ?, smcs_key = ?, cccd_truoc_key = ?, cccd_sau_key = ?, phieu_key = ?, cam_ket_key = ?, phoi_cu_key = ?, chan_dung_key = ?, ghi_chu = ?, user_ccbs = ?, updated_at = ?, ocr_trang_thai = ?, ocr_ten_kh = ?, ocr_ngay_sinh = ?, ocr_so_doc = ?, trang_thai = &#x27;CHO_XU_LY&#x27;, yeu_cau_ghi_chu = NULL WHERE id = ?&quot;
+        ).bind(soThueBao, tenKh, ngaySinh, soGiayTo, ngayCanHuy, lyDo, ttSmcs, loaiSo, smcsKey, truocKey, sauKey, phieuKey, camKetKey, phoiCuKey, chanDungKey, ghiChu, userCcbs, saigonNow(), ocrTrangThai, ocrTenKh, ocrNgaySinh, ocrSoDoc, rec.id).run();
         return json({ ok: true, id: rec.id });
       }
       if (kcFileMatch &amp;&amp; method === &quot;GET&quot;) {
         if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
         await ensureKhCaplaiTable(env);
-        const rec = await env.DB.prepare(&quot;SELECT k.id, k.so_thue_bao, k.ten_kh, k.ngay_sinh, k.so_giay_to, k.ngay_can_huy, k.ly_do, k.trang_thai_smcs, k.smcs_key, k.cccd_truoc_key, k.cccd_sau_key, k.phieu_key, k.cam_ket_key, k.phoi_cu_key, k.chan_dung_key, k.ghi_chu, k.user_ccbs, k.trang_thai, k.yeu_cau_ghi_chu, k.ket_qua_xu_ly, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at, k.ocr_trang_thai, k.ocr_ten_kh, k.ocr_ngay_sinh, k.ocr_so_doc FROM kh_caplai_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?&quot;).bind(Number(kcFileMatch[1])).first();
+        const rec = await env.DB.prepare(&quot;SELECT k.id, k.so_thue_bao, k.ten_kh, k.ngay_sinh, k.so_giay_to, k.ngay_can_huy, k.ly_do, k.trang_thai_smcs, k.loai_so, k.smcs_key, k.cccd_truoc_key, k.cccd_sau_key, k.phieu_key, k.cam_ket_key, k.phoi_cu_key, k.chan_dung_key, k.ghi_chu, k.user_ccbs, k.trang_thai, k.yeu_cau_ghi_chu, k.ket_qua_xu_ly, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at, k.ocr_trang_thai, k.ocr_ten_kh, k.ocr_ngay_sinh, k.ocr_so_doc FROM kh_caplai_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id) WHERE k.id = ?&quot;).bind(Number(kcFileMatch[1])).first();
         if (!rec) return err(&quot;Khong tim thay phieu&quot;, 404);
         if (!(await kcCanView(rec))) return err(&quot;Phieu khong thuoc pham vi cua ban&quot;, 403);
         const slot = url.searchParams.get(&quot;slot&quot;) || &quot;&quot;;
@@ -10032,6 +10042,7 @@ function normKbKey(s) {
             <div><label>Ngày bị CAN hủy (*)</label><input type="date" id="kcCanDate" required /></div>
             <div><label>Lý do đề nghị cấp số (*)</label><select id="kcReason" required><option value="">— Chọn lý do —</option><option>Khôi phục thuê bao chính chủ</option><option>Cấp mới theo nhu cầu của KH</option></select></div>
             <div><label>Trạng thái số thuê bao trên SMCS (*)</label><select id="kcSmcsStatus" required><option value="">— Chọn trạng thái —</option><option>Kho số thu hồi</option><option>Kho TT08</option><option>Kho THM của QNH</option><option>Kho THM của tỉnh khác</option><option>Kho số chung VNP</option><option>Kho số của tỉnh khác</option><option>Kho số kích hoạt sẵn</option><option>Kho số KHCN cam kết</option><option>Kho SIM của đại lý</option><option>Kho SIM của chuỗi TGDĐ</option></select></div>
+            <div><label>Loại số thuê bao (*)</label><select id="kcLoaiSo" required><option value="">— Chọn loại số —</option><option>Số không cam kết</option><option>Số có cước cam kết</option></select></div>
             <div><label>Ảnh tra cứu thông tin trên SMCS (*)</label><input type="file" id="kcSmcs" accept="image/*" capture="environment" required /><div class="desc" id="kcSmcsInfo">Chưa chọn ảnh.</div><div class="desc">Hướng dẫn tra cứu: <b style="color:var(--ok)">Truy cập SMCS</b>, chọn mục <b style="color:var(--ok)">Tiện ích</b> rồi chọn mục <b style="color:var(--ok)">Tra cứu TT sản phẩm (hàng hóa)</b>. Chọn Loại sản phẩm là "<b style="color:var(--ok)">Số thuê bao</b>". Mục nhập "<b style="color:var(--ok)">Serial/Số thuê bao</b>" nhập với định dạng <b style="color:var(--ok)">8491xxxxxxx</b>. VD: 84912345678. Chụp màn hình kết quả tra cứu và upload lên hệ thống.</div></div>
             <div><label>Ảnh chụp CCCD mặt trước (*)</label><input type="file" id="kcTruoc" accept="image/*" capture="environment" required /><div class="desc" id="kcTruocInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.</div></div>
             <div><label>Ảnh chụp CCCD mặt sau (*)</label><input type="file" id="kcSau" accept="image/*" capture="environment" required /><div class="desc" id="kcSauInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.</div></div>
@@ -16695,7 +16706,7 @@ function khRenderSimList() {
   if (khSimPage > pages) khSimPage = pages;
   const shown = khPageRows(rows, khSimPage);
   $("khSimListBody").innerHTML = shown.map((r) =>
-    "<tr><td><b>" + esc(r.so_thue_bao) + "</b></td><td>" + esc(r.ten_thue_bao) + "</td><td>" + esc(KH_DOC_LABELS[r.loai_giay_to] || r.loai_giay_to) + "</td><td>" + esc(r.so_giay_to) + "</td><td>" + esc(r.created_by_ten || "") + "</td><td>" + esc(r.don_vi_ten || "—") + "</td><td>" + esc(r.ma_hrm || "—") + "</td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td>" + khStatusPill(r) + "</td><td><button class='btn sm blue' data-kh-view='" + r.id + "'>Xem</button>" + ((r.needs_update && (r.created_by === me.id || khIsAdminLike())) ? " <button class='btn sm blue' data-kh-edit='" + r.id + "'>Sửa</button>" : "") + "</td></tr>").join("") ||
+    "<tr><td class='cell-sdt'><b>" + esc(r.so_thue_bao) + "</b></td><td>" + esc(r.ten_thue_bao) + "</td><td>" + esc(KH_DOC_LABELS[r.loai_giay_to] || r.loai_giay_to) + "</td><td class='cell-code'>" + esc(r.so_giay_to) + "</td><td>" + esc(r.created_by_ten || "") + "</td><td>" + esc(r.don_vi_ten || "—") + "</td><td class='cell-code'>" + esc(r.ma_hrm || "—") + "</td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td>" + khStatusPill(r) + "</td><td><button class='btn sm blue' data-kh-view='" + r.id + "'>Xem</button>" + ((r.needs_update && (r.created_by === me.id || khIsAdminLike())) ? " <button class='btn sm blue' data-kh-edit='" + r.id + "'>Sửa</button>" : "") + "</td></tr>").join("") ||
     (khSimRows.length ? "<tr><td colspan='11'>Không tìm thấy hồ sơ phù hợp.</td></tr>" : "<tr><td colspan='11'>Chưa có hồ sơ.</td></tr>");
   $("khSimListBody").querySelectorAll("[data-kh-view]").forEach((b) => b.addEventListener("click", () => khOpenDetail(Number(b.dataset.khView))));
   $("khSimListBody").querySelectorAll("[data-kh-edit]").forEach((b) => b.addEventListener("click", () => khOpenEdit(Number(b.dataset.khEdit))));
@@ -17029,6 +17040,7 @@ function kcMissingItems() {
   if (!$("kcCanDate").value) items.push("Ngày bị CAN hủy");
   if (!$("kcReason").value) items.push("Lý do đề nghị cấp số");
   if (!$("kcSmcsStatus").value) items.push("Trạng thái số thuê bao trên SMCS");
+  if (!$("kcLoaiSo").value) items.push("Loại số thuê bao");
   if (!kcHasSmcs()) items.push("Ảnh tra cứu thông tin trên SMCS");
   if (!kcHasTruoc()) items.push("Ảnh chụp CCCD mặt trước");
   if (!kcHasSau()) items.push("Ảnh chụp CCCD mặt sau");
@@ -17048,7 +17060,7 @@ function kcUpdateMissing() {
 }
 function kcResetForm() {
   ["kcPhone", "kcName", "kcDob", "kcDocNo", "kcCanDate", "kcNote", "kcCcbs"].forEach((id) => { $(id).value = ""; });
-  $("kcReason").value = ""; $("kcSmcsStatus").value = "";
+  $("kcReason").value = ""; $("kcSmcsStatus").value = ""; $("kcLoaiSo").value = "";
   ["kcSmcs", "kcTruoc", "kcSau", "kcPhieu", "kcCamKet", "kcPhoiCu", "kcChanDung"].forEach((id) => { $(id).value = ""; });
   $("kcSmcsInfo").textContent = "Chưa chọn ảnh.";
   $("kcTruocInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
@@ -17078,6 +17090,7 @@ $("kcSubmitBtn").addEventListener("click", async () => {
   const canDate = $("kcCanDate").value;
   const reason = $("kcReason").value;
   const smcsStatus = $("kcSmcsStatus").value;
+  const loaiSo = $("kcLoaiSo").value;
   const note = $("kcNote").value.trim();
   const ccbs = $("kcCcbs").value.trim();
   if (!/^\d{10}$/.test(phone)) { setMsg($("kcMsg"), "Số thuê bao phải đủ 10 chữ số (VD: 0912345678).", false); return; }
@@ -17087,6 +17100,7 @@ $("kcSubmitBtn").addEventListener("click", async () => {
   if (!canDate) { setMsg($("kcMsg"), "Hãy chọn ngày bị CAN hủy.", false); return; }
   if (!reason) { setMsg($("kcMsg"), "Hãy chọn lý do đề nghị cấp số.", false); return; }
   if (!smcsStatus) { setMsg($("kcMsg"), "Hãy chọn trạng thái số thuê bao trên SMCS.", false); return; }
+  if (!loaiSo) { setMsg($("kcMsg"), "Hãy chọn loại số thuê bao.", false); return; }
   if (!kcHasSmcs()) { setMsg($("kcMsg"), "Hãy tải ảnh tra cứu thông tin trên SMCS.", false); return; }
   if (!kcHasTruoc()) { setMsg($("kcMsg"), "Hãy tải ảnh chụp CCCD mặt trước.", false); return; }
   if (!kcHasSau()) { setMsg($("kcMsg"), "Hãy tải ảnh chụp CCCD mặt sau.", false); return; }
@@ -17105,6 +17119,7 @@ $("kcSubmitBtn").addEventListener("click", async () => {
     fd.append("ngay_can_huy", canDate);
     fd.append("ly_do", reason);
     fd.append("trang_thai_smcs", smcsStatus);
+    fd.append("loai_so", loaiSo);
     fd.append("ghi_chu", note);
     fd.append("user_ccbs", ccbs);
     if (kcSmcs) fd.append("smcs", kcSmcs.blob, "smcs.jpg");
@@ -17164,7 +17179,7 @@ function kcRenderList() {
   const pg = pages > 1 ? " (trang " + kcPage + "/" + pages + ")" : "";
   $("kcListCount").textContent = "Hiển thị " + khRangeText(kcPage, shown.length, rows.length) + " / " + rows.length + " phiếu trong tháng " + ($("kcMonth").value || kcCurrentMonth()) + pg + ".";
   $("kcListBody").innerHTML = shown.map((r) =>
-    "<tr><td>" + esc(r.don_vi_ten || "—") + "</td><td>" + esc(r.ma_hrm || "—") + "</td><td>" + esc(r.created_by_ten || "") + "</td><td><b>" + esc(r.so_thue_bao) + "</b></td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td>" + kcStatusPill(r.trang_thai) + "</td><td>" + "<button class='btn sm blue' data-kc-view='" + r.id + "'>Xem</button>" + ((r.trang_thai === "CAN_CAP_NHAT" && (r.created_by === me.id || khIsAdminLike())) ? " <button class='btn sm blue' data-kc-edit='" + r.id + "'>Sửa</button>" : "") + "</td></tr>").join("") ||
+    "<tr><td>" + esc(r.don_vi_ten || "—") + "</td><td class='cell-code'>" + esc(r.ma_hrm || "—") + "</td><td>" + esc(r.created_by_ten || "") + "</td><td class='cell-sdt'><b>" + esc(r.so_thue_bao) + "</b></td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td>" + kcStatusPill(r.trang_thai) + "</td><td>" + "<button class='btn sm blue' data-kc-view='" + r.id + "'>Xem</button>" + ((r.trang_thai === "CAN_CAP_NHAT" && (r.created_by === me.id || khIsAdminLike())) ? " <button class='btn sm blue' data-kc-edit='" + r.id + "'>Sửa</button>" : "") + "</td></tr>").join("") ||
     "<tr><td colspan='7'>Chưa có phiếu trong tháng này.</td></tr>";
   $("kcListBody").querySelectorAll("[data-kc-view]").forEach((b) => b.addEventListener("click", () => kcOpenDetail(Number(b.dataset.kcView))));
   $("kcListBody").querySelectorAll("[data-kc-edit]").forEach((b) => b.addEventListener("click", () => kcOpenEdit(Number(b.dataset.kcEdit))));
@@ -17186,6 +17201,7 @@ async function kcOpenDetail(id) {
       "<tr><td><b>Ngày bị CAN hủy</b></td><td>" + esc(kcFmtDate(r.ngay_can_huy)) + "</td></tr>" +
       "<tr><td><b>Lý do đề nghị cấp số</b></td><td>" + esc(r.ly_do) + "</td></tr>" +
       "<tr><td><b>Trạng thái SMCS</b></td><td>" + esc(r.trang_thai_smcs) + "</td></tr>" +
+      "<tr><td><b>Loại số thuê bao</b></td><td>" + esc(r.loai_so || "—") + "</td></tr>" +
       "<tr><td><b>Ghi chú</b></td><td>" + esc(r.ghi_chu || "") + "</td></tr>" +
       "<tr><td><b>User CCBS của NVKD</b></td><td>" + esc(r.user_ccbs || "") + "</td></tr>" +
       "<tr><td><b>Đơn vị</b></td><td>" + esc(r.don_vi_ten || "—") + "</td></tr>" +
@@ -17317,6 +17333,7 @@ async function kcOpenEdit(id) {
     $("kcCanDate").value = (r.ngay_can_huy || "").slice(0, 10);
     $("kcReason").value = r.ly_do || "";
     $("kcSmcsStatus").value = r.trang_thai_smcs || "";
+    $("kcLoaiSo").value = r.loai_so || "";
     $("kcNote").value = r.ghi_chu || "";
     $("kcCcbs").value = r.user_ccbs || "";
     const kept = (key) => key ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh.";
@@ -17343,6 +17360,7 @@ document.querySelectorAll("#kcForm label").forEach((l) => {
 $("kcForm").addEventListener("input", () => kcUpdateMissing());
 $("kcReason").addEventListener("change", () => kcUpdateMissing());
 $("kcSmcsStatus").addEventListener("change", () => kcUpdateMissing());
+$("kcLoaiSo").addEventListener("change", () => kcUpdateMissing());
 $("kcMonth").value = kcCurrentMonth();
 $("kcMonth").addEventListener("change", () => { kcPage = 1; loadKcList(); });
 let kcSearchTimer = null;
@@ -17557,7 +17575,7 @@ function ktRenderList() {
   const pg = pages > 1 ? " (trang " + ktPage + "/" + pages + ")" : "";
   $("ktListCount").textContent = "Hiển thị " + khRangeText(ktPage, shown.length, rows.length) + " / " + rows.length + " phiếu trong tháng " + ($("ktMonth").value || ktCurrentMonth()) + pg + ".";
   $("ktListBody").innerHTML = shown.map((r) =>
-    "<tr><td>" + esc(r.don_vi_ten || "—") + "</td><td>" + esc(r.ma_hrm || "—") + "</td><td>" + esc(r.created_by_ten || "") + "</td><td><b>" + esc(r.so_thue_bao) + "</b></td><td>" + esc(r.ten_thue_bao || "") + "</td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td>" + ktStatusPill(r.trang_thai) + "</td><td>" + "<button class='btn sm blue' data-kt-view='" + r.id + "'>Xem</button>" + ((r.trang_thai === "HUY_DUYET" && (r.created_by === me.id || khIsAdminLike())) ? " <button class='btn sm blue' data-kt-edit='" + r.id + "'>Sửa</button>" : "") + "</td></tr>").join("") ||
+    "<tr><td>" + esc(r.don_vi_ten || "—") + "</td><td class='cell-code'>" + esc(r.ma_hrm || "—") + "</td><td>" + esc(r.created_by_ten || "") + "</td><td class='cell-sdt'><b>" + esc(r.so_thue_bao) + "</b></td><td>" + esc(r.ten_thue_bao || "") + "</td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td>" + ktStatusPill(r.trang_thai) + "</td><td>" + "<button class='btn sm blue' data-kt-view='" + r.id + "'>Xem</button>" + ((r.trang_thai === "HUY_DUYET" && (r.created_by === me.id || khIsAdminLike())) ? " <button class='btn sm blue' data-kt-edit='" + r.id + "'>Sửa</button>" : "") + "</td></tr>").join("") ||
     "<tr><td colspan='8'>Chưa có phiếu trong tháng này.</td></tr>";
   $("ktListBody").querySelectorAll("[data-kt-view]").forEach((b) => b.addEventListener("click", () => ktOpenDetail(Number(b.dataset.ktView))));
   $("ktListBody").querySelectorAll("[data-kt-edit]").forEach((b) => b.addEventListener("click", () => ktOpenEdit(Number(b.dataset.ktEdit))));
@@ -17891,7 +17909,7 @@ function kgRenderList() {
   const pg = pages > 1 ? " (trang " + kgPage + "/" + pages + ")" : "";
   $("kgListCount").textContent = "Hiển thị " + khRangeText(kgPage, shown.length, rows.length) + " / " + rows.length + " hồ sơ trong tháng " + ($("kgMonth").value || kgCurrentMonth()) + pg + ".";
   $("kgListBody").innerHTML = shown.map((r) =>
-    "<tr><td>" + esc(r.don_vi_ten || "—") + "</td><td>" + esc(r.ma_hrm || "—") + "</td><td>" + esc(r.created_by_ten || "") + "</td><td><b>" + esc(r.so_thue_bao) + "</b></td><td>" + esc(r.giao_dich || "") + "</td><td>" + esc(r.goi_cu || "—") + "</td><td>" + esc(r.goi_moi || "—") + "</td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td><button class='btn sm blue' data-kg-view='" + r.id + "'>Xem</button></td></tr>").join("") ||
+    "<tr><td>" + esc(r.don_vi_ten || "—") + "</td><td class='cell-code'>" + esc(r.ma_hrm || "—") + "</td><td>" + esc(r.created_by_ten || "") + "</td><td class='cell-sdt'><b>" + esc(r.so_thue_bao) + "</b></td><td>" + esc(r.giao_dich || "") + "</td><td>" + esc(r.goi_cu || "—") + "</td><td>" + esc(r.goi_moi || "—") + "</td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td><button class='btn sm blue' data-kg-view='" + r.id + "'>Xem</button></td></tr>").join("") ||
     "<tr><td colspan='9'>Chưa có hồ sơ trong tháng này.</td></tr>";
   $("kgListBody").querySelectorAll("[data-kg-view]").forEach((b) => b.addEventListener("click", () => kgOpenDetail(Number(b.dataset.kgView))));
   khRefreshSortUI($("kgListBody").closest("table"), kgSort);
@@ -18101,7 +18119,7 @@ function khhRenderList() {
   const pg = pages > 1 ? " (trang " + khhPage + "/" + pages + ")" : "";
   $("khhListCount").textContent = "Hiển thị " + khRangeText(khhPage, shown.length, rows.length) + " / " + rows.length + " hồ sơ trong tháng " + ($("khhMonth").value || khhCurrentMonth()) + pg + ".";
   $("khhListBody").innerHTML = shown.map((r) =>
-    "<tr><td>" + esc(r.don_vi_ten || "—") + "</td><td>" + esc(r.ma_hrm || "—") + "</td><td>" + esc(r.created_by_ten || "") + "</td><td><b>" + esc(r.account_fibervnn || "") + "</b></td><td>" + esc(r.sdt_chu_nhom || "") + "</td><td>" + esc(r.ten_goi_cuoc || "") + "</td><td>" + esc(kcFmtDate(r.ngay_ket_goi)) + "</td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td>" + khhStatusPill(r.trang_thai) + "</td><td><button class='btn sm blue' data-khh-view='" + r.id + "'>Xem</button>" + ((r.trang_thai === "TRA_LAI" && (r.created_by === me.id || khIsAdminLike())) ? " <button class='btn sm blue' data-khh-edit='" + r.id + "'>Sửa</button>" : "") + "</td></tr>").join("") ||
+    "<tr><td>" + esc(r.don_vi_ten || "—") + "</td><td class='cell-code'>" + esc(r.ma_hrm || "—") + "</td><td>" + esc(r.created_by_ten || "") + "</td><td class='cell-code'><b>" + esc(r.account_fibervnn || "") + "</b></td><td class='cell-sdt'>" + esc(r.sdt_chu_nhom || "") + "</td><td>" + esc(r.ten_goi_cuoc || "") + "</td><td>" + esc(kcFmtDate(r.ngay_ket_goi)) + "</td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td>" + khhStatusPill(r.trang_thai) + "</td><td><button class='btn sm blue' data-khh-view='" + r.id + "'>Xem</button>" + ((r.trang_thai === "TRA_LAI" && (r.created_by === me.id || khIsAdminLike())) ? " <button class='btn sm blue' data-khh-edit='" + r.id + "'>Sửa</button>" : "") + "</td></tr>").join("") ||
     "<tr><td colspan='10'>Chưa có hồ sơ trong tháng này.</td></tr>";
   $("khhListBody").querySelectorAll("[data-khh-view]").forEach((b) => b.addEventListener("click", () => khhOpenDetail(Number(b.dataset.khhView))));
   $("khhListBody").querySelectorAll("[data-khh-edit]").forEach((b) => b.addEventListener("click", () => khhOpenEdit(Number(b.dataset.khhEdit))));
