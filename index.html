@@ -2198,7 +2198,8 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
             <h3 style="margin:0;color:var(--blue-dark)">Các bảng dữ liệu đã import</h3>
             <div style="min-width:220px"><label>Bộ lọc theo loại dữ liệu</label><select id="tblTypeFilter"><option value="">— Tất cả loại —</option></select></div>
           </div>
-          <div class="tbl-wrap" style="max-height:215px;overflow-y:auto"><table class="data"><thead><tr><th>Tên bảng</th><th>Loại</th><th>Tháng</th><th>Số dòng</th><th>Import gần nhất</th><th>Khóa thay thế</th><th></th></tr></thead><tbody id="tablesBody"><tr><td colspan="7">Đang tải…</td></tr></tbody></table></div>
+          <div class="tbl-wrap"><table class="data"><thead><tr><th>Tên bảng</th><th>Loại</th><th>Tháng</th><th>Số dòng</th><th>Import gần nhất</th><th>Khóa thay thế</th><th></th></tr></thead><tbody id="tablesBody"><tr><td colspan="7">Đang tải…</td></tr></tbody></table></div>
+          <div class="pager" id="tablesPager"></div>
           <div class="note"><b>Trường dữ liệu HHBG:</b> Tên Eload, Số Eload, Số Ví, Số thuê bao, Loại thuê bao, Chu kỳ chi trả, Tên gói cước, Giá gói cước, Thời gian giao dịch, Trans ID, Kênh thực hiện, Thù lao chi trả, Mã giao dịch, Thời gian chi trả, Trạng thái chi trả, Nguyên nhân lỗi.<br/><b>Trường dữ liệu BCKH:</b> Số Eload, Tên Eload, Số thuê bao, Thời gian kích hoạt, Hoa hồng BCKH, Mã giao dịch, Thời gian chi trả, Trạng thái chi trả, Nguyên nhân lỗi.</div>
         </section>
 
@@ -2218,7 +2219,8 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
             <h3 style="margin:0;color:var(--blue-dark)">Các bảng dữ liệu bán hàng đã import</h3>
             <div style="min-width:220px"><label>Bộ lọc theo loại dữ liệu</label><select id="tblTypeFilterS"><option value="">— Tất cả loại —</option></select></div>
           </div>
-          <div class="tbl-wrap" style="max-height:215px;overflow-y:auto"><table class="data"><thead><tr><th>Tên bảng</th><th>Loại</th><th>Tháng</th><th>Số dòng</th><th>Import gần nhất</th><th>Khóa thay thế</th><th></th></tr></thead><tbody id="tablesBodyS"><tr><td colspan="7">Đang tải…</td></tr></tbody></table></div>
+          <div class="tbl-wrap"><table class="data"><thead><tr><th>Tên bảng</th><th>Loại</th><th>Tháng</th><th>Số dòng</th><th>Import gần nhất</th><th>Khóa thay thế</th><th></th></tr></thead><tbody id="tablesBodyS"><tr><td colspan="7">Đang tải…</td></tr></tbody></table></div>
+          <div class="pager" id="tablesPagerS"></div>
           <div class="note"><b>Quy tắc tổng hợp Dashboard KBH:</b> doanh thu trước thuế = giá gói ÷ 1,1; chỉ tính thuê bao do Eload của điểm bán phát triển; thuê bao PTM chỉ tổng hợp từ loại Sản lượng PTTB; giao dịch có kết quả "Đăng ký không thành công" bị loại khỏi mọi số liệu. Các cột dữ liệu của từng loại lấy theo cấu hình trong mục <b>Quản lý loại dữ liệu</b>.</div>
         </section>
 
@@ -2233,9 +2235,13 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
             </div>
             <div id="kbMapPreview" style="margin-top:6px"></div>
             <div id="kbMsg" style="margin-top:6px"></div>
-            <h3 style="margin:22px 0 8px;color:var(--blue-dark)">Các bảng đã import</h3>
+            <div style="display:flex;gap:12px;align-items:flex-end;justify-content:space-between;margin:22px 0 8px;flex-wrap:wrap">
+              <h3 style="margin:0;color:var(--blue-dark)">Các bảng đã import</h3>
+              <div style="min-width:180px"><label>Bộ lọc theo năm</label><select id="kbYearFilter"><option value="">— Tất cả các năm —</option></select></div>
+            </div>
             <p class="desc">Bảng của tháng trước trở về trước mặc định <b>đã khóa thay thế</b> — chỉ admin mới thay thế được dữ liệu của bảng đã khóa. Admin có thể khóa/mở khóa từng bảng bằng nút bên dưới.</p>
             <div class="tbl-wrap"><table class="data"><thead><tr><th>Bảng tháng</th><th>Tháng</th><th>Số dòng</th><th>Import gần nhất</th><th>Trạng thái thay thế</th><th></th></tr></thead><tbody id="kbTablesBody"><tr><td colspan="6">Chưa tải danh sách bảng.</td></tr></tbody></table></div>
+            <div class="pager" id="kbTablesPager"></div>
         </section>
 
         <section class="panel hidden" id="panel-import-cb">
@@ -2249,9 +2255,13 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
             </div>
             <div id="cbMapPreview" style="margin-top:6px"></div>
             <div id="cbMsg" style="margin-top:6px"></div>
-            <h3 style="margin:22px 0 8px;color:var(--blue-dark)">Các bảng đã import</h3>
+            <div style="display:flex;gap:12px;align-items:flex-end;justify-content:space-between;margin:22px 0 8px;flex-wrap:wrap">
+              <h3 style="margin:0;color:var(--blue-dark)">Các bảng đã import</h3>
+              <div style="min-width:180px"><label>Bộ lọc theo năm</label><select id="cbYearFilter"><option value="">— Tất cả các năm —</option></select></div>
+            </div>
             <p class="desc">Bảng của tháng trước trở về trước mặc định <b>đã khóa thay thế</b> — chỉ admin mới thay thế được dữ liệu của bảng đã khóa. Admin có thể khóa/mở khóa từng bảng bằng nút bên dưới.</p>
             <div class="tbl-wrap"><table class="data"><thead><tr><th>Bảng tháng</th><th>Tháng</th><th>Số dòng</th><th>Import gần nhất</th><th>Trạng thái thay thế</th><th></th></tr></thead><tbody id="cbTablesBody"><tr><td colspan="6">Chưa tải danh sách bảng.</td></tr></tbody></table></div>
+            <div class="pager" id="cbTablesPager"></div>
         </section>
 
         <section class="panel hidden" id="panel-import-plan">
@@ -2397,8 +2407,12 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
             <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn gray" type="button" id="ttdPreviewBtn">Xem trước</button><button class="btn blue" type="button" id="ttdImpBtn">Import dữ liệu</button></div>
             <div id="ttdMsg" style="margin-top:6px"></div>
             <div id="ttdPreview" style="margin-top:10px"></div>
-            <h3 style="margin:22px 0 8px;color:var(--blue-dark)">Bảng dữ liệu TTCSKH đã import</h3>
+            <div style="display:flex;gap:12px;align-items:flex-end;justify-content:space-between;margin:22px 0 8px;flex-wrap:wrap">
+              <h3 style="margin:0;color:var(--blue-dark)">Bảng dữ liệu TTCSKH đã import</h3>
+              <div style="min-width:220px"><label>Bộ lọc theo loại dữ liệu</label><select id="ttdTypeFilter"><option value="">— Tất cả loại —</option></select></div>
+            </div>
             <div class="tbl-wrap"><table class="data"><thead><tr><th>Bảng tháng</th><th>Loại dữ liệu</th><th>Số dòng</th><th>Import gần nhất</th><th>Trạng thái</th><th></th></tr></thead><tbody id="ttdTablesBody"><tr><td colspan="6">Chưa tải danh sách bảng.</td></tr></tbody></table></div>
+            <div class="pager" id="ttdTablesPager"></div>
         </section>
         <section class="panel hidden" id="panel-gsheet">
           <h2>🔄 Đồng bộ dữ liệu từ Google Sheet</h2>
@@ -2426,8 +2440,12 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
             <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn gray" type="button" id="cskbhPreviewBtn">Xem trước</button><button class="btn blue" type="button" id="cskbhImpBtn">Import dữ liệu</button></div>
             <div id="cskbhMsg" style="margin-top:6px"></div>
             <div id="cskbhPreview" style="margin-top:10px"></div>
-            <h3 style="margin:22px 0 8px;color:var(--blue-dark)">Bảng dữ liệu chăm sóc kênh bán đã import</h3>
+            <div style="display:flex;gap:12px;align-items:flex-end;justify-content:space-between;margin:22px 0 8px;flex-wrap:wrap">
+              <h3 style="margin:0;color:var(--blue-dark)">Bảng dữ liệu chăm sóc kênh bán đã import</h3>
+              <div style="min-width:220px"><label>Bộ lọc theo năm</label><select id="cskbhYearFilter"><option value="">— Tất cả các năm —</option></select></div>
+            </div>
             <div class="tbl-wrap"><table class="data"><thead><tr><th>Bảng tháng</th><th>Loại dữ liệu</th><th>Số dòng</th><th>Import gần nhất</th><th>Trạng thái</th><th></th></tr></thead><tbody id="cskbhTablesBody"><tr><td colspan="6">Chưa tải danh sách bảng.</td></tr></tbody></table></div>
+            <div class="pager" id="cskbhTablesPager"></div>
         </section>
         <section class="panel hidden" id="panel-import-bris">
           <h2>Import số liệu di động PTM</h2>
@@ -2444,8 +2462,12 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
             <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn gray" type="button" id="brisPreviewBtn">Xem trước</button><button class="btn blue" type="button" id="brisImpBtn">Import dữ liệu</button></div>
             <div id="brisMsg" style="margin-top:6px"></div>
             <div id="brisPreview" style="margin-top:10px"></div>
-            <h3 style="margin:22px 0 8px;color:var(--blue-dark)">Bảng dữ liệu di động PTM đã import</h3>
+            <div style="display:flex;gap:12px;align-items:flex-end;justify-content:space-between;margin:22px 0 8px;flex-wrap:wrap">
+              <h3 style="margin:0;color:var(--blue-dark)">Bảng dữ liệu di động PTM đã import</h3>
+              <div style="min-width:220px"><label>Bộ lọc theo loại dữ liệu</label><select id="brisTypeFilter"><option value="">— Tất cả loại —</option></select></div>
+            </div>
             <div class="tbl-wrap"><table class="data"><thead><tr><th>Bảng tháng</th><th>Loại dữ liệu</th><th>Số dòng</th><th>Import gần nhất</th><th>Trạng thái</th><th></th></tr></thead><tbody id="brisTablesBody"><tr><td colspan="6">Chưa tải danh sách bảng.</td></tr></tbody></table></div>
+            <div class="pager" id="brisTablesPager"></div>
         </section>
         <section class="panel hidden" id="panel-config">
           <h2>Cấu hình kết nối CSDL Cloudflare D1</h2>
@@ -13305,18 +13327,53 @@ function fmtLastImport(s) {
   const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
   return m ? m[3] + "/" + m[2] + "/" + m[1] + " " + m[4] + ":" + m[5] : esc(s);
 }
+// Phan trang danh sach bang da import (01/12/2026, anh Tuan): toi da 10 dong/trang.
+// Bo loc: theo loai (nhieu loai) hoac theo nam (chi 1 loai).
+const IMP_TABLES_PAGE_SIZE = 10;
+function impPageCount(total) { return Math.max(1, Math.ceil(total / IMP_TABLES_PAGE_SIZE)); }
+function impPageSlice(rows, page) { return rows.slice((page - 1) * IMP_TABLES_PAGE_SIZE, page * IMP_TABLES_PAGE_SIZE); }
+function impTableYear(table) { const m = String(table || "").match(/_(\d{2})(\d{4})$/); return m ? m[2] : ""; }
+function impPager(el, page, pages, total, onPage) {
+  if (!el) return;
+  el.innerHTML = "";
+  if (pages <= 1) return;
+  const mk = (label, p, dis) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn sm" + (dis ? " gray" : " blue"); b.textContent = label; b.disabled = !!dis; if (!dis) b.addEventListener("click", () => onPage(p)); return b; };
+  el.appendChild(mk("« Trước", page - 1, page <= 1));
+  const sp = document.createElement("span"); sp.textContent = "Trang " + page + " / " + pages + " (" + total + " bảng)"; el.appendChild(sp);
+  el.appendChild(mk("Sau »", page + 1, page >= pages));
+}
+function impFillYearFilter(sel, rows) {
+  if (!sel) return;
+  const years = [...new Set(rows.map((r) => impTableYear(r.table)).filter(Boolean))].sort().reverse();
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— Tất cả các năm —</option>' + years.map((y) => '<option value="' + y + '"' + (cur === y ? " selected" : "") + ">" + y + "</option>").join("");
+  if (cur && !years.includes(cur)) sel.value = "";
+}
+function impFillTypeFilter(sel, rows) {
+  if (!sel) return;
+  const seen = new Map();
+  rows.forEach((r) => { if (!seen.has(r.code)) seen.set(r.code, r.name); });
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— Tất cả loại —</option>' + [...seen.entries()].map(([c, n]) => '<option value="' + esc(c) + '"' + (cur === c ? " selected" : "") + ">" + esc(n) + " (" + esc(c) + ")</option>").join("");
+  if (cur && !seen.has(cur)) sel.value = "";
+}
 // kind: "commission" = loai chi tra + danh sach kenh/CBCNV; "sales" = chi loai co sales_kind
 function isSalesTypeCode(code) {
   const t = dataTypes.find((dt) => dt.code === code);
   return !!(t && t.sales_kind);
 }
+const tablesPage = { commission: 1, sales: 1 };
 function renderTablesInto(kind, tbodyId, filterId, msgId, emptyText) {
   const f = $(filterId).value;
   const rows = tablesCache
     .filter((x) => (kind === "sales" ? isSalesTypeCode(x.code) : !isSalesTypeCode(x.code)) && (!f || x.code === f))
     .sort((a, b) => tableMonthSortKey(b.table) < tableMonthSortKey(a.table) ? -1 : 1);
+  const pages = impPageCount(rows.length);
+  const page = Math.min(tablesPage[kind] || 1, pages);
+  tablesPage[kind] = page;
+  const pageRows = impPageSlice(rows, page);
   const canDelTable = !!me && (me.role === "admin" || (me.can_import && me.role !== "subadmin"));
-  $(tbodyId).innerHTML = rows.map((x) => {
+  $(tbodyId).innerHTML = pageRows.map((x) => {
     const isH = x.table.startsWith("HHBG");
     const tt = dataTypes.find((dt) => dt.code === x.code);
     const FIXED_TN = { KENH_BAN: "Danh sách kênh bán", CBCNV: "Danh sách CBCNV" };
@@ -13336,6 +13393,7 @@ function renderTablesInto(kind, tbodyId, filterId, msgId, emptyText) {
     try { await api("/api/table-locks", { method: "POST", body: JSON.stringify({ table: name, locked: toLocked }) }); loadTables(); }
     catch (e) { setMsg($(msgId), e.message, false); }
   }));
+  impPager($(tbodyId.replace("Body", "Pager")), page, pages, rows.length, (p) => { tablesPage[kind] = p; renderTables(); });
 }
 function renderTables() {
   renderTablesInto("commission", "tablesBody", "tblTypeFilter", "impMsg", "Chưa import bảng nào.");
@@ -13392,8 +13450,8 @@ async function savePlan() {
     setMsg($("planMsg"), "Đã lưu " + d.saved + " chỉ tiêu kế hoạch tháng " + thang.slice(5) + "/" + thang.slice(0, 4) + ".", true);
   } catch (e) { setMsg($("planMsg"), e.message, false); }
 }
-$("tblTypeFilter").addEventListener("change", renderTables);
-$("tblTypeFilterS").addEventListener("change", renderTables);
+$("tblTypeFilter").addEventListener("change", () => { tablesPage.commission = 1; renderTables(); });
+$("tblTypeFilterS").addEventListener("change", () => { tablesPage.sales = 1; renderTables(); });
 $("planLoadBtn").addEventListener("click", loadPlan);
 $("planSaveBtn").addEventListener("click", savePlan);
 function planTemplateUnits() {
@@ -14595,13 +14653,25 @@ async function tableLockClick(btn, reloadFn, msgEl) {
   try { await api("/api/table-locks", { method: "POST", body: JSON.stringify({ table: name, locked: toLocked }) }); reloadFn(); }
   catch (e) { setMsg(msgEl, e.message, false); }
 }
+let ttdTablesCache = [];
+let ttdTablesPage = 1;
 async function loadTtdTables() {
   try {
     const d = await api("/api/ttcskh/tables");
-    const rows = d.tables || [];
-    $("ttdTablesBody").innerHTML = rows.length ? rows.map((r) => "<tr><td><b>" + esc(r.table) + "</b></td><td>" + esc(r.name) + "</td><td>" + fmtInt(r.rows) + "</td><td>" + fmtLastImport(r.last_import_at) + "</td><td>" + tableLockCell(r) + "</td><td>" + (me && me.role === "admin" ? "<button class=\"btn gray\" type=\"button\" data-ttd-del=\"" + esc(r.table) + "\">Xóa bảng</button>" : "") + "</td></tr>").join("") : '<tr><td colspan="6">Chưa có bảng dữ liệu TTCSKH nào.</td></tr>';
+    ttdTablesCache = d.tables || [];
+    impFillTypeFilter($("ttdTypeFilter"), ttdTablesCache);
+    renderTtdTables();
   } catch (e) { $("ttdTablesBody").innerHTML = '<tr><td colspan="6">' + esc(e.message) + "</td></tr>"; }
 }
+function renderTtdTables() {
+  const f = $("ttdTypeFilter").value;
+  const rows = f ? ttdTablesCache.filter((r) => r.code === f) : ttdTablesCache;
+  const pages = impPageCount(rows.length);
+  const page = Math.min(ttdTablesPage, pages); ttdTablesPage = page;
+  $("ttdTablesBody").innerHTML = impPageSlice(rows, page).map((r) => "<tr><td><b>" + esc(r.table) + "</b></td><td>" + esc(r.name) + "</td><td>" + fmtInt(r.rows) + "</td><td>" + fmtLastImport(r.last_import_at) + "</td><td>" + tableLockCell(r) + "</td><td>" + (me && me.role === "admin" ? "<button class=\"btn gray\" type=\"button\" data-ttd-del=\"" + esc(r.table) + "\">Xóa bảng</button>" : "") + "</td></tr>").join("") || '<tr><td colspan="6">Chưa có bảng dữ liệu TTCSKH nào.</td></tr>';
+  impPager($("ttdTablesPager"), page, pages, rows.length, (p) => { ttdTablesPage = p; renderTtdTables(); });
+}
+$("ttdTypeFilter").addEventListener("change", () => { ttdTablesPage = 1; renderTtdTables(); });
 $("ttdTablesBody").addEventListener("click", async (e) => {
   const lk = e.target.closest("[data-lock-table]");
   if (lk) { await tableLockClick(lk, loadTtdTables, $("ttdMsg")); return; }
@@ -14706,16 +14776,29 @@ async function importCskbh() {
     setMsg($("cskbhMsg"), "Lỗi: " + e.message, false);
   }
 }
+let cskbhTablesCache = [];
+let cskbhTablesPage = 1;
 async function loadCskbhTables() {
   const el = $("cskbhTablesBody"); if (!el) return;
   try {
     const d = await api("/api/cskbh/tables");
-    const rows = d.tables || [];
-    el.innerHTML = rows.length ? rows.map((r) => "<tr><td><b>" + esc(r.table) + "</b></td><td>" + esc(r.name) + "</td><td>" + fmtInt(r.rows) + "</td><td>" + fmtLastImport(r.last_import_at) + "</td><td>" + tableLockCell(r) + "</td><td>" + (me && me.role === "admin" ? "<button class=\"btn gray\" type=\"button\" data-cskbh-del=\"" + esc(r.table) + "\">Xóa bảng</button>" : "") + "</td></tr>").join("") : '<tr><td colspan="6">Chưa import bảng nào.</td></tr>';
+    cskbhTablesCache = d.tables || [];
+    impFillYearFilter($("cskbhYearFilter"), cskbhTablesCache);
+    renderCskbhTables();
   } catch (e) {
     el.innerHTML = '<tr><td colspan="6">' + esc(e.message) + "</td></tr>";
   }
 }
+function renderCskbhTables() {
+  const el = $("cskbhTablesBody"); if (!el) return;
+  const y = $("cskbhYearFilter").value;
+  const rows = y ? cskbhTablesCache.filter((r) => impTableYear(r.table) === y) : cskbhTablesCache;
+  const pages = impPageCount(rows.length);
+  const page = Math.min(cskbhTablesPage, pages); cskbhTablesPage = page;
+  el.innerHTML = impPageSlice(rows, page).map((r) => "<tr><td><b>" + esc(r.table) + "</b></td><td>" + esc(r.name) + "</td><td>" + fmtInt(r.rows) + "</td><td>" + fmtLastImport(r.last_import_at) + "</td><td>" + tableLockCell(r) + "</td><td>" + (me && me.role === "admin" ? "<button class=\"btn gray\" type=\"button\" data-cskbh-del=\"" + esc(r.table) + "\">Xóa bảng</button>" : "") + "</td></tr>").join("") || '<tr><td colspan="6">Chưa import bảng nào.</td></tr>';
+  impPager($("cskbhTablesPager"), page, pages, rows.length, (p) => { cskbhTablesPage = p; renderCskbhTables(); });
+}
+$("cskbhYearFilter").addEventListener("change", () => { cskbhTablesPage = 1; renderCskbhTables(); });
 $("cskbhPreviewBtn").addEventListener("click", previewCskbh);
 $("cskbhImpBtn").addEventListener("click", importCskbh);
 $("cskbhTablesBody").addEventListener("click", async (e) => {
@@ -15025,16 +15108,29 @@ async function importBris() {
     setMsg($("brisMsg"), "Lỗi: " + e.message, false);
   }
 }
+let brisTablesCache = [];
+let brisTablesPage = 1;
 async function loadBrisTables() {
   const el = $("brisTablesBody"); if (!el) return;
   try {
     const d = await api("/api/bris/tables");
-    const rows = d.tables || [];
-    el.innerHTML = rows.length ? rows.map((r) => "<tr><td><b>" + esc(r.table) + "</b></td><td>" + esc(r.name) + "</td><td>" + fmtInt(r.rows) + "</td><td>" + fmtLastImport(r.last_import_at) + "</td><td>" + tableLockCell(r) + "</td><td>" + (me && me.role === "admin" ? "<button class=\"btn gray\" type=\"button\" data-bris-del=\"" + esc(r.table) + "\">Xóa bảng</button>" : "") + "</td></tr>").join("") : '<tr><td colspan="6">Chưa import bảng nào.</td></tr>';
+    brisTablesCache = d.tables || [];
+    impFillTypeFilter($("brisTypeFilter"), brisTablesCache);
+    renderBrisTables();
   } catch (e) {
     el.innerHTML = '<tr><td colspan="6">' + esc(e.message) + "</td></tr>";
   }
 }
+function renderBrisTables() {
+  const el = $("brisTablesBody"); if (!el) return;
+  const f = $("brisTypeFilter").value;
+  const rows = f ? brisTablesCache.filter((r) => r.code === f) : brisTablesCache;
+  const pages = impPageCount(rows.length);
+  const page = Math.min(brisTablesPage, pages); brisTablesPage = page;
+  el.innerHTML = impPageSlice(rows, page).map((r) => "<tr><td><b>" + esc(r.table) + "</b></td><td>" + esc(r.name) + "</td><td>" + fmtInt(r.rows) + "</td><td>" + fmtLastImport(r.last_import_at) + "</td><td>" + tableLockCell(r) + "</td><td>" + (me && me.role === "admin" ? "<button class=\"btn gray\" type=\"button\" data-bris-del=\"" + esc(r.table) + "\">Xóa bảng</button>" : "") + "</td></tr>").join("") || '<tr><td colspan="6">Chưa import bảng nào.</td></tr>';
+  impPager($("brisTablesPager"), page, pages, rows.length, (p) => { brisTablesPage = p; renderBrisTables(); });
+}
+$("brisTypeFilter").addEventListener("change", () => { brisTablesPage = 1; renderBrisTables(); });
 $("brisPreviewBtn").addEventListener("click", previewBris);
 $("brisType").addEventListener("change", () => { brisRestorePos(); brisParsed = null; $("brisPreview").innerHTML = ""; });
 $("brisHdrPos").addEventListener("input", brisSavePos);
@@ -15311,13 +15407,21 @@ function renderMapPreview(el, fields, headers, map, dropped) {
    Dung chung GET /api/import/tables (da co san co locked). Bang thang truoc
    tro ve truoc mac dinh da khoa thay the (isTableLocked); admin khoa/mo khoa
    bang POST /api/table-locks, xoa bang bang DELETE /api/import/tables/:name. */
+const listTablesState = {};
 async function loadListTables(code, tbodyId, msgId) {
   try {
     const d = await api("/api/import/tables");
     const rows = (d.tables || []).filter((x) => x.code === code)
       .sort((a, b) => tableMonthSortKey(b.table) < tableMonthSortKey(a.table) ? -1 : 1);
+    const st = listTablesState[tbodyId] = listTablesState[tbodyId] || { year: "", page: 1 };
+    const yearSel = $(tbodyId.replace("TablesBody", "YearFilter"));
+    if (yearSel) { impFillYearFilter(yearSel, rows); st.year = yearSel.value; }
+    const filtered = st.year ? rows.filter((x) => impTableYear(x.table) === st.year) : rows;
+    const pages = impPageCount(filtered.length);
+    const page = Math.min(st.page, pages); st.page = page;
+    const pageRows = impPageSlice(filtered, page);
     const canDelTable = !!me && (me.role === "admin" || (me.can_import && me.role !== "subadmin"));
-    $(tbodyId).innerHTML = rows.map((x) => {
+    $(tbodyId).innerHTML = pageRows.map((x) => {
       const mm = x.table.match(/_(\d{2})(\d{2,4})$/);
       const lockCell = me && me.role === "admin"
         ? "<button class='btn sm " + (x.locked ? "gray" : "blue") + "' data-lock-table='" + esc(x.table) + "' data-locked='" + (x.locked ? 1 : 0) + "'>" + (x.locked ? "Mở khóa" : "Khóa") + "</button>"
@@ -15333,8 +15437,11 @@ async function loadListTables(code, tbodyId, msgId) {
       try { await api("/api/table-locks", { method: "POST", body: JSON.stringify({ table: name, locked: toLocked }) }); loadListTables(code, tbodyId, msgId); }
       catch (e) { setMsg($(msgId), e.message, false); }
     }));
+    impPager($(tbodyId.replace("TablesBody", "TablesPager")), page, pages, filtered.length, (p) => { st.page = p; loadListTables(code, tbodyId, msgId); });
   } catch (e) { $(tbodyId).innerHTML = '<tr><td colspan="6">' + esc(e.message) + "</td></tr>"; }
 }
+$("kbYearFilter").addEventListener("change", () => { const st = listTablesState["kbTablesBody"] = listTablesState["kbTablesBody"] || { year: "", page: 1 }; st.page = 1; loadListTables("KENH_BAN", "kbTablesBody", "kbMsg"); });
+$("cbYearFilter").addEventListener("change", () => { const st = listTablesState["cbTablesBody"] = listTablesState["cbTablesBody"] || { year: "", page: 1 }; st.page = 1; loadListTables("CBCNV", "cbTablesBody", "cbMsg"); });
 // Phan canh bao + so lieu mau cho Xem truoc (5.3/5.4). Ham thuan — de test.
 // (Bang doi chieu cot do renderMapPreview ve, giong nhu hien nay.)
 function buildListPreviewExtra(cfg, map, headers, rows) {
