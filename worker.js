@@ -451,7 +451,7 @@ function typeColumnsSQL(t) {
 // nguoi_dung chi dung de map phu khi bang thang khong map duoc.
 const KENH_BAN_PREFIX = "kenh_ban";
 const CBCNV_PREFIX = "cbcnv";
-const KENH_BAN_COLS = [["iddaily", "TEXT"], ["don_vi", "TEXT"], ["don_vi_id", "INTEGER"], ["ten_diem_ban", "TEXT"], ["id_hrm", "TEXT"], ["ma_kenh", "TEXT"], ["loai_kenh", "TEXT"], ["hang_kenh", "TEXT"], ["ngay_khai_bao", "TEXT"], ["quan_huyen", "TEXT"], ["phuong_xa", "TEXT"], ["dia_chi", "TEXT"], ["lat", "TEXT"], ["lng", "TEXT"], ["ten_nv_bh", "TEXT"], ["ma_nv_quan_ly", "TEXT"], ["so_eload", "TEXT"], ["trang_thai_phe_duyet", "TEXT"], ["user_ccbs", "TEXT"], ["phuong_xa_moi", "TEXT"]];
+const KENH_BAN_COLS = [["iddaily", "TEXT"], ["don_vi", "TEXT"], ["don_vi_id", "INTEGER"], ["ten_diem_ban", "TEXT"], ["id_hrm", "TEXT"], ["ma_kenh", "TEXT"], ["loai_kenh", "TEXT"], ["hang_kenh", "TEXT"], ["ngay_khai_bao", "TEXT"], ["quan_huyen", "TEXT"], ["phuong_xa", "TEXT"], ["dia_chi", "TEXT"], ["lat", "TEXT"], ["lng", "TEXT"], ["ten_nv_bh", "TEXT"], ["ma_nv_quan_ly", "TEXT"], ["so_eload", "TEXT"], ["trang_thai_phe_duyet", "TEXT"], ["user_ccbs", "TEXT"], ["phuong_xa_moi", "TEXT"], ["diem_ban_co_hinh_anh", "TEXT"]];
 const CBCNV_COLS = [["ma_hrm", "TEXT"], ["phong_ban", "TEXT"], ["bo_phan", "TEXT"], ["ho_ten", "TEXT"], ["chuc_danh", "TEXT"], ["vi_tri_cong_viec", "TEXT"], ["email", "TEXT"], ["sdt", "TEXT"], ["user_ccbs", "TEXT"], ["user_dhsxkd", "TEXT"], ["ma_smcs", "TEXT"], ["user_ccos", "TEXT"], ["don_vi", "TEXT"], ["don_vi_id", "INTEGER"], ["loai_lao_dong", "TEXT"], ["khoi", "TEXT"]];
 // monthKey "YYYY-MM" -> ten bang "prefix_MMYYYY"
 function monthTableName(prefix, mk) {
@@ -4408,6 +4408,10 @@ function normKbKey(s) {
           return Number.isNaN(dd.getTime()) ? null : dd.getFullYear() + "-" + String(dd.getMonth() + 1).padStart(2, "0");
         };
         let duqNew = { table: null, has_table: false, count: null, count_prev: null, by_unit: [], unreadable: 0, newest: null };
+        // Nhan dien thuong hieu (01/12/2026): dem DUQ co hinh anh theo cot
+        // "diem_ban_co_hinh_anh" tren bang kenh_ban cua thang dang xem. Bang cu
+        // chua co cot nay thi has_column=false, ty le hien "—".
+        let brand = { table: null, has_table: false, has_column: false, duq_total: 0, duq_with_image: 0, ty_le: null };
         try {
           let kbTable = null;
           if (ky === "nam") {
@@ -4419,7 +4423,10 @@ function normKbKey(s) {
             kbTable = await monthTableExists(env, KENH_BAN_PREFIX, curMonths[0]);
           }
           if (kbTable) {
-            const krs = (await env.DB.prepare('SELECT don_vi, don_vi_id, loai_kenh, hang_kenh, ngay_khai_bao, so_eload FROM "' + kbTable + '"').all()).results || [];
+            const kbCols = new Set((((await env.DB.prepare("PRAGMA table_info(" + kbTable + ")").all()).results || []).map((c) => c.name)));
+            const hasImgCol = kbCols.has("diem_ban_co_hinh_anh");
+            const krs = (await env.DB.prepare('SELECT don_vi, don_vi_id, loai_kenh, hang_kenh, ngay_khai_bao, so_eload' + (hasImgCol ? ', diem_ban_co_hinh_anh' : '') + ' FROM "' + kbTable + '"').all()).results || [];
+            let brandDuq = 0, brandImg = 0;
             const inCur = (mk) => ky === "nam" ? mk.slice(0, 4) === String(nam) : mk === curMonths[0];
             const inPrev = (mk) => ky === "nam" ? mk.slice(0, 4) === String(nam - 1) : mk === prevMonths[0];
             const kbUnitName = {};
@@ -4436,6 +4443,8 @@ function normKbKey(s) {
               const duid = r.don_vi_id != null && r.don_vi_id !== "" ? Number(r.don_vi_id) : unitNameToId[normU(r.don_vi || "")];
               if (scopeUnitIds !== null && (duid == null || !scopeUnitIds.includes(duid))) continue;
               if (ownOnly && normE(r.so_eload) !== meEload) continue;
+              brandDuq++;
+              if (hasImgCol && r.diem_ban_co_hinh_anh != null && String(r.diem_ban_co_hinh_anh).trim() !== "") brandImg++;
               const mk = parseKbMonth(r.ngay_khai_bao);
               if (!mk) { unread++; continue; }
               if (!newest || mk > newest) newest = mk;
@@ -4449,6 +4458,8 @@ function normKbKey(s) {
             duqNew = { table: kbTable, has_table: true, count: cnt, count_prev: cntPrev,
               by_unit: Object.values(byUnitMap).sort((a, b) => b.count - a.count || String(a.ten).localeCompare(String(b.ten), "vi")),
               unreadable: unread, newest };
+            brand = { table: kbTable, has_table: true, has_column: hasImgCol, duq_total: brandDuq, duq_with_image: brandImg,
+              ty_le: brandDuq > 0 ? Math.round(brandImg / brandDuq * 1000) / 10 : null };
           }
         } catch (e) { console.error("sales-overview duq-new:", e); }
         // Cham soc kenh DUQ theo don vi trong ky
@@ -4509,6 +4520,24 @@ function normKbKey(s) {
             }).sort((a, b) => (b.ty_le || 0) - (a.ty_le || 0));
           }
         } catch (e) { console.error("sales-overview care:", e); }
+        // Cham soc kenh DUQ theo file CSKBH import (01/12/2026): dung chung
+        // buildCareNvkd (luat DUQ >=2 ngay khac nhau/thang). Chi danh gia DUQ.
+        let careNvkd = { has_table: false, duq_total: 0, duq_cared: 0, ty_le: null };
+        try {
+          const rc = await buildCareNvkd(env, curMonths, scopeUnitIds);
+          careNvkd = { has_table: (rc.tables || []).length > 0, duq_total: rc.tong.sl_duq, duq_cared: rc.tong.sl_duq_cs, ty_le: rc.tong.ty_le_duq };
+        } catch (e) { console.error("sales-overview care-nvkd:", e); }
+        // Danh gia bo sung (01/12/2026): DT BQ/DUQ co PSSL + ty le DUQ ban da
+        // dich vu (vua co TB PTM moi vua co doanh thu ban goi).
+        const avgRevDuqPssl = psslDuq > 0 ? Math.round(cur.revenue / psslDuq) : null;
+        let multiDuq = 0;
+        for (const e in cur.pos) {
+          const pp = cur.pos[e];
+          const p = posByEload[e];
+          if (!p || !isDuqPos(p)) continue;
+          if (pp.subs > 0 && pp.revenue > 0) multiDuq++;
+        }
+        const multiTyLe = scaleDuq > 0 ? Math.round(multiDuq / scaleDuq * 1000) / 10 : null;
         const trend = trendMonths.map((mk) => { const a = aggMonths([mk]); return { month: mk, subs: a.subs, revenue: Math.round(a.revenue) }; });
         const psslTrendMonths = ky === "nam" ? curMonths : months.slice(2);
         const psslTrend = psslTrendMonths.map((mk) => ({ month: mk, pssl: aggMonths([mk]).pssl.size, ke_hoach: planSum([mk], "pssl") }));
@@ -4604,6 +4633,12 @@ function normKbKey(s) {
             ty_le_c2: tyleDuqC2,
             ty_le_c2_pct: (tyleDuq != null && tyleDuqC2 != null && tyleDuqC2 > 0) ? Math.round((tyleDuq - tyleDuqC2) / tyleDuqC2 * 1000) / 10 : null },
           duq_new: duqNew,
+          extra: {
+            avg_rev_duq_pssl: avgRevDuqPssl,
+            brand,
+            care_nvkd: careNvkd,
+            multi: { duq_total: scaleDuq, duq_multi: multiDuq, ty_le: multiTyLe },
+          },
           care: { by_unit: careByUnit },
           by_unit, by_pos,
           loai_tb_values: [...stSet].sort(sortVi),

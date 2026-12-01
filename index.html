@@ -1602,6 +1602,28 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
               <div class="kpi-deltas"><span class="delta flat" id="ovPlanSub">lũy kế đến hôm nay</span></div>
             </div>
           </div>
+          <div class="ov-kpis" id="ovKpisExtra">
+            <div class="ov-kpi" style="--kc:#0ea5e9">
+              <div class="kpi-label">💰 Doanh thu BQ / ĐUQ có PSSL</div>
+              <b id="ovAvgRevDuq">—</b>
+              <div class="kpi-deltas"><span class="delta flat" id="ovAvgRevDuqSub"></span></div>
+            </div>
+            <div class="ov-kpi" style="--kc:#f97316">
+              <div class="kpi-label">🏷️ Tỷ lệ đạt chuẩn nhận diện TH</div>
+              <b id="ovBrandRate">—</b>
+              <div class="kpi-deltas"><span class="delta flat" id="ovBrandSub"></span></div>
+            </div>
+            <div class="ov-kpi" style="--kc:#14b8a6">
+              <div class="kpi-label">💆 Tỷ lệ chăm sóc kênh ĐUQ</div>
+              <b id="ovCareDuqRate">—</b>
+              <div class="kpi-deltas"><span class="delta flat" id="ovCareDuqSub"></span></div>
+            </div>
+            <div class="ov-kpi" style="--kc:#8b5cf6">
+              <div class="kpi-label">🛍️ Tỷ lệ kênh ĐUQ bán đa dịch vụ</div>
+              <b id="ovMultiRate">—</b>
+              <div class="kpi-deltas"><span class="delta flat" id="ovMultiSub"></span></div>
+            </div>
+          </div>
           <div class="chart-row">
             <div class="chart-card">
               <h4>Thuê bao &amp; doanh thu 12 tháng gần nhất</h4>
@@ -1662,8 +1684,10 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
             <div><label>Lọc theo đơn vị</label><select id="ovPosUnit"><option value="">— Tất cả đơn vị —</option></select></div>
             <div><label>Tìm kiếm điểm bán</label><input id="ovPosSearch" placeholder="Tên / mã kênh / số Eload…" autocomplete="off" /></div>
             <div><label>Điểm bán PSSL</label><select id="ovPosPssl"><option value="">— Tất cả —</option><option value="1" selected>Có PSSL</option><option value="0">Chưa PSSL</option></select></div>
+            <div><label>Loại KBH</label><select id="ovPosType"><option value="">— Tất cả loại —</option></select></div>
           </div>
           <div class="tbl-wrap"><table class="data"><thead id="ovPosHead"></thead><tbody id="ovPosBody"><tr><td>—</td></tr></tbody></table></div>
+          <div class="pager" id="ovPosPager"></div>
         </section>
 
         <!-- TONG HOP CS KBH THEO NV -->
@@ -3097,7 +3121,7 @@ function typeColumnsSQL(t) {
 // nguoi_dung chi dung de map phu khi bang thang khong map duoc.
 const KENH_BAN_PREFIX = &quot;kenh_ban&quot;;
 const CBCNV_PREFIX = &quot;cbcnv&quot;;
-const KENH_BAN_COLS = [[&quot;iddaily&quot;, &quot;TEXT&quot;], [&quot;don_vi&quot;, &quot;TEXT&quot;], [&quot;don_vi_id&quot;, &quot;INTEGER&quot;], [&quot;ten_diem_ban&quot;, &quot;TEXT&quot;], [&quot;id_hrm&quot;, &quot;TEXT&quot;], [&quot;ma_kenh&quot;, &quot;TEXT&quot;], [&quot;loai_kenh&quot;, &quot;TEXT&quot;], [&quot;hang_kenh&quot;, &quot;TEXT&quot;], [&quot;ngay_khai_bao&quot;, &quot;TEXT&quot;], [&quot;quan_huyen&quot;, &quot;TEXT&quot;], [&quot;phuong_xa&quot;, &quot;TEXT&quot;], [&quot;dia_chi&quot;, &quot;TEXT&quot;], [&quot;lat&quot;, &quot;TEXT&quot;], [&quot;lng&quot;, &quot;TEXT&quot;], [&quot;ten_nv_bh&quot;, &quot;TEXT&quot;], [&quot;ma_nv_quan_ly&quot;, &quot;TEXT&quot;], [&quot;so_eload&quot;, &quot;TEXT&quot;], [&quot;trang_thai_phe_duyet&quot;, &quot;TEXT&quot;], [&quot;user_ccbs&quot;, &quot;TEXT&quot;], [&quot;phuong_xa_moi&quot;, &quot;TEXT&quot;]];
+const KENH_BAN_COLS = [[&quot;iddaily&quot;, &quot;TEXT&quot;], [&quot;don_vi&quot;, &quot;TEXT&quot;], [&quot;don_vi_id&quot;, &quot;INTEGER&quot;], [&quot;ten_diem_ban&quot;, &quot;TEXT&quot;], [&quot;id_hrm&quot;, &quot;TEXT&quot;], [&quot;ma_kenh&quot;, &quot;TEXT&quot;], [&quot;loai_kenh&quot;, &quot;TEXT&quot;], [&quot;hang_kenh&quot;, &quot;TEXT&quot;], [&quot;ngay_khai_bao&quot;, &quot;TEXT&quot;], [&quot;quan_huyen&quot;, &quot;TEXT&quot;], [&quot;phuong_xa&quot;, &quot;TEXT&quot;], [&quot;dia_chi&quot;, &quot;TEXT&quot;], [&quot;lat&quot;, &quot;TEXT&quot;], [&quot;lng&quot;, &quot;TEXT&quot;], [&quot;ten_nv_bh&quot;, &quot;TEXT&quot;], [&quot;ma_nv_quan_ly&quot;, &quot;TEXT&quot;], [&quot;so_eload&quot;, &quot;TEXT&quot;], [&quot;trang_thai_phe_duyet&quot;, &quot;TEXT&quot;], [&quot;user_ccbs&quot;, &quot;TEXT&quot;], [&quot;phuong_xa_moi&quot;, &quot;TEXT&quot;], [&quot;diem_ban_co_hinh_anh&quot;, &quot;TEXT&quot;]];
 const CBCNV_COLS = [[&quot;ma_hrm&quot;, &quot;TEXT&quot;], [&quot;phong_ban&quot;, &quot;TEXT&quot;], [&quot;bo_phan&quot;, &quot;TEXT&quot;], [&quot;ho_ten&quot;, &quot;TEXT&quot;], [&quot;chuc_danh&quot;, &quot;TEXT&quot;], [&quot;vi_tri_cong_viec&quot;, &quot;TEXT&quot;], [&quot;email&quot;, &quot;TEXT&quot;], [&quot;sdt&quot;, &quot;TEXT&quot;], [&quot;user_ccbs&quot;, &quot;TEXT&quot;], [&quot;user_dhsxkd&quot;, &quot;TEXT&quot;], [&quot;ma_smcs&quot;, &quot;TEXT&quot;], [&quot;user_ccos&quot;, &quot;TEXT&quot;], [&quot;don_vi&quot;, &quot;TEXT&quot;], [&quot;don_vi_id&quot;, &quot;INTEGER&quot;], [&quot;loai_lao_dong&quot;, &quot;TEXT&quot;], [&quot;khoi&quot;, &quot;TEXT&quot;]];
 // monthKey &quot;YYYY-MM&quot; -&gt; ten bang &quot;prefix_MMYYYY&quot;
 function monthTableName(prefix, mk) {
@@ -7054,6 +7078,10 @@ function normKbKey(s) {
           return Number.isNaN(dd.getTime()) ? null : dd.getFullYear() + &quot;-&quot; + String(dd.getMonth() + 1).padStart(2, &quot;0&quot;);
         };
         let duqNew = { table: null, has_table: false, count: null, count_prev: null, by_unit: [], unreadable: 0, newest: null };
+        // Nhan dien thuong hieu (01/12/2026): dem DUQ co hinh anh theo cot
+        // &quot;diem_ban_co_hinh_anh&quot; tren bang kenh_ban cua thang dang xem. Bang cu
+        // chua co cot nay thi has_column=false, ty le hien &quot;—&quot;.
+        let brand = { table: null, has_table: false, has_column: false, duq_total: 0, duq_with_image: 0, ty_le: null };
         try {
           let kbTable = null;
           if (ky === &quot;nam&quot;) {
@@ -7065,7 +7093,10 @@ function normKbKey(s) {
             kbTable = await monthTableExists(env, KENH_BAN_PREFIX, curMonths[0]);
           }
           if (kbTable) {
-            const krs = (await env.DB.prepare(&#x27;SELECT don_vi, don_vi_id, loai_kenh, hang_kenh, ngay_khai_bao, so_eload FROM &quot;&#x27; + kbTable + &#x27;&quot;&#x27;).all()).results || [];
+            const kbCols = new Set((((await env.DB.prepare(&quot;PRAGMA table_info(&quot; + kbTable + &quot;)&quot;).all()).results || []).map((c) =&gt; c.name)));
+            const hasImgCol = kbCols.has(&quot;diem_ban_co_hinh_anh&quot;);
+            const krs = (await env.DB.prepare(&#x27;SELECT don_vi, don_vi_id, loai_kenh, hang_kenh, ngay_khai_bao, so_eload&#x27; + (hasImgCol ? &#x27;, diem_ban_co_hinh_anh&#x27; : &#x27;&#x27;) + &#x27; FROM &quot;&#x27; + kbTable + &#x27;&quot;&#x27;).all()).results || [];
+            let brandDuq = 0, brandImg = 0;
             const inCur = (mk) =&gt; ky === &quot;nam&quot; ? mk.slice(0, 4) === String(nam) : mk === curMonths[0];
             const inPrev = (mk) =&gt; ky === &quot;nam&quot; ? mk.slice(0, 4) === String(nam - 1) : mk === prevMonths[0];
             const kbUnitName = {};
@@ -7082,6 +7113,8 @@ function normKbKey(s) {
               const duid = r.don_vi_id != null &amp;&amp; r.don_vi_id !== &quot;&quot; ? Number(r.don_vi_id) : unitNameToId[normU(r.don_vi || &quot;&quot;)];
               if (scopeUnitIds !== null &amp;&amp; (duid == null || !scopeUnitIds.includes(duid))) continue;
               if (ownOnly &amp;&amp; normE(r.so_eload) !== meEload) continue;
+              brandDuq++;
+              if (hasImgCol &amp;&amp; r.diem_ban_co_hinh_anh != null &amp;&amp; String(r.diem_ban_co_hinh_anh).trim() !== &quot;&quot;) brandImg++;
               const mk = parseKbMonth(r.ngay_khai_bao);
               if (!mk) { unread++; continue; }
               if (!newest || mk &gt; newest) newest = mk;
@@ -7095,6 +7128,8 @@ function normKbKey(s) {
             duqNew = { table: kbTable, has_table: true, count: cnt, count_prev: cntPrev,
               by_unit: Object.values(byUnitMap).sort((a, b) =&gt; b.count - a.count || String(a.ten).localeCompare(String(b.ten), &quot;vi&quot;)),
               unreadable: unread, newest };
+            brand = { table: kbTable, has_table: true, has_column: hasImgCol, duq_total: brandDuq, duq_with_image: brandImg,
+              ty_le: brandDuq &gt; 0 ? Math.round(brandImg / brandDuq * 1000) / 10 : null };
           }
         } catch (e) { console.error(&quot;sales-overview duq-new:&quot;, e); }
         // Cham soc kenh DUQ theo don vi trong ky
@@ -7155,6 +7190,24 @@ function normKbKey(s) {
             }).sort((a, b) =&gt; (b.ty_le || 0) - (a.ty_le || 0));
           }
         } catch (e) { console.error(&quot;sales-overview care:&quot;, e); }
+        // Cham soc kenh DUQ theo file CSKBH import (01/12/2026): dung chung
+        // buildCareNvkd (luat DUQ &gt;=2 ngay khac nhau/thang). Chi danh gia DUQ.
+        let careNvkd = { has_table: false, duq_total: 0, duq_cared: 0, ty_le: null };
+        try {
+          const rc = await buildCareNvkd(env, curMonths, scopeUnitIds);
+          careNvkd = { has_table: (rc.tables || []).length &gt; 0, duq_total: rc.tong.sl_duq, duq_cared: rc.tong.sl_duq_cs, ty_le: rc.tong.ty_le_duq };
+        } catch (e) { console.error(&quot;sales-overview care-nvkd:&quot;, e); }
+        // Danh gia bo sung (01/12/2026): DT BQ/DUQ co PSSL + ty le DUQ ban da
+        // dich vu (vua co TB PTM moi vua co doanh thu ban goi).
+        const avgRevDuqPssl = psslDuq &gt; 0 ? Math.round(cur.revenue / psslDuq) : null;
+        let multiDuq = 0;
+        for (const e in cur.pos) {
+          const pp = cur.pos[e];
+          const p = posByEload[e];
+          if (!p || !isDuqPos(p)) continue;
+          if (pp.subs &gt; 0 &amp;&amp; pp.revenue &gt; 0) multiDuq++;
+        }
+        const multiTyLe = scaleDuq &gt; 0 ? Math.round(multiDuq / scaleDuq * 1000) / 10 : null;
         const trend = trendMonths.map((mk) =&gt; { const a = aggMonths([mk]); return { month: mk, subs: a.subs, revenue: Math.round(a.revenue) }; });
         const psslTrendMonths = ky === &quot;nam&quot; ? curMonths : months.slice(2);
         const psslTrend = psslTrendMonths.map((mk) =&gt; ({ month: mk, pssl: aggMonths([mk]).pssl.size, ke_hoach: planSum([mk], &quot;pssl&quot;) }));
@@ -7250,6 +7303,12 @@ function normKbKey(s) {
             ty_le_c2: tyleDuqC2,
             ty_le_c2_pct: (tyleDuq != null &amp;&amp; tyleDuqC2 != null &amp;&amp; tyleDuqC2 &gt; 0) ? Math.round((tyleDuq - tyleDuqC2) / tyleDuqC2 * 1000) / 10 : null },
           duq_new: duqNew,
+          extra: {
+            avg_rev_duq_pssl: avgRevDuqPssl,
+            brand,
+            care_nvkd: careNvkd,
+            multi: { duq_total: scaleDuq, duq_multi: multiDuq, ty_le: multiTyLe },
+          },
           care: { by_unit: careByUnit },
           by_unit, by_pos,
           loai_tb_values: [...stSet].sort(sortVi),
@@ -11819,6 +11878,7 @@ function renderOvKpis(d) {
     dnEl.textContent = "ĐUQ PTM: " + fmtInt(duqNew.count) + " điểm";
     dnEl.title = "ĐUQ phát triển mới " + lbl + (duqNew.count_prev != null ? " · kỳ trước: " + fmtInt(duqNew.count_prev) + " điểm" : "");
   }
+  renderOvExtraKpis(d);
   $("ovDuqRate").textContent = u.ty_le == null ? "—" : u.ty_le.toLocaleString("vi-VN") + "%";
   setDelta("ovDuqRateC1", u.ty_le_c1_pct, d.cmp1_label);
   $("ovDuqRateSub").textContent = fmtInt(u.pssl) + "/" + fmtInt(u.quy_mo) + " ĐUQ có PSSL";
@@ -11826,6 +11886,21 @@ function renderOvKpis(d) {
   svgTrend($("ovTrendChart"), d.trend, showRev ? "" : "san_luong");
   svgPssl($("ovPsslChart"), p.trend);
   return showRev;
+}
+function renderOvExtraKpis(d) {
+  const ex = d.extra || {}, k = d.kpi, u = d.duq;
+  $("ovAvgRevDuq").textContent = ex.avg_rev_duq_pssl == null ? "—" : fmt(ex.avg_rev_duq_pssl);
+  $("ovAvgRevDuqSub").textContent = (u && u.pssl > 0) ? fmt(k.rev) + " / " + fmtInt(u.pssl) + " ĐUQ có PSSL" : "chưa có ĐUQ nào có PSSL";
+  const br = ex.brand || {};
+  if (!br.has_table) { $("ovBrandRate").textContent = "—"; $("ovBrandSub").textContent = "Chưa có bảng kênh bán trong kỳ"; }
+  else if (!br.has_column) { $("ovBrandRate").textContent = "—"; $("ovBrandSub").textContent = "Bảng kênh bán chưa có cột “Điểm bán có hình ảnh” — import lại bảng kênh bán"; }
+  else { $("ovBrandRate").textContent = br.ty_le == null ? "—" : br.ty_le.toLocaleString("vi-VN") + "%"; $("ovBrandSub").textContent = fmtInt(br.duq_with_image) + "/" + fmtInt(br.duq_total) + " ĐUQ có hình ảnh"; }
+  const cn = ex.care_nvkd || {};
+  if (!cn.has_table) { $("ovCareDuqRate").textContent = "—"; $("ovCareDuqSub").textContent = "Chưa có dữ liệu CSKBH trong kỳ"; }
+  else { $("ovCareDuqRate").textContent = cn.ty_le == null ? "—" : cn.ty_le.toLocaleString("vi-VN") + "%"; $("ovCareDuqSub").textContent = fmtInt(cn.duq_cared) + "/" + fmtInt(cn.duq_total) + " ĐUQ đã CS (file CSKBH)"; }
+  const mu = ex.multi || {};
+  $("ovMultiRate").textContent = mu.ty_le == null ? "—" : mu.ty_le.toLocaleString("vi-VN") + "%";
+  $("ovMultiSub").textContent = fmtInt(mu.duq_multi) + "/" + fmtInt(mu.duq_total) + " ĐUQ vừa có TB mới vừa có DT bán gói";
 }
 function renderOvPlan(d) {
   const p = d.pssl;
@@ -12292,6 +12367,8 @@ $("careNvBtn").addEventListener("click", loadCareNv);
 $("careNvUnit").addEventListener("change", () => { fillCareNvSel(); renderCareNv(); });
 $("careNvSel").addEventListener("change", renderCareNv);
 
+let ovPosPage = 1;
+const OV_POS_PAGE_SIZE = 20;
 function renderOvPosFilter(d) {
   const sel = $("ovPosUnit"), cur = sel.value;
   const units = {};
@@ -12299,6 +12376,12 @@ function renderOvPosFilter(d) {
   const list = sortUnitsFixed(Object.keys(units).map((id) => ({ id, name: units[id] })), (u) => u.name);
   sel.innerHTML = '<option value="">— Tất cả đơn vị —</option>' + list.map((u) => '<option value="' + u.id + '">' + esc(u.name) + "</option>").join("");
   sel.value = list.some((u) => String(u.id) === cur) ? cur : "";
+  const tsel = $("ovPosType"), tcur = tsel.value;
+  const types = [...new Set((d.by_pos || []).map((r) => ovNormLoai(r.loai_kenh) || "Chưa phân loại"))];
+  const order = ["DUQ", "DBL", "DDV", "GARA", "Chưa phân loại"];
+  types.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  tsel.innerHTML = '<option value="">— Tất cả loại —</option>' + types.map((t) => '<option value="' + t + '">' + t + "</option>").join("");
+  tsel.value = types.includes(tcur) ? tcur : "";
 }
 function applyOvPosFilter() {
   if (!ovData) return;
@@ -12308,18 +12391,23 @@ function applyOvPosFilter() {
   const du = $("ovPosUnit").value;
   const q = ovNormSearch($("ovPosSearch").value.trim());
   const fp = $("ovPosPssl").value;
+  const ft = $("ovPosType").value;
   const rows = (d.by_pos || []).filter((r) => {
     if (du && String(r.don_vi_id || "") !== du) return false;
     if (q && !ovNormSearch((r.ten_diem_ban || "") + " " + (r.ho_ten || "") + " " + (r.ma_kenh || "") + " " + (r.eload || "") + " " + (r.quan_ly || "") + " " + (r.loai_kenh || "")).includes(q)) return false;
     if (fp === "1" && !r.pssl) return false;
     if (fp === "0" && r.pssl) return false;
+    if (ft && (ovNormLoai(r.loai_kenh) || "Chưa phân loại") !== ft) return false;
     return true;
   });
+  const posPages = Math.max(1, Math.ceil(rows.length / OV_POS_PAGE_SIZE));
+  const posPage = Math.min(ovPosPage, posPages); ovPosPage = posPage;
+  const pageRows = rows.slice((posPage - 1) * OV_POS_PAGE_SIZE, posPage * OV_POS_PAGE_SIZE);
   const cols = 8 + (showRev ? 2 : 0);
   const deltaHead2 = d.ky === "nam" ? "Tăng/giảm năm trước" : "Tăng/giảm T-1";
   $("ovPosHead").innerHTML = "<tr><th>Điểm bán</th><th>Mã kênh</th><th>Đơn vị</th><th>Loại KBH</th><th>NV quản lý</th><th>Thuê bao</th><th>" + deltaHead2 + "</th>" +
     (showRev ? "<th>Doanh thu</th><th>" + deltaHead2 + "</th>" : "") + "<th style='text-align:center'>PSSL</th></tr>";
-  $("ovPosBody").innerHTML = rows.length ? rows.map((r) =>
+  $("ovPosBody").innerHTML = rows.length ? pageRows.map((r) =>
     "<tr><td>" + esc(r.ten_diem_ban || r.ho_ten) + "</td><td>" + esc(r.ma_kenh || "—") + "</td><td>" + esc(r.don_vi_ten || "—") + "</td><td>" + esc(r.loai_kenh || "—") + "</td><td>" + esc(r.quan_ly || "—") + "</td>" +
     "<td>" + fmtInt(r.subs) + "</td>" + ovCellDelta(r.subs_c1_pct, deltaTipSubs(d, r.subs_c1)) +
     (showRev ? "<td>" + fmt(r.revenue) + "</td>" + ovCellDelta(r.rev_c1_pct, deltaTipRev(d, r.rev_c1)) : "") +
@@ -12330,6 +12418,7 @@ function applyOvPosFilter() {
     '<td style="text-align:center"><b>' + rows.filter((r) => r.pssl).length + "</b></td></tr>"
     : "<tr><td colspan='" + cols + "'>Không có điểm bán nào khớp bộ lọc.</td></tr>";
   bindCellTips($("ovPosBody"));
+  khRenderPager($("ovPosPager"), posPage, posPages, rows.length, (p) => { ovPosPage = p; applyOvPosFilter(); });
 }
 $("salesBtn").addEventListener("click", () => { loadSalesOverview(); });
 $("salesKy").addEventListener("change", () => {
@@ -12337,9 +12426,10 @@ $("salesKy").addEventListener("change", () => {
   $("salesMonthWrap").classList.toggle("hidden", isNam);
   $("salesYearWrap").classList.toggle("hidden", !isNam);
 });
-$("ovPosUnit").addEventListener("change", applyOvPosFilter);
-$("ovPosSearch").addEventListener("input", applyOvPosFilter);
-$("ovPosPssl").addEventListener("change", applyOvPosFilter);
+$("ovPosUnit").addEventListener("change", () => { ovPosPage = 1; applyOvPosFilter(); });
+$("ovPosSearch").addEventListener("input", () => { ovPosPage = 1; applyOvPosFilter(); });
+$("ovPosPssl").addEventListener("change", () => { ovPosPage = 1; applyOvPosFilter(); });
+$("ovPosType").addEventListener("change", () => { ovPosPage = 1; applyOvPosFilter(); });
 
 /* ---------------- Bao cao ket qua ban hang (4.2) ---------------- */
 let srData = null;
@@ -15346,6 +15436,7 @@ const KB_FIELDS = [
   { key: "trang_thai_phe_duyet", label: "Trạng thái phê duyệt", kws: ["trangthaipheduyet"] },
   { key: "user_ccbs", label: "User CCBS", kws: ["userccbs"] },
   { key: "phuong_xa_moi", label: "Phường/Xã (mới)", kws: ["phuongxamoi"] },
+  { key: "diem_ban_co_hinh_anh", label: "Điểm bán có hình ảnh", kws: ["diembancohinhanh", "cohinhanh", "hinhanh"] },
 ];
 const CB_FIELDS = [
   { key: "ma_hrm", label: "Mã NV mới", kws: ["manvmoi", "mahrm", "manv"] },
