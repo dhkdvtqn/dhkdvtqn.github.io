@@ -5478,7 +5478,7 @@ function normKbKey(s) {
       // Gui ho so: multipart (form + anh). Bat buoc: SDT 09xxxxxxxx, ten TB,
       // loai giay to (CCCD/HO_CHIEU/VNEID), so giay to, ghi chu ly do, anh
       // phieu + anh mat truoc giay to + anh chan dung; CCCD can them mat sau; anh cam ket khong bat buoc;
-      // OCR phai OK (client chay Tesseract tren anh mat truoc truoc khi gui).
+      // Khong can OCR nua (bo 01/12/2026): client khong chay quet, server khong chan.
       // Anh ho so khac khong bat buoc; anh loi he thong (toi da 5) bat buoc it nhat 1 anh.
       // Xem danh sach: admin/subadmin toan tinh; lanh dao/Chuyen vien thay cay
       // don vi minh; nhan su khac chi thay ho so do chinh minh gui.
@@ -5515,7 +5515,6 @@ function normKbKey(s) {
         if (!/^\d{10}$/.test(seriSimCu)) return err("So seri SIM cu phai la 10 chu so", 422);
         if (!/^\d{10}$/.test(seriSimMoi)) return err("So seri SIM moi phai la 10 chu so", 422);
         if (xacNhan !== "1" && xacNhan !== 1 && xacNhan !== true) return err("Can tich xac nhan thong tin khai bao chinh xac truoc khi gui ho so", 422);
-        if (ocrTrangThai !== "OK") return err("Chua kiem tra OCR khop so giay to (can chay OCR tren anh mat truoc giay to truoc khi gui)", 422);
         const fPhieu = fd.get("phieu");
         const fTruoc = fd.get("cccd_truoc");
         const fSau = fd.get("cccd_sau");
@@ -5729,7 +5728,6 @@ function normKbKey(s) {
         if (!/^\d{10}$/.test(seriSimCu)) return err("So seri SIM cu phai la 10 chu so", 422);
         if (!/^\d{10}$/.test(seriSimMoi)) return err("So seri SIM moi phai la 10 chu so", 422);
         if (xacNhan !== "1" && xacNhan !== 1 && xacNhan !== true) return err("Can tich xac nhan thong tin khai bao chinh xac truoc khi gui ho so", 422);
-        if (ocrTrangThai !== "OK") return err("Chua kiem tra OCR khop so giay to (can chay OCR tren anh mat truoc giay to truoc khi gui)", 422);
         const fPhieu = fd.get("phieu");
         const fTruoc = fd.get("cccd_truoc");
         const fSau = fd.get("cccd_sau");
@@ -5950,7 +5948,6 @@ function normKbKey(s) {
         if (!KC_SMCS.includes(ttSmcs)) return err("Trang thai so thue bao tren SMCS khong hop le", 422);
         if (!ghiChu) return err("Thieu ghi chu", 422);
         if (!userCcbs) return err("Thieu User CCBS cua NVKD", 422);
-        if (ocrTrangThai !== "OK") return err("Chua kiem tra OCR khop ho ten, ngay sinh, so giay to (can chay OCR tren anh CCCD mat truoc truoc khi gui)", 422);
         const fSmcs = fd.get("smcs");
         const fTruoc = fd.get("cccd_truoc");
         const fSau = fd.get("cccd_sau");
@@ -6086,7 +6083,6 @@ function normKbKey(s) {
         if (!KC_SMCS.includes(ttSmcs)) return err("Trang thai so thue bao tren SMCS khong hop le", 422);
         if (!ghiChu) return err("Thieu ghi chu", 422);
         if (!userCcbs) return err("Thieu User CCBS cua NVKD", 422);
-        if (ocrTrangThai !== "OK") return err("Chua kiem tra OCR khop ho ten, ngay sinh, so giay to (can chay OCR tren anh CCCD mat truoc truoc khi gui)", 422);
         const fSmcs = fd.get("smcs");
         const fTruoc = fd.get("cccd_truoc");
         const fSau = fd.get("cccd_sau");
@@ -6240,7 +6236,6 @@ function normKbKey(s) {
         if (!soGiayTo) return err("Thieu so CCCD/CC/ho chieu", 422);
         if (!ngaySinh) return err("Thieu ngay thang nam sinh", 422);
         if (!ghiChu) return err("Thieu ghi chu", 422);
-        if (ocrTrangThai !== "OK") return err("Chua kiem tra OCR khop ho ten, ngay sinh, so giay to (can chay OCR tren anh giay to mat truoc truoc khi gui)", 422);
         const fPhieu = fd.get("phieu");
         const fCamKet = fd.get("cam_ket");
         const fTruoc = fd.get("cccd_truoc");
@@ -6369,7 +6364,6 @@ function normKbKey(s) {
         if (!soGiayTo) return err("Thieu so CCCD/CC/ho chieu", 422);
         if (!ngaySinh) return err("Thieu ngay thang nam sinh", 422);
         if (!ghiChu) return err("Thieu ghi chu", 422);
-        if (ocrTrangThai !== "OK") return err("Chua kiem tra OCR khop ho ten, ngay sinh, so giay to (can chay OCR tren anh giay to mat truoc truoc khi gui)", 422);
         const fPhieu = fd.get("phieu");
         const fCamKet = fd.get("cam_ket");
         const fTruoc = fd.get("cccd_truoc");

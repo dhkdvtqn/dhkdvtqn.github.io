@@ -8097,7 +8097,7 @@ function normKbKey(s) {
       // Gui ho so: multipart (form + anh). Bat buoc: SDT 09xxxxxxxx, ten TB,
       // loai giay to (CCCD/HO_CHIEU/VNEID), so giay to, ghi chu ly do, anh
       // phieu + anh mat truoc giay to + anh chan dung; CCCD can them mat sau; anh cam ket khong bat buoc;
-      // OCR phai OK (client chay Tesseract tren anh mat truoc truoc khi gui).
+      // Khong can OCR nua (bo 01/12/2026): client khong chay quet, server khong chan.
       // Anh ho so khac khong bat buoc; anh loi he thong (toi da 5) bat buoc it nhat 1 anh.
       // Xem danh sach: admin/subadmin toan tinh; lanh dao/Chuyen vien thay cay
       // don vi minh; nhan su khac chi thay ho so do chinh minh gui.
@@ -8134,7 +8134,6 @@ function normKbKey(s) {
         if (!/^\d{10}$/.test(seriSimCu)) return err(&quot;So seri SIM cu phai la 10 chu so&quot;, 422);
         if (!/^\d{10}$/.test(seriSimMoi)) return err(&quot;So seri SIM moi phai la 10 chu so&quot;, 422);
         if (xacNhan !== &quot;1&quot; &amp;&amp; xacNhan !== 1 &amp;&amp; xacNhan !== true) return err(&quot;Can tich xac nhan thong tin khai bao chinh xac truoc khi gui ho so&quot;, 422);
-        if (ocrTrangThai !== &quot;OK&quot;) return err(&quot;Chua kiem tra OCR khop so giay to (can chay OCR tren anh mat truoc giay to truoc khi gui)&quot;, 422);
         const fPhieu = fd.get(&quot;phieu&quot;);
         const fTruoc = fd.get(&quot;cccd_truoc&quot;);
         const fSau = fd.get(&quot;cccd_sau&quot;);
@@ -8348,7 +8347,6 @@ function normKbKey(s) {
         if (!/^\d{10}$/.test(seriSimCu)) return err(&quot;So seri SIM cu phai la 10 chu so&quot;, 422);
         if (!/^\d{10}$/.test(seriSimMoi)) return err(&quot;So seri SIM moi phai la 10 chu so&quot;, 422);
         if (xacNhan !== &quot;1&quot; &amp;&amp; xacNhan !== 1 &amp;&amp; xacNhan !== true) return err(&quot;Can tich xac nhan thong tin khai bao chinh xac truoc khi gui ho so&quot;, 422);
-        if (ocrTrangThai !== &quot;OK&quot;) return err(&quot;Chua kiem tra OCR khop so giay to (can chay OCR tren anh mat truoc giay to truoc khi gui)&quot;, 422);
         const fPhieu = fd.get(&quot;phieu&quot;);
         const fTruoc = fd.get(&quot;cccd_truoc&quot;);
         const fSau = fd.get(&quot;cccd_sau&quot;);
@@ -8569,7 +8567,6 @@ function normKbKey(s) {
         if (!KC_SMCS.includes(ttSmcs)) return err(&quot;Trang thai so thue bao tren SMCS khong hop le&quot;, 422);
         if (!ghiChu) return err(&quot;Thieu ghi chu&quot;, 422);
         if (!userCcbs) return err(&quot;Thieu User CCBS cua NVKD&quot;, 422);
-        if (ocrTrangThai !== &quot;OK&quot;) return err(&quot;Chua kiem tra OCR khop ho ten, ngay sinh, so giay to (can chay OCR tren anh CCCD mat truoc truoc khi gui)&quot;, 422);
         const fSmcs = fd.get(&quot;smcs&quot;);
         const fTruoc = fd.get(&quot;cccd_truoc&quot;);
         const fSau = fd.get(&quot;cccd_sau&quot;);
@@ -8705,7 +8702,6 @@ function normKbKey(s) {
         if (!KC_SMCS.includes(ttSmcs)) return err(&quot;Trang thai so thue bao tren SMCS khong hop le&quot;, 422);
         if (!ghiChu) return err(&quot;Thieu ghi chu&quot;, 422);
         if (!userCcbs) return err(&quot;Thieu User CCBS cua NVKD&quot;, 422);
-        if (ocrTrangThai !== &quot;OK&quot;) return err(&quot;Chua kiem tra OCR khop ho ten, ngay sinh, so giay to (can chay OCR tren anh CCCD mat truoc truoc khi gui)&quot;, 422);
         const fSmcs = fd.get(&quot;smcs&quot;);
         const fTruoc = fd.get(&quot;cccd_truoc&quot;);
         const fSau = fd.get(&quot;cccd_sau&quot;);
@@ -8859,7 +8855,6 @@ function normKbKey(s) {
         if (!soGiayTo) return err(&quot;Thieu so CCCD/CC/ho chieu&quot;, 422);
         if (!ngaySinh) return err(&quot;Thieu ngay thang nam sinh&quot;, 422);
         if (!ghiChu) return err(&quot;Thieu ghi chu&quot;, 422);
-        if (ocrTrangThai !== &quot;OK&quot;) return err(&quot;Chua kiem tra OCR khop ho ten, ngay sinh, so giay to (can chay OCR tren anh giay to mat truoc truoc khi gui)&quot;, 422);
         const fPhieu = fd.get(&quot;phieu&quot;);
         const fCamKet = fd.get(&quot;cam_ket&quot;);
         const fTruoc = fd.get(&quot;cccd_truoc&quot;);
@@ -8988,7 +8983,6 @@ function normKbKey(s) {
         if (!soGiayTo) return err(&quot;Thieu so CCCD/CC/ho chieu&quot;, 422);
         if (!ngaySinh) return err(&quot;Thieu ngay thang nam sinh&quot;, 422);
         if (!ghiChu) return err(&quot;Thieu ghi chu&quot;, 422);
-        if (ocrTrangThai !== &quot;OK&quot;) return err(&quot;Chua kiem tra OCR khop ho ten, ngay sinh, so giay to (can chay OCR tren anh giay to mat truoc truoc khi gui)&quot;, 422);
         const fPhieu = fd.get(&quot;phieu&quot;);
         const fCamKet = fd.get(&quot;cam_ket&quot;);
         const fTruoc = fd.get(&quot;cccd_truoc&quot;);
@@ -9959,7 +9953,7 @@ function normKbKey(s) {
             <div><label>Ảnh phôi SIM gốc</label><input type="file" id="khPhoiCu" accept="image/*" capture="environment" /><div class="desc" id="khPhoiCuInfo">Nếu KH dùng ESIM thì chụp màn hình ESIM trên điện thoại.</div></div>
             <div><label id="khPhoiMoiLabel">Ảnh phôi SIM mới (*)</label><input type="file" id="khPhoiMoi" accept="image/*" capture="environment" required /><div class="desc" id="khPhoiMoiInfo">Chưa chọn ảnh.</div></div>
             <div><label>Phiếu yêu cầu thay SIM (*)</label><input type="file" id="khPhieu" accept="image/*" capture="environment" required /><div class="desc" id="khPhieuInfo">Chưa chọn ảnh.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="khMauPhieuBtn">📥 Tải mẫu phiếu</button><span class="desc" id="khMauPhieuInfo">Chưa có mẫu phiếu.</span><span id="khMauPhieuUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="khMauPhieuInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="khMauPhieuUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
-            <div><label>Ảnh mặt trước giấy tờ (*)</label><input type="file" id="khDocFront" accept="image/*" capture="environment" required /><div class="desc" id="khDocFrontInfo">Chưa chọn ảnh. Sau khi tải lên, hệ thống tự đóng dấu ngày giờ chụp và đọc OCR để đối chiếu số giấy tờ.</div></div>
+            <div><label>Ảnh mặt trước giấy tờ (*)</label><input type="file" id="khDocFront" accept="image/*" capture="environment" required /><div class="desc" id="khDocFrontInfo">Chưa chọn ảnh. Sau khi tải lên, hệ thống tự đóng dấu ngày giờ chụp.</div></div>
             <div id="khDocBackBox"><label>Ảnh mặt sau giấy tờ (*)</label><input type="file" id="khDocBack" accept="image/*" capture="environment" /><div class="desc" id="khDocBackInfo">Chưa chọn ảnh. Chỉ bắt buộc khi loại giấy tờ là CCCD/CC gắn chíp.</div></div>
             <div><label>Ảnh chân dung KH (*)</label><input type="file" id="khPortrait" accept="image/*" capture="environment" required /><div class="desc" id="khPortraitInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.</div></div>
             <div><label>Ảnh bản cam kết của KH</label><input type="file" id="khCommit" accept="image/*" capture="environment" /><div class="desc" id="khCommitInfo">Không bắt buộc. Ảnh sẽ được đóng dấu ngày giờ chụp.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="khMauCamKetBtn">📥 Tải mẫu bản cam kết</button><span class="desc" id="khMauCamKetInfo">Chưa có mẫu bản cam kết.</span><span id="khMauCamKetUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="khMauCamKetInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="khMauCamKetUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
@@ -9978,10 +9972,8 @@ function normKbKey(s) {
             <div style="grid-column:1/-1"><label>Ghi chú (*) — lý do đề nghị thay SIM</label><textarea id="khNote" rows="2" placeholder="VD: SIM hỏng, mất sóng..." required></textarea></div>
             <div style="grid-column:1/-1"><label class="checkline" style="align-items:flex-start"><input type="checkbox" id="khConfirm" /> <span style="flex:1;min-width:0">Tôi xác nhận các thông tin khai báo là chính xác và hoàn toàn chịu trách nhiệm trước pháp luật và VNPT Quảng Ninh nếu sai phạm. (*)</span></label></div>
             <div style="grid-column:1/-1">
-              <div id="khOcrBox" class="desc">Chưa kiểm tra OCR. Hãy tải ảnh mặt trước giấy tờ để hệ thống đọc số và đối chiếu.</div>
               <div id="khMissing" class="desc" style="margin-top:8px"></div>
               <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-                <button class="btn gray" type="button" id="khOcrBtn">🔍 Chạy lại OCR</button>
                 <button class="btn blue" type="button" id="khSubmitBtn">📤 Gửi hồ sơ</button>
                 <button class="btn gray hidden" type="button" id="khCancelEdit">Hủy sửa</button>
               </div>
@@ -9991,7 +9983,7 @@ function normKbKey(s) {
           <h3 style="margin:20px 0 8px;color:var(--blue-dark)">Hồ sơ đã gửi</h3>
           <input id="khSimSearch" placeholder="Tìm theo SĐT, số giấy tờ hoặc tên khách hàng…" style="margin-bottom:6px" />
           <div class="desc" id="khSimListCount" style="margin-bottom:8px"></div>
-          <div class="tbl-wrap"><table class="data"><thead><tr><th data-sort="so_thue_bao">Số thuê bao</th><th data-sort="ten_thue_bao">Tên thuê bao</th><th data-sort="loai_giay_to">Loại giấy tờ</th><th data-sort="so_giay_to">Số giấy tờ</th><th data-sort="ocr">OCR</th><th data-sort="created_by_ten">Người gửi</th><th data-sort="don_vi_ten">Tên đơn vị</th><th data-sort="ma_hrm">Mã HRM NV</th><th data-sort="ngay_gui">Ngày gửi</th><th data-sort="trang_thai">Trạng thái xử lý</th><th></th></tr></thead><tbody id="khSimListBody"><tr><td colspan="11">Chưa có hồ sơ.</td></tr></tbody></table></div><div class="pager" id="khSimPager"></div>
+          <div class="tbl-wrap"><table class="data"><thead><tr><th data-sort="so_thue_bao">Số thuê bao</th><th data-sort="ten_thue_bao">Tên thuê bao</th><th data-sort="loai_giay_to">Loại giấy tờ</th><th data-sort="so_giay_to">Số giấy tờ</th><th data-sort="created_by_ten">Người gửi</th><th data-sort="don_vi_ten">Tên đơn vị</th><th data-sort="ma_hrm">Mã HRM NV</th><th data-sort="ngay_gui">Ngày gửi</th><th data-sort="trang_thai">Trạng thái xử lý</th><th></th></tr></thead><tbody id="khSimListBody"><tr><td colspan="10">Chưa có hồ sơ.</td></tr></tbody></table></div><div class="pager" id="khSimPager"></div>
         </section>
 
         <section class="panel hidden" id="panel-kh-tttb">
@@ -10006,8 +9998,6 @@ function normKbKey(s) {
             <div><label>Ảnh phiếu yêu cầu cập nhật TTTB (*)</label><input type="file" id="ktPhieu" accept="image/*" capture="environment" required /><div class="desc" id="ktPhieuInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="ktMauPhieuBtn">📥 Tải mẫu phiếu</button><span class="desc" id="ktMauPhieuInfo">Chưa có mẫu phiếu.</span><span id="ktMauPhieuUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="ktMauPhieuInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="ktMauPhieuUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
             <div><label>Ảnh bản cam kết của KH (*)</label><input type="file" id="ktCamKet" accept="image/*" capture="environment" required /><div class="desc" id="ktCamKetInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="ktMauCamKetBtn">📥 Tải mẫu bản cam kết</button><span class="desc" id="ktMauCamKetInfo">Chưa có mẫu bản cam kết.</span><span id="ktMauCamKetUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="ktMauCamKetInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="ktMauCamKetUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
             <div><label>Ảnh mặt trước CCCD/CC/Hộ chiếu (*)</label><input type="file" id="ktTruoc" accept="image/*" capture="environment" required /><div class="desc" id="ktTruocInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.</div></div>
-            <div class="desc" id="ktOcrBox" style="grid-column:1/-1">Chưa kiểm tra OCR. Hãy tải ảnh mặt trước CCCD/CC/Hộ chiếu để hệ thống đọc và đối chiếu họ tên, ngày sinh, số giấy tờ.</div>
-            <div><button class="btn gray" type="button" id="ktOcrBtn">🔍 Chạy lại OCR</button></div>
             <div><label>Ảnh mặt sau CCCD/CC <span id="ktSauReq"></span></label><input type="file" id="ktSau" accept="image/*" capture="environment" /><div class="desc" id="ktSauInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.</div></div>
             <div><label>Ảnh chân dung của KH (*)</label><input type="file" id="ktChanDung" accept="image/*" capture="environment" required /><div class="desc" id="ktChanDungInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.</div></div>
             <div><label>Ảnh phôi SIM gốc (*)</label><input type="file" id="ktPhoiCu" accept="image/*" capture="environment" required /><div class="desc" id="ktPhoiCuInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.</div></div>
@@ -10044,8 +10034,6 @@ function normKbKey(s) {
             <div><label>Trạng thái số thuê bao trên SMCS (*)</label><select id="kcSmcsStatus" required><option value="">— Chọn trạng thái —</option><option>Kho số thu hồi</option><option>Kho TT08</option><option>Kho THM của QNH</option><option>Kho THM của tỉnh khác</option><option>Kho số chung VNP</option><option>Kho số của tỉnh khác</option><option>Kho số kích hoạt sẵn</option><option>Kho số KHCN cam kết</option><option>Kho SIM của đại lý</option><option>Kho SIM của chuỗi TGDĐ</option></select></div>
             <div><label>Ảnh tra cứu thông tin trên SMCS (*)</label><input type="file" id="kcSmcs" accept="image/*" capture="environment" required /><div class="desc" id="kcSmcsInfo">Chưa chọn ảnh.</div><div class="desc">Hướng dẫn tra cứu: <b style="color:var(--ok)">Truy cập SMCS</b>, chọn mục <b style="color:var(--ok)">Tiện ích</b> rồi chọn mục <b style="color:var(--ok)">Tra cứu TT sản phẩm (hàng hóa)</b>. Chọn Loại sản phẩm là "<b style="color:var(--ok)">Số thuê bao</b>". Mục nhập "<b style="color:var(--ok)">Serial/Số thuê bao</b>" nhập với định dạng <b style="color:var(--ok)">8491xxxxxxx</b>. VD: 84912345678. Chụp màn hình kết quả tra cứu và upload lên hệ thống.</div></div>
             <div><label>Ảnh chụp CCCD mặt trước (*)</label><input type="file" id="kcTruoc" accept="image/*" capture="environment" required /><div class="desc" id="kcTruocInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.</div></div>
-            <div class="desc" id="kcOcrBox" style="grid-column:1/-1">Chưa kiểm tra OCR. Hãy tải ảnh mặt trước CCCD/CC/Hộ chiếu để hệ thống đọc và đối chiếu họ tên, ngày sinh, số giấy tờ.</div>
-            <div><button class="btn gray" type="button" id="kcOcrBtn">🔍 Chạy lại OCR</button></div>
             <div><label>Ảnh chụp CCCD mặt sau (*)</label><input type="file" id="kcSau" accept="image/*" capture="environment" required /><div class="desc" id="kcSauInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.</div></div>
             <div><label>Ảnh chụp phiếu yêu cầu (*)</label><input type="file" id="kcPhieu" accept="image/*" capture="environment" required /><div class="desc" id="kcPhieuInfo">Chưa chọn ảnh.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="kcMauPhieuBtn">📥 Tải mẫu phiếu</button><span class="desc" id="kcMauPhieuInfo">Chưa có mẫu phiếu.</span><span id="kcMauPhieuUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="kcMauPhieuInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="kcMauPhieuUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
             <div><label>Ảnh chụp bản cam kết (*)</label><input type="file" id="kcCamKet" accept="image/*" capture="environment" required /><div class="desc" id="kcCamKetInfo">Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="kcMauCamKetBtn">📥 Tải mẫu bản cam kết</button><span class="desc" id="kcMauCamKetInfo">Chưa có mẫu bản cam kết.</span><span id="kcMauCamKetUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="kcMauCamKetInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="kcMauCamKetUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
@@ -16313,8 +16301,6 @@ $("chMapNamesBtn").addEventListener("click", () => {
 // (tu 01/12/2026 theo yeu cau cua anh; khong can xin quyen vi tri nua).
 // Anh cham soc diem ban van dong dau ca toa do + thoi gian (can doi chieu
 // ban kinh 20m). Phieu yeu cau va anh loi he thong gui nguyen file goc.
-// OCR chay bang Tesseract.js (CDN, lazy-load): doc so tren anh mat truoc
-// giay to roi doi chieu voi so da nhap — khop moi duoc gui ho so.
 let khFront = null, khBack = null, khPhieu = null, khPortrait = null, khCommit = null;
 let khPhoiCu = null, khPhoiMoi = null;
 let khCcbs = null;
@@ -16322,16 +16308,14 @@ let khDkkd = null, khNddTruoc = null, khNddSau = null, khGioiThieu = null, khXac
 let khOther = [], khErr = [];
 // Che do sua ho so (sau khi duoc yeu cau cap nhat lai): khEditId != null;
 // khEditKeys giu key file cu de giu nguyen neu khong chon lai.
-let khEditId = null, khEditKeys = null, khEditOcrDoc = "", khEditFrontBlob = null;
-let khOcrStatus = "CHUA_KIEM_TRA", khOcrText = "", khLat = null, khLng = null;
-let khTessReady = null;
+let khEditId = null, khEditKeys = null;
+let khLat = null, khLng = null;
 const KH_DOC_LABELS = { CCCD: "CCCD/CC gắn chíp", HO_CHIEU: "Hộ chiếu", VNEID: "VNeID mức 2" };
-function khNormDoc(s) { return String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
 // Cac muc bat buoc (co dau *): SDT, ten TB, so giay to, seri SIM cu/moi
 // (10 so), ghi chu, phieu, anh mat truoc giay to, anh mat sau (chi CCCD),
 // anh chan dung, anh phoi SIM moi, anh thong tin thue bao tren CCBS/Employee,
-// anh loi he thong, tich xac nhan + OCR khop (15 muc KHCN;
-// KHDN them 3 muc: ban scan giay DKKD + anh 2 mat CCCD nguoi dai dien phap luat = 18 muc).
+// anh loi he thong, tich xac nhan (14 muc KHCN;
+// KHDN them 3 muc: ban scan giay DKKD + anh 2 mat CCCD nguoi dai dien phap luat = 17 muc).
 // Hien truc tiep muc nao con thieu de nguoi nhap khoi phai bam Gui moi biet.
 function khMissingItems() {
   const items = [];
@@ -16354,7 +16338,6 @@ function khMissingItems() {
   if (!khHasFront()) items.push("Ảnh mặt trước giấy tờ");
   if ($("khDocType").value === "CCCD" && !khHasBack()) items.push("Ảnh mặt sau giấy tờ");
   if (!khHasPortrait()) items.push("Ảnh chân dung");
-  if (khOcrStatus !== "OK") items.push("Kiểm tra OCR khớp số giấy tờ");
   return items;
 }
 function khIsAdminLike() { return !!(me && (me.role === "admin" || me.role === "subadmin")); }
@@ -16401,14 +16384,6 @@ function khUpdateMissing() {
   const items = khMissingItems();
   if (!items.length) { box.innerHTML = "<b style='color:var(--ok)'>✓ Đã đủ thông tin bắt buộc — có thể gửi hồ sơ.</b>"; return; }
   box.innerHTML = "Còn thiếu <b style='color:var(--bad)'>" + items.length + " mục bắt buộc</b>: " + esc(items.join(", ")) + ".";
-}
-function khSetOcr(status, text) {
-  khOcrStatus = status;
-  khUpdateMissing();
-  const box = $("khOcrBox");
-  if (!box) return;
-  const color = status === "OK" ? "var(--ok)" : status === "DANG_KIEM_TRA" ? "var(--blue-dark)" : status === "CHUA_KIEM_TRA" ? "inherit" : "var(--bad)";
-  box.innerHTML = "<b style='color:" + color + "'>" + esc(text) + "</b>";
 }
 async function khStampPhoto(file) {
   const photoTime = new Date();
@@ -16512,72 +16487,18 @@ async function khPickMulti(inputEl, infoEl, opts) {
   infoEl.innerHTML = lines.map(esc).join("<br />") || "Chưa chọn file.";
   return out;
 }
-function khLoadTesseract() {
-  if (khTessReady) return khTessReady;
-  khTessReady = new Promise((resolve, reject) => {
-    if (window.Tesseract) return resolve(window.Tesseract);
-    const s = document.createElement("script");
-    s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
-    s.onload = () => (window.Tesseract ? resolve(window.Tesseract) : reject(new Error("Không tải được thư viện OCR")));
-    s.onerror = () => reject(new Error("Không tải được thư viện OCR (kiểm tra mạng)"));
-    document.head.appendChild(s);
-  });
-  return khTessReady;
-}
-// Anh mat truoc de chay OCR: anh moi chon, neu khong thi anh cu da gui
-// (tai tu R2 khi sua ho so).
-async function khFrontBlobForOcr() {
-  if (khFront) return khFront.blob;
-  if (khEditId && khEditKeys && khEditKeys.truoc) {
-    if (!khEditFrontBlob) {
-      const res = await fetch(apiBase + "/api/kh-sim/" + khEditId + "/file?slot=truoc", { headers: token ? { Authorization: "Bearer " + token } : {} });
-      if (!res.ok) throw new Error("Không tải được ảnh mặt trước đã gửi");
-      khEditFrontBlob = await res.blob();
-    }
-    return khEditFrontBlob;
-  }
-  return null;
-}
-async function khRunOcr() {
-  const docNo = khNormDoc($("khDocNo").value);
-  if (!docNo) { khSetOcr("CHUA_KIEM_TRA", "Hãy nhập số giấy tờ trước khi chạy OCR."); return; }
-  khSetOcr("DANG_KIEM_TRA", "Đang đọc OCR ảnh mặt trước giấy tờ…");
-  try {
-    const fb = await khFrontBlobForOcr();
-    if (!fb) { khSetOcr("CHUA_KIEM_TRA", "Chưa có ảnh mặt trước giấy tờ để đọc OCR."); return; }
-    const T = await khLoadTesseract();
-    const res = await T.recognize(fb, "eng");
-    const text = (res && res.data && res.data.text) || "";
-    khOcrText = text;
-    const flat = khNormDoc(text);
-    if (!flat) { khSetOcr("KHONG_DOC_DUOC", "Không đọc được số nào từ ảnh. Hãy chụp rõ hơn (đủ sáng, không lóa, số giấy tờ nằm trong khung hình) rồi chạy lại OCR."); return; }
-    if (flat.includes(docNo)) { khSetOcr("OK", "✓ OCR khớp: đọc được số “" + docNo + "” trên ảnh giấy tờ."); }
-    else {
-      const cand = (text.match(/[A-Za-z0-9][A-Za-z0-9 \-.]{5,}/g) || []).map((x) => khNormDoc(x)).filter((x) => x.length >= 6).sort((a, b) => b.length - a.length)[0] || flat.slice(0, 20);
-      khSetOcr("KHONG_KHOP", "✗ OCR đọc được “" + cand + "” — không khớp với số đã nhập “" + docNo + "”. Hãy nhập lại số giấy tờ (hoặc chụp lại ảnh rõ hơn) rồi chạy lại OCR.");
-    }
-  } catch (e) {
-    khSetOcr("LOI", "Không chạy được OCR: " + e.message + ". Hãy kiểm tra mạng rồi chạy lại.");
-  }
-}
 $("khDocType").addEventListener("change", () => {
   const isCccd = $("khDocType").value === "CCCD";
   $("khDocBack").required = isCccd;
   $("khDocBackBox").classList.toggle("hidden", !isCccd);
   khUpdateMissing();
   if (!isCccd) { khBack = null; $("khDocBack").value = ""; $("khDocBackInfo").textContent = "Không cần với Hộ chiếu / VNeID mức 2."; }
-  khSetOcr("CHUA_KIEM_TRA", "Đã đổi loại giấy tờ — hãy chạy lại OCR sau khi tải ảnh mặt trước.");
 });
-$("khDocNo").addEventListener("change", () => {
-  khUpdateMissing();
-  if (khFront) khRunOcr();
-  else if (khEditId && khNormDoc($("khDocNo").value) !== khNormDoc(khEditOcrDoc)) khSetOcr("CHUA_KIEM_TRA", "Đã đổi số giấy tờ — hãy bấm “Chạy lại OCR” để đọc lại từ ảnh mặt trước đã gửi.");
-});
+$("khDocNo").addEventListener("change", () => { khUpdateMissing(); });
 $("khPhieu").addEventListener("change", async () => { khPhieu = await khPickPlain($("khPhieu"), $("khPhieuInfo")); khUpdateMissing(); });
 $("khDocFront").addEventListener("change", async () => {
   khFront = await khPickStamped($("khDocFront"), $("khDocFrontInfo"));
-  if (khFront) { khLat = khFront.lat; khLng = khFront.lng; khRunOcr(); }
-  else khSetOcr("CHUA_KIEM_TRA", "Chưa có ảnh mặt trước giấy tờ để đọc OCR.");
+  if (khFront) { khLat = khFront.lat; khLng = khFront.lng; }
   khUpdateMissing();
 });
 $("khDocBack").addEventListener("change", async () => { khBack = await khPickStamped($("khDocBack"), $("khDocBackInfo")); khUpdateMissing(); });
@@ -16596,7 +16517,6 @@ $("khNddSau").addEventListener("change", async () => { khNddSau = await khPickSt
 $("khGioiThieu").addEventListener("change", async () => { khGioiThieu = await khPickPlain($("khGioiThieu"), $("khGioiThieuInfo")); khUpdateMissing(); });
 $("khXacNhan").addEventListener("change", async () => { khXacNhan = await khPickPlain($("khXacNhan"), $("khXacNhanInfo")); khUpdateMissing(); });
 $("khLoaiKh").addEventListener("change", () => khSyncLoaiKh());
-$("khOcrBtn").addEventListener("click", () => khRunOcr());
 function khResetForm() {
   ["khPhone", "khName", "khDocNo", "khNote", "khSeriCu", "khSeriMoi"].forEach((id) => { $(id).value = ""; });
   ["khPhieu", "khDocFront", "khDocBack", "khPortrait", "khCommit", "khOther", "khErr", "khPhoiCu", "khPhoiMoi", "khCcbs", "khDkkd", "khNddTruoc", "khNddSau", "khGioiThieu", "khXacNhan"].forEach((id) => { $(id).value = ""; });
@@ -16606,7 +16526,7 @@ function khResetForm() {
   $("khLoaiKh").value = "KHCN";
   $("khDocBackBox").classList.remove("hidden");
   $("khPhieuInfo").textContent = "Chưa chọn ảnh.";
-  $("khDocFrontInfo").textContent = "Chưa chọn ảnh. Sau khi tải lên, hệ thống tự đóng dấu ngày giờ chụp và đọc OCR để đối chiếu số giấy tờ.";
+  $("khDocFrontInfo").textContent = "Chưa chọn ảnh. Sau khi tải lên, hệ thống tự đóng dấu ngày giờ chụp.";
   $("khDocBackInfo").textContent = "Chưa chọn ảnh. Chỉ bắt buộc khi loại giấy tờ là CCCD/CC gắn chíp.";
   $("khPortraitInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
   $("khCommitInfo").textContent = "Không bắt buộc. Ảnh sẽ được đóng dấu ngày giờ chụp.";
@@ -16624,9 +16544,8 @@ function khResetForm() {
   khPhoiCu = khPhoiMoi = khCcbs = null;
   khDkkd = khNddTruoc = khNddSau = khGioiThieu = khXacNhan = null;
   khOther = []; khErr = [];
-  khLat = khLng = null; khOcrText = "";
-  khSetOcr("CHUA_KIEM_TRA", "Chưa kiểm tra OCR. Hãy tải ảnh mặt trước giấy tờ để hệ thống đọc số và đối chiếu.");
-  khEditId = null; khEditKeys = null; khEditOcrDoc = ""; khEditFrontBlob = null;
+  khLat = khLng = null;
+  khEditId = null; khEditKeys = null;
   $("khSubmitBtn").textContent = "📤 Gửi hồ sơ";
   $("khCancelEdit").classList.add("hidden");
   khSyncEsim();
@@ -16657,7 +16576,6 @@ $("khSubmitBtn").addEventListener("click", async () => {
   if (khIsKhdn() && !khHasNddSau()) { setMsg($("khSimMsg"), "KHDN cần ảnh mặt sau CCCD của người đại diện pháp luật.", false); return; }
   if (!khHasErr()) { setMsg($("khSimMsg"), "Hãy tải ít nhất 1 ảnh chụp lỗi hệ thống.", false); return; }
   if (!$("khConfirm").checked) { setMsg($("khSimMsg"), "Hãy tích xác nhận thông tin khai báo chính xác trước khi gửi hồ sơ.", false); return; }
-  if (khOcrStatus !== "OK") { setMsg($("khSimMsg"), "Chưa kiểm tra OCR khớp số giấy tờ — hãy chạy OCR và đảm bảo kết quả khớp rồi gửi lại.", false); return; }
   $("khSubmitBtn").disabled = true;
   try {
     const fd = new FormData();
@@ -16666,8 +16584,6 @@ $("khSubmitBtn").addEventListener("click", async () => {
     fd.append("loai_giay_to", docType);
     fd.append("so_giay_to", docNo);
     fd.append("ghi_chu", note);
-    fd.append("ocr_trang_thai", khOcrStatus);
-    fd.append("ocr_so_doc", khNormDoc(docNo));
     fd.append("seri_sim_cu", seriCu);
     fd.append("seri_sim_moi", seriMoi);
     fd.append("xac_nhan", "1");
@@ -16763,7 +16679,6 @@ function khSimSortVal(r, k) {
     case "ten_thue_bao": return r.ten_thue_bao || "";
     case "loai_giay_to": return KH_DOC_LABELS[r.loai_giay_to] || r.loai_giay_to || "";
     case "so_giay_to": return r.so_giay_to || "";
-    case "ocr": return r.ocr_trang_thai || "";
     case "created_by_ten": return r.created_by_ten || "";
     case "don_vi_ten": return r.don_vi_ten || "";
     case "ma_hrm": return r.ma_hrm || "";
@@ -16780,7 +16695,7 @@ function khRenderSimList() {
   if (khSimPage > pages) khSimPage = pages;
   const shown = khPageRows(rows, khSimPage);
   $("khSimListBody").innerHTML = shown.map((r) =>
-    "<tr><td><b>" + esc(r.so_thue_bao) + "</b></td><td>" + esc(r.ten_thue_bao) + "</td><td>" + esc(KH_DOC_LABELS[r.loai_giay_to] || r.loai_giay_to) + "</td><td>" + esc(r.so_giay_to) + "</td><td>" + (r.ocr_trang_thai === "OK" ? "<span class='pill ok'>✓ OK</span>" : esc(r.ocr_trang_thai || "")) + "</td><td>" + esc(r.created_by_ten || "") + "</td><td>" + esc(r.don_vi_ten || "—") + "</td><td>" + esc(r.ma_hrm || "—") + "</td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td>" + khStatusPill(r) + "</td><td><button class='btn sm blue' data-kh-view='" + r.id + "'>Xem</button>" + ((r.needs_update && (r.created_by === me.id || khIsAdminLike())) ? " <button class='btn sm blue' data-kh-edit='" + r.id + "'>Sửa</button>" : "") + "</td></tr>").join("") ||
+    "<tr><td><b>" + esc(r.so_thue_bao) + "</b></td><td>" + esc(r.ten_thue_bao) + "</td><td>" + esc(KH_DOC_LABELS[r.loai_giay_to] || r.loai_giay_to) + "</td><td>" + esc(r.so_giay_to) + "</td><td>" + esc(r.created_by_ten || "") + "</td><td>" + esc(r.don_vi_ten || "—") + "</td><td>" + esc(r.ma_hrm || "—") + "</td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td>" + khStatusPill(r) + "</td><td><button class='btn sm blue' data-kh-view='" + r.id + "'>Xem</button>" + ((r.needs_update && (r.created_by === me.id || khIsAdminLike())) ? " <button class='btn sm blue' data-kh-edit='" + r.id + "'>Sửa</button>" : "") + "</td></tr>").join("") ||
     (khSimRows.length ? "<tr><td colspan='11'>Không tìm thấy hồ sơ phù hợp.</td></tr>" : "<tr><td colspan='11'>Chưa có hồ sơ.</td></tr>");
   $("khSimListBody").querySelectorAll("[data-kh-view]").forEach((b) => b.addEventListener("click", () => khOpenDetail(Number(b.dataset.khView))));
   $("khSimListBody").querySelectorAll("[data-kh-edit]").forEach((b) => b.addEventListener("click", () => khOpenEdit(Number(b.dataset.khEdit))));
@@ -16819,7 +16734,6 @@ async function khOpenDetail(id) {
       "<tr><td><b>Loại SIM</b></td><td>" + (r.esim ? "ESIM" : "SIM vật lý") + "</td></tr>" +
       "<tr><td><b>Loại KH</b></td><td>" + (r.loai_kh === "KHDN" ? "Khách hàng doanh nghiệp (KHDN)" : "Khách hàng cá nhân (KHCN)") + "</td></tr>" +
       "<tr><td><b>Xác nhận</b></td><td>" + (r.xac_nhan ? "✓ Đã xác nhận thông tin chính xác" : "—") + "</td></tr>" +
-      "<tr><td><b>OCR</b></td><td>" + (r.ocr_trang_thai === "OK" ? "<span class='pill ok'>✓ OK</span>" : esc(r.ocr_trang_thai || "")) + (r.ocr_so_doc ? " — đã đọc: " + esc(r.ocr_so_doc) : "") + "</td></tr>" +
       "<tr><td><b>Đơn vị</b></td><td>" + esc(r.don_vi_ten || "—") + "</td></tr>" +
       "<tr><td><b>Mã HRM NV</b></td><td>" + esc(r.ma_hrm || "—") + "</td></tr>" +
       "<tr><td><b>Trạng thái xử lý</b></td><td>" + khStatusPill(r) + "</td></tr>" +
@@ -16982,8 +16896,7 @@ $("khXuLySaveBtn").addEventListener("click", async () => {
   } catch (e) { setMsg($("khSimMsg"), e.message, false); }
 });
 // Mo form sua ho so da duoc yeu cau cap nhat lai: dien san du lieu cu;
-// anh nao khong chon lai thi giu nguyen; OCR giu ket qua cu neu khong
-// doi so giay to / anh mat truoc.
+// anh nao khong chon lai thi giu nguyen.
 async function khOpenEdit(id) {
   try {
     const d = await api("/api/kh-sim/" + id);
@@ -16991,7 +16904,6 @@ async function khOpenEdit(id) {
     khResetForm();
     khEditId = r.id;
     khEditKeys = { phieu: r.phieu_key || null, truoc: r.cccd_truoc_key || null, sau: r.cccd_sau_key || null, chandung: r.chan_dung_key || null, camket: r.cam_ket_key || null, phoicu: r.phoi_cu_key || null, phoimoi: r.phoi_moi_key || null, ccbs: r.ccbs_key || null, dkkd: r.dkkd_key || null, nddtruoc: r.ndd_truoc_key || null, nddsau: r.ndd_sau_key || null, gioithieu: r.gioi_thieu_key || null, xacnhan: r.xac_nhan_key || null, khac: (() => { try { return JSON.parse(r.khac_keys || "[]"); } catch (e) { return []; } })(), loi: (() => { try { return JSON.parse(r.loi_keys || "[]"); } catch (e) { return []; } })() };
-    khEditOcrDoc = r.so_giay_to || "";
     $("khPhone").value = r.so_thue_bao || "";
     $("khName").value = r.ten_thue_bao || "";
     $("khDocType").value = r.loai_giay_to || "CCCD";
@@ -17006,7 +16918,7 @@ async function khOpenEdit(id) {
     $("khDocBackBox").classList.toggle("hidden", !isCccd);
     const kept = (key) => key ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh.";
     $("khPhieuInfo").textContent = kept(khEditKeys.phieu);
-    $("khDocFrontInfo").textContent = khEditKeys.truoc ? "Đã có ảnh — chọn lại để thay. Hệ thống sẽ đọc lại OCR nếu đổi ảnh." : "Chưa chọn ảnh.";
+    $("khDocFrontInfo").textContent = khEditKeys.truoc ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh.";
     $("khDocBackInfo").textContent = khEditKeys.sau ? "Đã có ảnh — chọn lại để thay." : (isCccd ? "Chưa chọn ảnh. Chỉ bắt buộc khi loại giấy tờ là CCCD/CC gắn chíp." : "Không cần với Hộ chiếu / VNeID mức 2.");
     $("khPortraitInfo").textContent = kept(khEditKeys.chandung);
     $("khCommitInfo").textContent = khEditKeys.camket ? "Đã có ảnh — chọn lại để thay." : "Không bắt buộc. Ảnh sẽ được đóng dấu ngày giờ chụp.";
@@ -17021,8 +16933,6 @@ async function khOpenEdit(id) {
     $("khGioiThieuInfo").textContent = khEditKeys.gioithieu ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh.";
     $("khXacNhanInfo").textContent = khEditKeys.xacnhan ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh.";
     khSyncLoaiKh();
-    if (r.ocr_trang_thai === "OK") khSetOcr("OK", "✓ OCR khớp (theo hồ sơ đã gửi): đã đọc “" + khNormDoc(r.ocr_so_doc || r.so_giay_to) + "”.");
-    else khSetOcr("CHUA_KIEM_TRA", "Hồ sơ cũ chưa có OCR khớp — hãy tải ảnh mặt trước rồi chạy lại OCR.");
     $("khSubmitBtn").textContent = "💾 Lưu thay đổi";
     $("khCancelEdit").classList.remove("hidden");
     khSyncEsim();
@@ -17093,94 +17003,13 @@ $("khMauXacNhanBtn").addEventListener("click", () => khDownloadMau("xacnhan"));
 $("khMauGioiThieuUpBtn").addEventListener("click", () => khUploadMau("gioithieu"));
 $("khMauXacNhanUpBtn").addEventListener("click", () => khUploadMau("xacnhan"));
 // ---- Ho so KH yeu cau cap lai so di dong ----
-// Form 16 muc (chi anh phoi SIM goc khong bat buoc); danh sach mac dinh
+// Form 15 muc (chi anh phoi SIM goc khong bat buoc); danh sach mac dinh
 // thang hien tai, loc theo thang + tim kiem khong dau; duyet: yeu cau cap
 // nhat lai (bat buoc nhap ghi chu) hoac xu ly phieu (bat buoc nhap ket qua).
 const KC_STATUS_LABEL = { CHO_XU_LY: "Chờ xử lý", CAN_CAP_NHAT: "Cần cập nhật", DA_XU_LY: "Đã xử lý" };
 let kcSmcs = null, kcTruoc = null, kcSau = null, kcPhieu = null, kcCamKet = null, kcPhoiCu = null, kcChanDung = null;
 let kcEditId = null, kcEditKeys = null;
 let kcRows = [];
-let kcOcrStatus = "CHUA_KIEM_TRA", kcOcrText = "", kcOcrDetail = "";
-let kcEditFrontBlob = null, kcEditOcr = { ten: "", dob: "", doc: "" };
-// Chuan hoa ten de doi chieu OCR: bo dau, viet hoa, D->D, gom khoang trang.
-function kcNormText(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/Đ/g, "D").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim(); }
-function kcSetOcr(status, text) {
-  kcOcrStatus = status;
-  kcOcrDetail = text;
-  kcUpdateMissing();
-  const box = $("kcOcrBox");
-  if (!box) return;
-  const color = status === "OK" ? "var(--ok)" : status === "DANG_KIEM_TRA" ? "var(--blue-dark)" : status === "CHUA_KIEM_TRA" ? "inherit" : "var(--bad)";
-  box.innerHTML = "<b style='color:" + color + "'>" + esc(text) + "</b>";
-}
-// Anh mat truoc de chay OCR: anh moi chon, neu khong thi anh cu da gui
-// (tai tu R2 khi sua phieu).
-async function kcFrontBlobForOcr() {
-  if (kcTruoc) return kcTruoc.blob;
-  if (kcEditId && kcEditKeys && kcEditKeys.truoc) {
-    if (!kcEditFrontBlob) {
-      const res = await fetch(apiBase + "/api/kh-caplai/" + kcEditId + "/file?slot=truoc", { headers: token ? { Authorization: "Bearer " + token } : {} });
-      if (!res.ok) throw new Error("Không tải được ảnh mặt trước đã gửi");
-      kcEditFrontBlob = await res.blob();
-    }
-    return kcEditFrontBlob;
-  }
-  return null;
-}
-// Doi chieu 3 thong tin voi van ban OCR: ten (bo dau, khop ca cum hoac du
-// cac tu), ngay sinh (chuoi 8 so DDMMYYYY trong dong so), so giay to.
-function kcCheckOcr(text) {
-  const flat = kcNormText(text);
-  const name = kcNormText($("kcName").value);
-  const nameOk = !!name && flat.includes(name);
-  const dob = $("kcDob").value || "";
-  const dobDigits = dob ? dob.slice(8, 10) + dob.slice(5, 7) + dob.slice(0, 4) : "";
-  const dobOk = !!dobDigits && String(text).replace(/\D/g, "").includes(dobDigits);
-  const docNo = khNormDoc($("kcDocNo").value);
-  const docOk = !!docNo && khNormDoc(text).includes(docNo);
-  return { nameOk, dobOk, docOk };
-}
-function kcOcrCandDoc(text) {
-  return (text.match(/[A-Za-z0-9][A-Za-z0-9 \-.]{5,}/g) || []).map((x) => khNormDoc(x)).filter((x) => x.length >= 6).sort((a, b) => b.length - a.length)[0] || khNormDoc(text).slice(0, 20);
-}
-function kcOcrCandDob(text) {
-  const m = String(text).match(/(\d{1,2})[\/\-. ](\d{1,2})[\/\-. ](\d{4})/);
-  return m ? m[1].padStart(2, "0") + "/" + m[2].padStart(2, "0") + "/" + m[3] : "";
-}
-function kcOcrCandName(text) {
-  const lines = String(text).split(/\n/).map((l) => kcNormText(l)).filter((l) => l.length >= 4);
-  const i = lines.findIndex((l) => l.includes("HO VA TEN") || l.includes("FULL NAME"));
-  if (i >= 0 && lines[i + 1]) return lines[i + 1];
-  return lines.filter((l) => /^[A-Z ]+$/.test(l)).sort((a, b) => b.length - a.length)[0] || "";
-}
-async function kcRunOcr() {
-  const name = $("kcName").value.trim();
-  const dob = $("kcDob").value;
-  const docNo = khNormDoc($("kcDocNo").value);
-  if (!name || !dob || !docNo) { kcSetOcr("CHUA_KIEM_TRA", "Hãy nhập đủ họ tên, ngày sinh và số giấy tờ trước khi chạy OCR."); return; }
-  kcSetOcr("DANG_KIEM_TRA", "Đang đọc OCR ảnh mặt trước CCCD/CC/Hộ chiếu…");
-  try {
-    const fb = await kcFrontBlobForOcr();
-    if (!fb) { kcSetOcr("CHUA_KIEM_TRA", "Chưa có ảnh mặt trước CCCD/CC/Hộ chiếu để đọc OCR."); return; }
-    const T = await khLoadTesseract();
-    const res = await T.recognize(fb, "vie+eng");
-    const text = (res && res.data && res.data.text) || "";
-    kcOcrText = text;
-    if (!kcNormText(text) && !khNormDoc(text)) { kcSetOcr("KHONG_DOC_DUOC", "Không đọc được chữ nào từ ảnh. Hãy chụp rõ hơn (đủ sáng, không lóa, giấy tờ nằm trong khung hình) rồi chạy lại OCR."); return; }
-    const c = kcCheckOcr(text);
-    if (c.nameOk && c.dobOk && c.docOk) {
-      kcSetOcr("OK", "✓ OCR khớp cả 3 thông tin: họ tên “" + name + "”, ngày sinh " + kcFmtDate(dob) + ", số giấy tờ “" + docNo + "”.");
-      return;
-    }
-    const bad = [];
-    if (!c.nameOk) bad.push("Họ và tên (đã nhập “" + name + "” — ảnh đọc được “" + (kcOcrCandName(text) || "?") + "”)");
-    if (!c.dobOk) bad.push("Ngày sinh (đã nhập " + kcFmtDate(dob) + (kcOcrCandDob(text) ? " — ảnh đọc được " + kcOcrCandDob(text) : " — ảnh không đọc được ngày sinh") + ")");
-    if (!c.docOk) bad.push("Số giấy tờ (đã nhập “" + docNo + "” — ảnh đọc được “" + kcOcrCandDoc(text) + "”)");
-    kcSetOcr("KHONG_KHOP", "✗ OCR không khớp: " + bad.join("; ") + ". Hãy nhập lại thông tin (hoặc chụp lại ảnh rõ hơn) rồi chạy lại OCR — phiếu chưa gửi được khi OCR chưa khớp.");
-  } catch (e) {
-    kcSetOcr("LOI", "Không chạy được OCR: " + e.message + ". Hãy kiểm tra mạng rồi chạy lại.");
-  }
-}
 function kcHasSmcs() { return !!kcSmcs || !!(kcEditKeys && kcEditKeys.smcs); }
 function kcHasTruoc() { return !!kcTruoc || !!(kcEditKeys && kcEditKeys.truoc); }
 function kcHasSau() { return !!kcSau || !!(kcEditKeys && kcEditKeys.sau); }
@@ -17202,7 +17031,6 @@ function kcMissingItems() {
   if (!$("kcSmcsStatus").value) items.push("Trạng thái số thuê bao trên SMCS");
   if (!kcHasSmcs()) items.push("Ảnh tra cứu thông tin trên SMCS");
   if (!kcHasTruoc()) items.push("Ảnh chụp CCCD mặt trước");
-  if (kcOcrStatus !== "OK") items.push("Kiểm tra OCR khớp họ tên, ngày sinh, số giấy tờ");
   if (!kcHasSau()) items.push("Ảnh chụp CCCD mặt sau");
   if (!kcHasPhieu()) items.push("Ảnh chụp phiếu yêu cầu");
   if (!kcHasCamKet()) items.push("Ảnh chụp bản cam kết");
@@ -17231,35 +17059,17 @@ function kcResetForm() {
   $("kcChanDungInfo").textContent = "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
   kcSmcs = kcTruoc = kcSau = kcPhieu = kcCamKet = kcPhoiCu = kcChanDung = null;
   kcEditId = null; kcEditKeys = null;
-  kcEditFrontBlob = null; kcEditOcr = { ten: "", dob: "", doc: "" };
-  kcOcrText = "";
-  kcSetOcr("CHUA_KIEM_TRA", "Chưa kiểm tra OCR. Hãy tải ảnh mặt trước CCCD/CC/Hộ chiếu để hệ thống đọc và đối chiếu họ tên, ngày sinh, số giấy tờ.");
   $("kcSubmitBtn").textContent = "📤 Gửi phiếu";
   $("kcCancelEdit").classList.add("hidden");
   kcUpdateMissing();
 }
 $("kcSmcs").addEventListener("change", async () => { kcSmcs = await khPickPlain($("kcSmcs"), $("kcSmcsInfo")); kcUpdateMissing(); });
-$("kcTruoc").addEventListener("change", async () => {
-  kcTruoc = await khPickStamped($("kcTruoc"), $("kcTruocInfo"));
-  if (kcTruoc) kcRunOcr();
-  else kcSetOcr("CHUA_KIEM_TRA", "Chưa có ảnh mặt trước CCCD/CC/Hộ chiếu để đọc OCR.");
-  kcUpdateMissing();
-});
+$("kcTruoc").addEventListener("change", async () => { kcTruoc = await khPickStamped($("kcTruoc"), $("kcTruocInfo")); kcUpdateMissing(); });
 $("kcSau").addEventListener("change", async () => { kcSau = await khPickStamped($("kcSau"), $("kcSauInfo")); kcUpdateMissing(); });
 $("kcPhieu").addEventListener("change", async () => { kcPhieu = await khPickPlain($("kcPhieu"), $("kcPhieuInfo")); kcUpdateMissing(); });
 $("kcCamKet").addEventListener("change", async () => { kcCamKet = await khPickStamped($("kcCamKet"), $("kcCamKetInfo")); kcUpdateMissing(); });
 $("kcPhoiCu").addEventListener("change", async () => { kcPhoiCu = await khPickPlain($("kcPhoiCu"), $("kcPhoiCuInfo")); kcUpdateMissing(); });
 $("kcChanDung").addEventListener("change", async () => { kcChanDung = await khPickStamped($("kcChanDung"), $("kcChanDungInfo")); kcUpdateMissing(); });
-// Đổi 1 trong 3 thông tin đối chiếu thì chạy lại OCR (nếu đã có ảnh mặt
-// trước); chưa có ảnh mà đang sửa phiếu cũ thì nhắc chạy lại sau.
-[["kcName", "ten"], ["kcDob", "dob"], ["kcDocNo", "doc"]].forEach(([id, key]) => {
-  $(id).addEventListener("change", () => {
-    kcUpdateMissing();
-    if (kcTruoc) kcRunOcr();
-    else if (kcEditId && kcEditOcr[key] && $(id).value !== kcEditOcr[key]) kcSetOcr("CHUA_KIEM_TRA", "Đã đổi thông tin — hãy bấm “Chạy lại OCR” để đọc lại từ ảnh mặt trước đã gửi.");
-  });
-});
-$("kcOcrBtn").addEventListener("click", () => kcRunOcr());
 $("kcSubmitBtn").addEventListener("click", async () => {
   const phone = $("kcPhone").value.replace(/\D/g, "");
   const name = $("kcName").value.trim();
@@ -17285,7 +17095,6 @@ $("kcSubmitBtn").addEventListener("click", async () => {
   if (!kcHasChanDung()) { setMsg($("kcMsg"), "Hãy tải ảnh chụp chân dung KH.", false); return; }
   if (!note) { setMsg($("kcMsg"), "Hãy nhập ghi chú.", false); return; }
   if (!ccbs) { setMsg($("kcMsg"), "Hãy nhập User CCBS của NVKD.", false); return; }
-  if (kcOcrStatus !== "OK") { setMsg($("kcMsg"), "Chưa gửi được phiếu: " + kcOcrDetail, false); return; }
   $("kcSubmitBtn").disabled = true;
   try {
     const fd = new FormData();
@@ -17298,10 +17107,6 @@ $("kcSubmitBtn").addEventListener("click", async () => {
     fd.append("trang_thai_smcs", smcsStatus);
     fd.append("ghi_chu", note);
     fd.append("user_ccbs", ccbs);
-    fd.append("ocr_trang_thai", kcOcrStatus);
-    fd.append("ocr_ten_kh", kcNormText(name));
-    fd.append("ocr_ngay_sinh", dob);
-    fd.append("ocr_so_doc", khNormDoc(docNo));
     if (kcSmcs) fd.append("smcs", kcSmcs.blob, "smcs.jpg");
     if (kcTruoc) fd.append("cccd_truoc", kcTruoc.blob, "truoc.jpg");
     if (kcSau) fd.append("cccd_sau", kcSau.blob, "sau.jpg");
@@ -17387,7 +17192,6 @@ async function kcOpenDetail(id) {
       "<tr><td><b>Mã HRM NV</b></td><td>" + esc(r.ma_hrm || "—") + "</td></tr>" +
       "<tr><td><b>Tên NV</b></td><td>" + esc(r.created_by_ten || "") + "</td></tr>" +
       "<tr><td><b>Trạng thái xử lý</b></td><td>" + kcStatusPill(r.trang_thai) + "</td></tr>" +
-      (r.ocr_trang_thai ? "<tr><td><b>OCR mặt trước</b></td><td>" + (r.ocr_trang_thai === "OK" ? "<span class='pill ok'>✓ OK</span>" : esc(r.ocr_trang_thai)) + (r.ocr_ten_kh ? " — họ tên “" + esc(r.ocr_ten_kh) + "”" : "") + (r.ocr_ngay_sinh ? ", sinh " + esc(kcFmtDate(r.ocr_ngay_sinh)) : "") + (r.ocr_so_doc ? ", số “" + esc(r.ocr_so_doc) + "”" : "") + "</td></tr>" : "") +
       (r.yeu_cau_ghi_chu ? "<tr><td><b>Yêu cầu cập nhật</b></td><td>" + esc(r.yeu_cau_ghi_chu) + "</td></tr>" : "") +
       (r.ket_qua_xu_ly ? "<tr><td><b>Kết quả xử lý</b></td><td>" + esc(r.ket_qua_xu_ly) + "</td></tr>" : "") +
       "<tr><td><b>Ảnh tra cứu SMCS</b></td><td>" + (r.smcs_key ? slotBtn("smcs", "Xem ảnh") : "—") + "</td></tr>" +
@@ -17523,10 +17327,6 @@ async function kcOpenEdit(id) {
     $("kcCamKetInfo").textContent = kcEditKeys.camket ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
     $("kcPhoiCuInfo").textContent = kcEditKeys.phoicu ? "Đã có ảnh — chọn lại để thay." : "Không bắt buộc (nếu có).";
     $("kcChanDungInfo").textContent = kcEditKeys.chandung ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh. Ảnh sẽ được đóng dấu ngày giờ chụp.";
-    kcEditOcr = { ten: r.ten_kh || "", dob: (r.ngay_sinh || "").slice(0, 10), doc: r.so_giay_to || "" };
-    kcEditFrontBlob = null;
-    if (r.ocr_trang_thai === "OK") kcSetOcr("OK", "✓ OCR khớp (theo phiếu đã gửi): họ tên “" + (r.ten_kh || "") + "”, ngày sinh " + kcFmtDate(r.ngay_sinh) + ", số giấy tờ “" + khNormDoc(r.so_giay_to) + "”.");
-    else kcSetOcr("CHUA_KIEM_TRA", "Phiếu cũ chưa có OCR khớp — hãy tải ảnh mặt trước rồi chạy lại OCR.");
     $("kcSubmitBtn").textContent = "💾 Lưu thay đổi";
     $("kcCancelEdit").classList.remove("hidden");
     kcUpdateMissing();
@@ -17602,76 +17402,11 @@ $("kcMauCamKetUpBtn").addEventListener("click", () => kcUploadMau("camket"));
 let ktPhieu = null, ktCamKet = null, ktTruoc = null, ktSau = null, ktChanDung = null, ktPhoiCu = null, ktKhac = [];
 let ktEditId = null, ktEditKeys = null;
 let ktRows = [];
-let ktOcrStatus = "CHUA_KIEM_TRA", ktOcrText = "", ktOcrDetail = "";
-let ktEditOcr = { ten: "", dob: "", doc: "" };
-let ktEditFrontBlob = null;
 const KT_DOC_LABELS = { CCCD: "CCCD/CC gắn chíp", HO_CHIEU: "Hộ chiếu", VNEID: "VNeID mức 2" };
 function ktStatusPill(st) {
   if (st === "DA_DUYET") return "<span class='pill ok'>✓ Đã duyệt</span>";
   if (st === "HUY_DUYET") return "<span class='pill bad'>✕ Hủy duyệt</span>";
   return "<span class='pill'>Chờ duyệt</span>";
-}
-function ktSetOcr(status, text) {
-  ktOcrStatus = status;
-  ktOcrDetail = text;
-  ktUpdateMissing();
-  const box = $("ktOcrBox");
-  if (!box) return;
-  const color = status === "OK" ? "var(--ok)" : status === "DANG_KIEM_TRA" ? "var(--blue-dark)" : status === "CHUA_KIEM_TRA" ? "inherit" : "var(--bad)";
-  box.innerHTML = "<b style='color:" + color + "'>" + esc(text) + "</b>";
-}
-async function ktFrontBlobForOcr() {
-  if (ktTruoc) return ktTruoc.blob;
-  if (ktEditId && ktEditKeys && ktEditKeys.truoc) {
-    if (!ktEditFrontBlob) {
-      const res = await fetch(apiBase + "/api/kh-tttb/" + ktEditId + "/file?slot=truoc", { headers: token ? { Authorization: "Bearer " + token } : {} });
-      if (!res.ok) throw new Error("Không tải được ảnh mặt trước đã gửi");
-      ktEditFrontBlob = await res.blob();
-    }
-    return ktEditFrontBlob;
-  }
-  return null;
-}
-// Doi chieu 3 thong tin voi van ban OCR (giong cap lai so): ten (bo dau,
-// khop ca cum), ngay sinh (chuoi 8 so DDMMYYYY trong dong so), so giay to.
-function ktCheckOcr(text) {
-  const flat = kcNormText(text);
-  const name = kcNormText($("ktName").value);
-  const nameOk = !!name && flat.includes(name);
-  const dob = $("ktDob").value || "";
-  const dobDigits = dob ? dob.slice(8, 10) + dob.slice(5, 7) + dob.slice(0, 4) : "";
-  const dobOk = !!dobDigits && String(text).replace(/\D/g, "").includes(dobDigits);
-  const docNo = khNormDoc($("ktDocNo").value);
-  const docOk = !!docNo && khNormDoc(text).includes(docNo);
-  return { nameOk, dobOk, docOk };
-}
-async function ktRunOcr() {
-  const name = $("ktName").value.trim();
-  const dob = $("ktDob").value;
-  const docNo = khNormDoc($("ktDocNo").value);
-  if (!name || !dob || !docNo) { ktSetOcr("CHUA_KIEM_TRA", "Hãy nhập đủ họ tên, ngày sinh và số giấy tờ trước khi chạy OCR."); return; }
-  ktSetOcr("DANG_KIEM_TRA", "Đang đọc OCR ảnh mặt trước CCCD/CC/Hộ chiếu…");
-  try {
-    const fb = await ktFrontBlobForOcr();
-    if (!fb) { ktSetOcr("CHUA_KIEM_TRA", "Chưa có ảnh mặt trước CCCD/CC/Hộ chiếu để đọc OCR."); return; }
-    const T = await khLoadTesseract();
-    const res = await T.recognize(fb, "vie+eng");
-    const text = (res && res.data && res.data.text) || "";
-    ktOcrText = text;
-    if (!kcNormText(text) && !khNormDoc(text)) { ktSetOcr("KHONG_DOC_DUOC", "Không đọc được chữ nào từ ảnh. Hãy chụp rõ hơn (đủ sáng, không lóa, giấy tờ nằm trong khung hình) rồi chạy lại OCR."); return; }
-    const c = ktCheckOcr(text);
-    if (c.nameOk && c.dobOk && c.docOk) {
-      ktSetOcr("OK", "✓ OCR khớp cả 3 thông tin: họ tên “" + name + "”, ngày sinh " + kcFmtDate(dob) + ", số giấy tờ “" + docNo + "”.");
-      return;
-    }
-    const bad = [];
-    if (!c.nameOk) bad.push("Họ và tên (đã nhập “" + name + "” — ảnh đọc được “" + (kcOcrCandName(text) || "?") + "”)");
-    if (!c.dobOk) bad.push("Ngày sinh (đã nhập " + kcFmtDate(dob) + (kcOcrCandDob(text) ? " — ảnh đọc được " + kcOcrCandDob(text) : " — ảnh không đọc được ngày sinh") + ")");
-    if (!c.docOk) bad.push("Số giấy tờ (đã nhập “" + docNo + "” — ảnh đọc được “" + kcOcrCandDoc(text) + "”)");
-    ktSetOcr("KHONG_KHOP", "✗ OCR không khớp: " + bad.join("; ") + ". Hãy nhập lại thông tin (hoặc chụp lại ảnh rõ hơn) rồi chạy lại OCR — phiếu chưa gửi được khi OCR chưa khớp.");
-  } catch (e) {
-    ktSetOcr("LOI", "Không chạy được OCR: " + e.message + ". Hãy kiểm tra mạng rồi chạy lại.");
-  }
 }
 function ktHasPhieu() { return !!ktPhieu || !!(ktEditKeys && ktEditKeys.phieu); }
 function ktHasCamKet() { return !!ktCamKet || !!(ktEditKeys && ktEditKeys.camket); }
@@ -17698,7 +17433,6 @@ function ktMissingItems() {
   if (!ktHasPhieu()) items.push("Ảnh phiếu yêu cầu cập nhật TTTB");
   if (!ktHasCamKet()) items.push("Ảnh bản cam kết của KH");
   if (!ktHasTruoc()) items.push("Ảnh mặt trước CCCD/CC/Hộ chiếu");
-  if (ktOcrStatus !== "OK") items.push("Kiểm tra OCR khớp họ tên, ngày sinh, số giấy tờ");
   if (ktIsCccd() && !ktHasSau()) items.push("Ảnh mặt sau CCCD/CC");
   if (!ktHasChanDung()) items.push("Ảnh chân dung của KH");
   if (!ktHasPhoiCu()) items.push("Ảnh phôi SIM gốc");
@@ -17728,36 +17462,18 @@ function ktResetForm() {
   ktPhieu = ktCamKet = ktTruoc = ktSau = ktChanDung = ktPhoiCu = null;
   ktKhac = [];
   ktEditId = null; ktEditKeys = null;
-  ktEditFrontBlob = null; ktEditOcr = { ten: "", dob: "", doc: "" };
-  ktOcrText = "";
-  ktSetOcr("CHUA_KIEM_TRA", "Chưa kiểm tra OCR. Hãy tải ảnh mặt trước CCCD/CC/Hộ chiếu để hệ thống đọc và đối chiếu họ tên, ngày sinh, số giấy tờ.");
   $("ktSubmitBtn").textContent = "📤 Gửi phiếu";
   $("ktCancelEdit").classList.add("hidden");
   ktSyncDocType();
 }
 $("ktPhieu").addEventListener("change", async () => { ktPhieu = await khPickStamped($("ktPhieu"), $("ktPhieuInfo")); ktUpdateMissing(); });
 $("ktCamKet").addEventListener("change", async () => { ktCamKet = await khPickStamped($("ktCamKet"), $("ktCamKetInfo")); ktUpdateMissing(); });
-$("ktTruoc").addEventListener("change", async () => {
-  ktTruoc = await khPickStamped($("ktTruoc"), $("ktTruocInfo"));
-  if (ktTruoc) ktRunOcr();
-  else ktSetOcr("CHUA_KIEM_TRA", "Chưa có ảnh mặt trước CCCD/CC/Hộ chiếu để đọc OCR.");
-  ktUpdateMissing();
-});
+$("ktTruoc").addEventListener("change", async () => { ktTruoc = await khPickStamped($("ktTruoc"), $("ktTruocInfo")); ktUpdateMissing(); });
 $("ktSau").addEventListener("change", async () => { ktSau = await khPickStamped($("ktSau"), $("ktSauInfo")); ktUpdateMissing(); });
 $("ktChanDung").addEventListener("change", async () => { ktChanDung = await khPickStamped($("ktChanDung"), $("ktChanDungInfo")); ktUpdateMissing(); });
 $("ktPhoiCu").addEventListener("change", async () => { ktPhoiCu = await khPickStamped($("ktPhoiCu"), $("ktPhoiCuInfo")); ktUpdateMissing(); });
 $("ktKhac").addEventListener("change", async () => { ktKhac = await khPickMulti($("ktKhac"), $("ktKhacInfo"), { stampImages: true, allowPdf: true, max: 10 }); ktUpdateMissing(); });
-// Đổi 1 trong 3 thông tin đối chiếu thì chạy lại OCR (nếu đã có ảnh mặt
-// trước); chưa có ảnh mà đang sửa phiếu cũ thì nhắc chạy lại sau.
-[["ktName", "ten"], ["ktDob", "dob"], ["ktDocNo", "doc"]].forEach(([id, key]) => {
-  $(id).addEventListener("change", () => {
-    ktUpdateMissing();
-    if (ktTruoc) ktRunOcr();
-    else if (ktEditId && ktEditOcr[key] && $(id).value !== ktEditOcr[key]) ktSetOcr("CHUA_KIEM_TRA", "Đã đổi thông tin — hãy bấm “Chạy lại OCR” để đọc lại từ ảnh mặt trước đã gửi.");
-  });
-});
 $("ktDocType").addEventListener("change", () => ktSyncDocType());
-$("ktOcrBtn").addEventListener("click", () => ktRunOcr());
 $("ktSubmitBtn").addEventListener("click", async () => {
   const phone = $("ktPhone").value.replace(/\D/g, "");
   const name = $("ktName").value.trim();
@@ -17779,7 +17495,6 @@ $("ktSubmitBtn").addEventListener("click", async () => {
   if (ktKhac.length > 10) { setMsg($("ktMsg"), "Giấy tờ khác tối đa 10 file.", false); return; }
   if (!note) { setMsg($("ktMsg"), "Hãy nhập ghi chú.", false); return; }
   if (!$("ktConfirm").checked) { setMsg($("ktMsg"), "Hãy tích vào ô xác nhận thông tin chính xác thì mới gửi được phiếu.", false); return; }
-  if (ktOcrStatus !== "OK") { setMsg($("ktMsg"), "Chưa gửi được phiếu: " + ktOcrDetail, false); return; }
   $("ktSubmitBtn").disabled = true;
   try {
     const fd = new FormData();
@@ -17789,10 +17504,6 @@ $("ktSubmitBtn").addEventListener("click", async () => {
     fd.append("so_giay_to", docNo);
     fd.append("ngay_sinh", dob);
     fd.append("ghi_chu", note);
-    fd.append("ocr_trang_thai", ktOcrStatus);
-    fd.append("ocr_ten_kh", kcNormText(name));
-    fd.append("ocr_ngay_sinh", dob);
-    fd.append("ocr_so_doc", khNormDoc(docNo));
     if (ktPhieu) fd.append("phieu", ktPhieu.blob, "phieu.jpg");
     if (ktCamKet) fd.append("cam_ket", ktCamKet.blob, "camket.jpg");
     if (ktTruoc) fd.append("cccd_truoc", ktTruoc.blob, "truoc.jpg");
@@ -17873,7 +17584,6 @@ async function ktOpenDetail(id) {
       "<tr><td><b>Mã HRM NV</b></td><td>" + esc(r.ma_hrm || "—") + "</td></tr>" +
       "<tr><td><b>Tên NV</b></td><td>" + esc(r.created_by_ten || "") + "</td></tr>" +
       "<tr><td><b>Trạng thái phê duyệt</b></td><td>" + ktStatusPill(r.trang_thai) + "</td></tr>" +
-      (r.ocr_trang_thai ? "<tr><td><b>OCR mặt trước</b></td><td>" + (r.ocr_trang_thai === "OK" ? "<span class='pill ok'>✓ OK</span>" : esc(r.ocr_trang_thai)) + (r.ocr_ten_kh ? " — họ tên “" + esc(r.ocr_ten_kh) + "”" : "") + (r.ocr_ngay_sinh ? ", sinh " + esc(kcFmtDate(r.ocr_ngay_sinh)) : "") + (r.ocr_so_doc ? ", số “" + esc(r.ocr_so_doc) + "”" : "") + "</td></tr>" : "") +
       (r.ly_do_huy ? "<tr><td><b>Lý do hủy duyệt</b></td><td>" + esc(r.ly_do_huy) + "</td></tr>" : "") +
       "<tr><td><b>Phiếu yêu cầu</b></td><td>" + (r.phieu_key ? slotBtn("phieu", "Xem ảnh") : "—") + "</td></tr>" +
       "<tr><td><b>Bản cam kết</b></td><td>" + (r.cam_ket_key ? slotBtn("camket", "Xem ảnh") : "—") + "</td></tr>" +
@@ -18002,10 +17712,6 @@ async function ktOpenEdit(id) {
     let khacN = 0;
     try { khacN = (JSON.parse(r.khac_keys || "[]") || []).length; } catch (e) { khacN = 0; }
     $("ktKhacInfo").textContent = khacN ? ("Đã có " + khacN + " file — chọn lại để thay toàn bộ.") : "Không bắt buộc — tối đa 10 file (ảnh hoặc PDF). Ảnh sẽ được đóng dấu ngày giờ chụp.";
-    ktEditOcr = { ten: r.ten_thue_bao || "", dob: (r.ngay_sinh || "").slice(0, 10), doc: r.so_giay_to || "" };
-    ktEditFrontBlob = null;
-    if (r.ocr_trang_thai === "OK") ktSetOcr("OK", "✓ OCR khớp (theo phiếu đã gửi): họ tên “" + (r.ten_thue_bao || "") + "”, ngày sinh " + kcFmtDate(r.ngay_sinh) + ", số giấy tờ “" + khNormDoc(r.so_giay_to) + "”.");
-    else ktSetOcr("CHUA_KIEM_TRA", "Phiếu cũ chưa có OCR khớp — hãy tải ảnh mặt trước rồi chạy lại OCR.");
     $("ktSubmitBtn").textContent = "💾 Lưu thay đổi";
     $("ktCancelEdit").classList.remove("hidden");
     ktSyncDocType();
