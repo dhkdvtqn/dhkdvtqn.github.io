@@ -1596,11 +1596,6 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
               <b id="ovPssl">—</b>
               <div class="kpi-deltas"><span class="delta" id="ovPsslMom"></span><span class="delta" id="ovPsslPlan"></span></div>
             </div>
-            <div class="ov-kpi" id="kpiPlan" style="--kc:#8b5cf6">
-              <div class="kpi-label">🎯 Tỷ lệ hoàn thành kế hoạch PSSL</div>
-              <b id="ovPlanPct">—</b>
-              <div class="kpi-deltas"><span class="delta flat" id="ovPlanSub">lũy kế đến hôm nay</span></div>
-            </div>
           </div>
           <div class="ov-kpis" id="ovKpisExtra">
             <div class="ov-kpi" style="--kc:#0ea5e9">
@@ -11865,8 +11860,6 @@ function renderOvKpis(d) {
   const pp = $("ovPsslPlan");
   if (p.ty_le == null) { pp.className = "delta flat"; pp.textContent = "chưa giao KH"; pp.title = ""; }
   else { pp.className = "delta " + (p.ty_le >= 100 ? "up" : "flat"); pp.textContent = "đạt " + fmtPct2(p.ty_le) + " KH"; pp.title = "Kế hoạch: " + fmtInt(p.ke_hoach) + " kênh"; }
-  $("ovPlanPct").textContent = p.ty_le == null ? "—" : fmtPct2(p.ty_le);
-  $("ovPlanSub").textContent = p.ke_hoach > 0 ? fmtInt(p.count) + "/" + fmtInt(p.ke_hoach) + " kênh · lũy kế" : "chưa giao kế hoạch kỳ này";
   $("ovDuqScale").textContent = fmtInt(u.quy_mo) + " điểm";
   const dnEl = $("ovDuqNew"), duqNew = d.duq_new;
   if (!duqNew || !duqNew.has_table || duqNew.count == null) {
