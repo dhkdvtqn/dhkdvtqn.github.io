@@ -2136,6 +2136,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
             <div style="margin-left:auto"><button class="btn danger" type="button" id="uDelSel" title="Xóa các người dùng đã đánh dấu">Xóa</button></div>
           </div>
           <div class="tbl-wrap"><table class="data stacked"><thead><tr><th><input type="checkbox" id="uSelAll" title="Đánh dấu tất cả" /></th><th data-sort="ma_kenh">Mã kênh</th><th data-sort="ho_ten">Họ tên / điểm bán</th><th data-sort="username">User</th><th data-sort="so_eload">Số Eload</th><th data-sort="so_vi">Số Ví</th><th data-sort="don_vi">Đơn vị</th><th data-sort="toado">Tọa độ điểm bán</th><th data-sort="ten_nv">Nhân viên quản lý</th><th data-sort="sdt_nv">SĐT NV quản lý</th><th data-sort="ma_hrm">Mã HRM</th><th data-sort="leader">Lãnh đạo phụ trách</th><th data-sort="loai_kenh">Loại kênh bán</th><th data-sort="can_import">Import</th><th></th></tr></thead><tbody id="usersBody"><tr><td colspan="15">Đang tải…</td></tr></tbody></table></div>
+          <div class="pager" id="usersPager"></div>
           <div class="card hidden" id="syncKbCard" style="margin-top:18px">
             <h3 style="margin:0 0 8px;color:var(--blue-dark)">🔄 Đồng bộ kênh bán hàng từ bảng kênh bán đã import</h3>
             <p class="desc">Đồng bộ sẽ <b>thay thế toàn bộ</b> danh sách điểm bán ở trên theo bảng kênh bán của tháng đã chọn: điểm có trong bảng mới thì tạo mới (mật khẩu <code class="inl">Vnpt@2026</code>) hoặc cập nhật tên, đơn vị, loại kênh, số Eload, tọa độ; mã kênh không có trong bảng mới thì <b>xóa tài khoản</b>. Mã kênh của tài khoản lấy từ cột <b>ID điểm bán HRM</b> (trống thì lấy Mã điểm bán, rồi IDDAILY). Chỉ admin thực hiện được.</p>
@@ -12663,6 +12664,8 @@ async function loadUsers() {
 let userSel = new Set();
 /* Sap xep bang nguoi dung: bam tieu de cot de sap xep tang/giam dan; o trong luon xep cuoi */
 let userSort = { key: null, dir: 1 };
+let userPage = 1;
+const USER_PAGE_SIZE = 20;
 function userSortVal(u, k) {
   switch (k) {
     case "ma_kenh": return u.ma_kenh || "";
@@ -12722,7 +12725,10 @@ function renderUsers() {
     });
   }
   if ($("userCount")) $("userCount").textContent = "Hiển thị " + list.length + " / " + usersCache.length + " điểm bán";
-  $("usersBody").innerHTML = list.map((u) =>
+  const userPages = Math.max(1, Math.ceil(list.length / USER_PAGE_SIZE));
+  const page = Math.min(userPage, userPages); userPage = page;
+  const pageList = list.slice((page - 1) * USER_PAGE_SIZE, page * USER_PAGE_SIZE);
+  $("usersBody").innerHTML = pageList.map((u) =>
       "<tr><td><input type='checkbox' data-user-sel='" + u.id + "'" + (userSel.has(u.id) ? " checked" : "") + " title='Đánh dấu để xóa hoặc gán/gỡ module' /></td><td data-label='Mã kênh'>" + esc(u.ma_kenh) + "</td><td data-label='Họ tên / điểm bán' class='cell-name'><b>" + esc(u.ho_ten) + "</b></td><td data-label='User'>" + esc(u.username) + "</td>" +
       "<td data-label='Số Eload'>" + esc(u.so_eload) + "</td><td data-label='Số Ví'>" + esc(u.so_vi) + "</td>" +
       "<td data-label='Đơn vị'>" + esc(u.don_vi_ten) + "</td>" +
@@ -12746,10 +12752,11 @@ function renderUsers() {
   }));
   refreshUserSelUI();
   refreshUserSortUI();
+  khRenderPager($("usersPager"), page, userPages, list.length, (p) => { userPage = p; renderUsers(); });
 }
-$("userUnitFilter").addEventListener("change", renderUsers);
-$("userLoaiKenhFilter").addEventListener("change", renderUsers);
-$("userSearch").addEventListener("input", renderUsers);
+$("userUnitFilter").addEventListener("change", () => { userPage = 1; renderUsers(); });
+$("userLoaiKenhFilter").addEventListener("change", () => { userPage = 1; renderUsers(); });
+$("userSearch").addEventListener("input", () => { userPage = 1; renderUsers(); });
 /* ---- Dong bo kenh ban tu bang kenh ban da import (admin/subadmin) ---- */
 async function loadSyncKbTables() {
   const card = $("syncKbCard");
@@ -12870,6 +12877,7 @@ document.querySelector("#usersBody").closest("table").querySelectorAll("th[data-
     const k = th.dataset.sort;
     if (userSort.key === k) userSort.dir = -userSort.dir;
     else { userSort.key = k; userSort.dir = 1; }
+    userPage = 1;
     renderUsers();
   });
 });
