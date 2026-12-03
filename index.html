@@ -10063,8 +10063,9 @@ function normKbKey(s) {
         </section>
 
         <section class="panel hidden" id="panel-kh-sim">
-          <h2>📱 Hồ sơ KH yêu cầu thay SIM</h2>
+          <div class="panel-head"><h2>📱 Hồ sơ KH yêu cầu thay SIM</h2><button class="btn blue" type="button" id="khSimCreateBtn">＋ Tạo mới</button></div>
           <p class="desc" style="color:#dc2626;font-weight:700">Các đơn vị lưu ý: Phòng ĐHKD chỉ nhận hỗ trợ thay SIM đối với các trường hợp khi NVKD/GDV thay SIM cho khách hàng nhưng bị lỗi trên hệ thống và bắt buộc KH phải có đầy đủ giấy tờ tùy thân để chứng minh thông tin chính chủ. Trường hợp KH không có giấy tờ tùy thân, Phòng ĐHKD sẽ không hỗ trợ thay SIM. Trân trọng cảm ơn!</p>
+          <div class="modal-back hidden" id="khSimFormBack"><div class="modal wide" role="dialog"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px"><h3 id="khSimFormTitle" style="margin:0">Gửi hồ sơ thay SIM</h3><button class="btn gray" type="button" id="khSimFormClose">✕ Đóng</button></div>
           <form id="khSimForm" class="form-grid" onsubmit="return false;">
             <div><label>Số thuê bao di động (*)</label><input id="khPhone" inputmode="tel" placeholder="Nhập đủ 10 chữ số — VD: 0912345678" required /></div>
             <div><label>Loại KH (*)</label><select id="khLoaiKh"><option value="KHCN" selected>Khách hàng cá nhân (KHCN)</option><option value="KHDN">Khách hàng doanh nghiệp (KHDN)</option></select></div>
@@ -10103,6 +10104,7 @@ function normKbKey(s) {
               </div>
             </div>
           </form>
+          <div id="khSimFormMsg" style="margin-top:10px"></div></div></div>
           <div id="khSimMsg"></div>
           <h3 style="margin:20px 0 8px;color:var(--blue-dark)">Hồ sơ đã gửi</h3>
           <input id="khSimSearch" placeholder="Tìm theo SĐT, số giấy tờ hoặc tên khách hàng…" style="margin-bottom:6px" />
@@ -10111,8 +10113,9 @@ function normKbKey(s) {
         </section>
 
         <section class="panel hidden" id="panel-kh-tttb">
-          <h2>📝 Hồ sơ KH yêu cầu cập nhật TTTB</h2>
+          <div class="panel-head"><h2>📝 Hồ sơ KH yêu cầu cập nhật TTTB</h2><button class="btn blue" type="button" id="ktCreateBtn">＋ Tạo mới</button></div>
           <p class="desc" style="color:var(--ok)">Đây là công cụ hỗ trợ các bạn NVKD/GDV lưu trữ hồ sơ khi thực hiện nghiệp vụ Cập nhật TTTB cho khách hàng trên Web CCBS hoặc trên OneBSS. Do vậy, để đảm bảo hồ sơ lưu trữ được hợp lệ, phục vụ cho công tác hậu kiểm và giải quyết khiếu nại (nếu có), yêu cầu NVKD/GDV phải thực hiện cập nhật thông tin chính xác và chịu trách nhiệm với toàn bộ hồ sơ upload lên hệ thống. Toàn bộ hồ sơ sẽ được hậu kiểm định kỳ hoặc đột xuất. Tất cả các trường hợp hồ sơ không hợp lệ sẽ có thông báo nhắc nhở bằng văn bản và yêu cầu hoàn thiện khắc phục.</p>
+          <div class="modal-back hidden" id="ktFormBack"><div class="modal wide" role="dialog"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px"><h3 id="ktFormTitle" style="margin:0">Gửi phiếu cập nhật TTTB</h3><button class="btn gray" type="button" id="ktFormClose">✕ Đóng</button></div>
           <form id="ktForm" class="form-grid" onsubmit="return false;">
             <div><label>Số thuê bao (*)</label><input id="ktPhone" inputmode="tel" placeholder="Nhập đủ 10 chữ số — VD: 0912345678" required /></div>
             <div><label>Họ tên thuê bao (*)</label><input id="ktName" placeholder="Họ tên khách hàng" required /></div>
@@ -10136,6 +10139,7 @@ function normKbKey(s) {
               </div>
             </div>
           </form>
+          <div id="ktFormMsg" style="margin-top:10px"></div></div></div>
           <div id="ktMsg"></div>
           <h3 style="margin:20px 0 8px;color:var(--blue-dark)">Phiếu hồ sơ đã gửi</h3>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
@@ -10147,7 +10151,8 @@ function normKbKey(s) {
         </section>
 
         <section class="panel hidden" id="panel-kh-caplai">
-          <h2>📞 Hồ sơ KH yêu cầu cấp lại số di động</h2>
+          <div class="panel-head"><h2>📞 Hồ sơ KH yêu cầu cấp lại số di động</h2><button class="btn blue" type="button" id="kcCreateBtn">＋ Tạo mới</button></div>
+          <div class="modal-back hidden" id="kcFormBack"><div class="modal wide" role="dialog"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px"><h3 id="kcFormTitle" style="margin:0">Gửi phiếu cấp lại số</h3><button class="btn gray" type="button" id="kcFormClose">✕ Đóng</button></div>
           <form id="kcForm" class="form-grid" onsubmit="return false;">
             <div><label>Số thuê bao đề nghị cấp lại (*)</label><input id="kcPhone" inputmode="tel" placeholder="Nhập đủ 10 chữ số — VD: 0912345678" required /></div>
             <div><label>Họ và tên KH (*)</label><input id="kcName" placeholder="Họ tên khách hàng" required /></div>
@@ -10174,6 +10179,7 @@ function normKbKey(s) {
               </div>
             </div>
           </form>
+          <div id="kcFormMsg" style="margin-top:10px"></div></div></div>
           <div id="kcMsg"></div>
           <h3 style="margin:20px 0 8px;color:var(--blue-dark)">Phiếu yêu cầu đã gửi</h3>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
@@ -10190,8 +10196,9 @@ function normKbKey(s) {
         </section>
 
         <section class="panel hidden" id="panel-kh-goi">
-          <h2>📦 Hồ sơ KH yêu cầu đăng ký gói cước/nâng gói cước</h2>
+          <div class="panel-head"><h2>📦 Hồ sơ KH yêu cầu đăng ký gói cước/nâng gói cước</h2><button class="btn blue" type="button" id="kgCreateBtn">＋ Tạo mới</button></div>
           <p class="desc" style="color:var(--ok)">Đây là công cụ hỗ trợ NVKD/GDV số hóa lưu trữ hồ sơ đề nghị đăng ký mới/nâng gói/hạ gói cước của KH. Để thuận tiện cho công tác tra cứu, phục vụ công tác giải quyết khiếu nại (nếu có), đề nghị các NVKD/GDV khi tiếp nhận các yêu cầu đăng ký mới/nâng/hạ gói cước cho KH thì thực hiện upload hồ sơ lên hệ thống để lưu trữ. Lưu ý nhập đầy đủ thông tin và chịu trách nhiệm với toàn bộ thông tin khai báo trên hệ thống.</p>
+          <div class="modal-back hidden" id="kgFormBack"><div class="modal wide" role="dialog"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px"><h3 id="kgFormTitle" style="margin:0">Gửi hồ sơ đăng ký gói</h3><button class="btn gray" type="button" id="kgFormClose">✕ Đóng</button></div>
           <form id="kgForm" class="form-grid" onsubmit="return false;">
             <div><label>Số thuê bao (*)</label><input id="kgPhone" inputmode="tel" placeholder="Nhập đủ 10 chữ số — VD: 0912345678" required /></div>
             <div><label>Giao dịch thực hiện (*)</label><select id="kgGiaoDich" required><option value="">— Chọn giao dịch —</option><option value="Đăng ký mới">Đăng ký mới</option><option value="Nâng gói">Nâng gói</option><option value="Hạ gói">Hạ gói</option><option value="Hủy gói">Hủy gói</option></select></div>
@@ -10206,6 +10213,7 @@ function normKbKey(s) {
               </div>
             </div>
           </form>
+          <div id="kgFormMsg" style="margin-top:10px"></div></div></div>
           <div id="kgMsg"></div>
           <h3 style="margin:20px 0 8px;color:var(--blue-dark)">Hồ sơ đã lưu trữ</h3>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
@@ -10217,8 +10225,9 @@ function normKbKey(s) {
         </section>
 
         <section class="panel hidden" id="panel-kh-huycombo">
-          <h2>🏠 Hồ sơ yêu cầu hủy Home Combo</h2>
+          <div class="panel-head"><h2>🏠 Hồ sơ yêu cầu hủy Home Combo</h2><button class="btn blue" type="button" id="khhCreateBtn">＋ Tạo mới</button></div>
           <p class="desc">Gửi hồ sơ yêu cầu hủy Home Combo của KH. Phiếu do admin hoặc tài khoản được duyệt thẩm định: xử lý hoặc trả lại để bổ sung.</p>
+          <div class="modal-back hidden" id="khhFormBack"><div class="modal wide" role="dialog"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px"><h3 id="khhFormTitle" style="margin:0">Gửi hồ sơ hủy Home Combo</h3><button class="btn gray" type="button" id="khhFormClose">✕ Đóng</button></div>
           <form id="khhForm" class="form-grid" onsubmit="return false;">
             <div><label>Account FiberVNN (*)</label><input id="khhAccount" placeholder="VD: FIBER123456" required /></div>
             <div><label>Số thuê bao chủ nhóm (*)</label><input id="khhSdt" inputmode="tel" placeholder="Nhập đủ 10 chữ số, bắt đầu bằng 0 — VD: 0912345678" required /></div>
@@ -10234,6 +10243,7 @@ function normKbKey(s) {
               </div>
             </div>
           </form>
+          <div id="khhFormMsg" style="margin-top:10px"></div></div></div>
           <div id="khhMsg"></div>
           <h3 style="margin:20px 0 8px;color:var(--blue-dark)">Hồ sơ đã gửi</h3>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
@@ -16879,6 +16889,7 @@ function khResetForm() {
   $("khCancelEdit").classList.add("hidden");
   khSyncEsim();
   khSyncLoaiKh();
+  closeKhSimForm();
 }
 $("khSubmitBtn").addEventListener("click", async () => {
   const phone = $("khPhone").value.replace(/\D/g, "");
@@ -16888,23 +16899,23 @@ $("khSubmitBtn").addEventListener("click", async () => {
   const note = $("khNote").value.trim();
   const seriCu = $("khSeriCu").value.replace(/\D/g, "");
   const seriMoi = $("khSeriMoi").value.replace(/\D/g, "");
-  if (!/^\d{10}$/.test(phone)) { setMsg($("khSimMsg"), "Số thuê bao phải đủ 10 chữ số (VD: 0912345678).", false); return; }
-  if (!name) { setMsg($("khSimMsg"), "Hãy nhập tên thuê bao.", false); return; }
-  if (!docNo) { setMsg($("khSimMsg"), "Hãy nhập số giấy tờ.", false); return; }
-  if (!/^\d{10}$/.test(seriCu)) { setMsg($("khSimMsg"), "Số seri SIM cũ phải là 10 chữ số.", false); return; }
-  if (!/^\d{10}$/.test(seriMoi)) { setMsg($("khSimMsg"), "Số seri SIM mới phải là 10 chữ số.", false); return; }
-  if (!note) { setMsg($("khSimMsg"), "Hãy nhập ghi chú lý do đề nghị thay SIM.", false); return; }
-  if (!khHasPhieu()) { setMsg($("khSimMsg"), "Hãy tải ảnh phiếu yêu cầu thay SIM.", false); return; }
-  if (!khHasFront()) { setMsg($("khSimMsg"), "Hãy tải ảnh mặt trước giấy tờ.", false); return; }
-  if (docType === "CCCD" && !khHasBack()) { setMsg($("khSimMsg"), "CCCD/CC gắn chíp cần đủ ảnh mặt trước và mặt sau.", false); return; }
-  if (!khHasPortrait()) { setMsg($("khSimMsg"), "Hãy tải ảnh chân dung khách hàng.", false); return; }
-  if (!$("khEsim").checked && !khHasPhoiMoi()) { setMsg($("khSimMsg"), "Hãy tải ảnh phôi SIM mới.", false); return; }
-  if (!khHasCcbs()) { setMsg($("khSimMsg"), "Hãy tải ảnh chụp thông tin thuê bao trên CCBS/Employee.", false); return; }
-  if (khIsKhdn() && !khHasDkkd()) { setMsg($("khSimMsg"), "KHDN cần bản scan giấy ĐKKD (PDF).", false); return; }
-  if (khIsKhdn() && !khHasNddTruoc()) { setMsg($("khSimMsg"), "KHDN cần ảnh mặt trước CCCD của người đại diện pháp luật.", false); return; }
-  if (khIsKhdn() && !khHasNddSau()) { setMsg($("khSimMsg"), "KHDN cần ảnh mặt sau CCCD của người đại diện pháp luật.", false); return; }
-  if (!khHasErr()) { setMsg($("khSimMsg"), "Hãy tải ít nhất 1 ảnh chụp lỗi hệ thống.", false); return; }
-  if (!$("khConfirm").checked) { setMsg($("khSimMsg"), "Hãy tích xác nhận thông tin khai báo chính xác trước khi gửi hồ sơ.", false); return; }
+  if (!/^\d{10}$/.test(phone)) { setMsg($("khSimFormMsg"), "Số thuê bao phải đủ 10 chữ số (VD: 0912345678).", false); return; }
+  if (!name) { setMsg($("khSimFormMsg"), "Hãy nhập tên thuê bao.", false); return; }
+  if (!docNo) { setMsg($("khSimFormMsg"), "Hãy nhập số giấy tờ.", false); return; }
+  if (!/^\d{10}$/.test(seriCu)) { setMsg($("khSimFormMsg"), "Số seri SIM cũ phải là 10 chữ số.", false); return; }
+  if (!/^\d{10}$/.test(seriMoi)) { setMsg($("khSimFormMsg"), "Số seri SIM mới phải là 10 chữ số.", false); return; }
+  if (!note) { setMsg($("khSimFormMsg"), "Hãy nhập ghi chú lý do đề nghị thay SIM.", false); return; }
+  if (!khHasPhieu()) { setMsg($("khSimFormMsg"), "Hãy tải ảnh phiếu yêu cầu thay SIM.", false); return; }
+  if (!khHasFront()) { setMsg($("khSimFormMsg"), "Hãy tải ảnh mặt trước giấy tờ.", false); return; }
+  if (docType === "CCCD" && !khHasBack()) { setMsg($("khSimFormMsg"), "CCCD/CC gắn chíp cần đủ ảnh mặt trước và mặt sau.", false); return; }
+  if (!khHasPortrait()) { setMsg($("khSimFormMsg"), "Hãy tải ảnh chân dung khách hàng.", false); return; }
+  if (!$("khEsim").checked && !khHasPhoiMoi()) { setMsg($("khSimFormMsg"), "Hãy tải ảnh phôi SIM mới.", false); return; }
+  if (!khHasCcbs()) { setMsg($("khSimFormMsg"), "Hãy tải ảnh chụp thông tin thuê bao trên CCBS/Employee.", false); return; }
+  if (khIsKhdn() && !khHasDkkd()) { setMsg($("khSimFormMsg"), "KHDN cần bản scan giấy ĐKKD (PDF).", false); return; }
+  if (khIsKhdn() && !khHasNddTruoc()) { setMsg($("khSimFormMsg"), "KHDN cần ảnh mặt trước CCCD của người đại diện pháp luật.", false); return; }
+  if (khIsKhdn() && !khHasNddSau()) { setMsg($("khSimFormMsg"), "KHDN cần ảnh mặt sau CCCD của người đại diện pháp luật.", false); return; }
+  if (!khHasErr()) { setMsg($("khSimFormMsg"), "Hãy tải ít nhất 1 ảnh chụp lỗi hệ thống.", false); return; }
+  if (!$("khConfirm").checked) { setMsg($("khSimFormMsg"), "Hãy tích xác nhận thông tin khai báo chính xác trước khi gửi hồ sơ.", false); return; }
   $("khSubmitBtn").disabled = true;
   try {
     const fd = new FormData();
@@ -16942,7 +16953,7 @@ $("khSubmitBtn").addEventListener("click", async () => {
     khResetForm();
     loadKhSimList();
   } catch (e) {
-    setMsg($("khSimMsg"), e.message, false);
+    setMsg($("khSimFormMsg"), e.message, false);
   }
   $("khSubmitBtn").disabled = !$("khConfirm").checked;
 });
@@ -17227,6 +17238,11 @@ $("khXuLySaveBtn").addEventListener("click", async () => {
 });
 // Mo form sua ho so da duoc yeu cau cap nhat lai: dien san du lieu cu;
 // anh nao khong chon lai thi giu nguyen.
+function openKhSimForm(title) { $("khSimFormTitle").textContent = title; $("khSimFormBack").classList.remove("hidden"); }
+function closeKhSimForm() { $("khSimFormBack").classList.add("hidden"); }
+$("khSimCreateBtn").addEventListener("click", () => { khResetForm(); $("khSimFormMsg").innerHTML = ""; openKhSimForm("Gửi hồ sơ thay SIM"); });
+$("khSimFormClose").addEventListener("click", () => { khResetForm(); });
+$("khSimFormBack").addEventListener("click", (e) => { if (e.target === $("khSimFormBack")) khResetForm(); });
 async function khOpenEdit(id) {
   try {
     const d = await api("/api/kh-sim/" + id);
@@ -17266,8 +17282,8 @@ async function khOpenEdit(id) {
     $("khSubmitBtn").textContent = "💾 Lưu thay đổi";
     $("khCancelEdit").classList.remove("hidden");
     khSyncEsim();
-    setMsg($("khSimMsg"), "Đang sửa hồ sơ #" + r.id + " (đã được yêu cầu cập nhật lại). Ảnh nào không chọn lại sẽ được giữ nguyên.", true);
-    $("khSimForm").scrollIntoView({ behavior: "smooth", block: "start" });
+    setMsg($("khSimFormMsg"), "Đang sửa hồ sơ #" + r.id + " (đã được yêu cầu cập nhật lại). Ảnh nào không chọn lại sẽ được giữ nguyên.", true);
+    openKhSimForm("Sửa hồ sơ thay SIM");
   } catch (e) { setMsg($("khSimMsg"), "Không mở được hồ sơ để sửa: " + e.message, false); }
 }
 $("khCancelEdit").addEventListener("click", () => { khResetForm(); setMsg($("khSimMsg"), "Đã hủy sửa — form trở về chế độ gửi hồ sơ mới.", true); });
@@ -17319,7 +17335,7 @@ async function khUploadMau(loai) {
     let data = {};
     try { data = await res.json(); } catch (e) { /* bo qua */ }
     if (!res.ok) throw new Error((data && data.error) || ("Upload mẫu thất bại (" + res.status + ")"));
-    setMsg($("khSimMsg"), "Đã upload mẫu " + ({ phieu: "phiếu yêu cầu", camket: "bản cam kết", gioithieu: "giấy giới thiệu", xacnhan: "phiếu xác nhận DN" }[loai] || loai) + ": " + (data.ten_file || f.name) + ".", true);
+    setMsg($("khSimFormMsg"), "Đã upload mẫu " + ({ phieu: "phiếu yêu cầu", camket: "bản cam kết", gioithieu: "giấy giới thiệu", xacnhan: "phiếu xác nhận DN" }[loai] || loai) + ": " + (data.ten_file || f.name) + ".", true);
     inp.value = "";
     loadKhMau();
   } catch (e) { setMsg($("khSimMsg"), e.message, false); }
@@ -17393,6 +17409,7 @@ function kcResetForm() {
   $("kcSubmitBtn").textContent = "📤 Gửi phiếu";
   $("kcCancelEdit").classList.add("hidden");
   kcUpdateMissing();
+  closeKcForm();
 }
 $("kcSmcs").addEventListener("change", async () => { kcSmcs = await khPickPlain($("kcSmcs"), $("kcSmcsInfo")); kcUpdateMissing(); });
 $("kcTruoc").addEventListener("change", async () => { kcTruoc = await khPickStamped($("kcTruoc"), $("kcTruocInfo")); kcUpdateMissing(); });
@@ -17412,22 +17429,22 @@ $("kcSubmitBtn").addEventListener("click", async () => {
   const loaiSo = $("kcLoaiSo").value;
   const note = $("kcNote").value.trim();
   const ccbs = $("kcCcbs").value.trim();
-  if (!/^\d{10}$/.test(phone)) { setMsg($("kcMsg"), "Số thuê bao phải đủ 10 chữ số (VD: 0912345678).", false); return; }
-  if (!name) { setMsg($("kcMsg"), "Hãy nhập họ và tên KH.", false); return; }
-  if (!dob) { setMsg($("kcMsg"), "Hãy chọn ngày tháng năm sinh.", false); return; }
-  if (!docNo) { setMsg($("kcMsg"), "Hãy nhập số CCCD/CC/Hộ chiếu.", false); return; }
-  if (!canDate) { setMsg($("kcMsg"), "Hãy chọn ngày bị CAN hủy.", false); return; }
-  if (!reason) { setMsg($("kcMsg"), "Hãy chọn lý do đề nghị cấp số.", false); return; }
-  if (!smcsStatus) { setMsg($("kcMsg"), "Hãy chọn trạng thái số thuê bao trên SMCS.", false); return; }
-  if (!loaiSo) { setMsg($("kcMsg"), "Hãy chọn loại số thuê bao.", false); return; }
-  if (!kcHasSmcs()) { setMsg($("kcMsg"), "Hãy tải ảnh tra cứu thông tin trên SMCS.", false); return; }
-  if (!kcHasTruoc()) { setMsg($("kcMsg"), "Hãy tải ảnh chụp CCCD mặt trước.", false); return; }
-  if (!kcHasSau()) { setMsg($("kcMsg"), "Hãy tải ảnh chụp CCCD mặt sau.", false); return; }
-  if (!kcHasPhieu()) { setMsg($("kcMsg"), "Hãy tải ảnh chụp phiếu yêu cầu.", false); return; }
-  if (!kcHasCamKet()) { setMsg($("kcMsg"), "Hãy tải ảnh chụp bản cam kết.", false); return; }
-  if (!kcHasChanDung()) { setMsg($("kcMsg"), "Hãy tải ảnh chụp chân dung KH.", false); return; }
-  if (!note) { setMsg($("kcMsg"), "Hãy nhập ghi chú.", false); return; }
-  if (!ccbs) { setMsg($("kcMsg"), "Hãy nhập User CCBS của NVKD.", false); return; }
+  if (!/^\d{10}$/.test(phone)) { setMsg($("kcFormMsg"), "Số thuê bao phải đủ 10 chữ số (VD: 0912345678).", false); return; }
+  if (!name) { setMsg($("kcFormMsg"), "Hãy nhập họ và tên KH.", false); return; }
+  if (!dob) { setMsg($("kcFormMsg"), "Hãy chọn ngày tháng năm sinh.", false); return; }
+  if (!docNo) { setMsg($("kcFormMsg"), "Hãy nhập số CCCD/CC/Hộ chiếu.", false); return; }
+  if (!canDate) { setMsg($("kcFormMsg"), "Hãy chọn ngày bị CAN hủy.", false); return; }
+  if (!reason) { setMsg($("kcFormMsg"), "Hãy chọn lý do đề nghị cấp số.", false); return; }
+  if (!smcsStatus) { setMsg($("kcFormMsg"), "Hãy chọn trạng thái số thuê bao trên SMCS.", false); return; }
+  if (!loaiSo) { setMsg($("kcFormMsg"), "Hãy chọn loại số thuê bao.", false); return; }
+  if (!kcHasSmcs()) { setMsg($("kcFormMsg"), "Hãy tải ảnh tra cứu thông tin trên SMCS.", false); return; }
+  if (!kcHasTruoc()) { setMsg($("kcFormMsg"), "Hãy tải ảnh chụp CCCD mặt trước.", false); return; }
+  if (!kcHasSau()) { setMsg($("kcFormMsg"), "Hãy tải ảnh chụp CCCD mặt sau.", false); return; }
+  if (!kcHasPhieu()) { setMsg($("kcFormMsg"), "Hãy tải ảnh chụp phiếu yêu cầu.", false); return; }
+  if (!kcHasCamKet()) { setMsg($("kcFormMsg"), "Hãy tải ảnh chụp bản cam kết.", false); return; }
+  if (!kcHasChanDung()) { setMsg($("kcFormMsg"), "Hãy tải ảnh chụp chân dung KH.", false); return; }
+  if (!note) { setMsg($("kcFormMsg"), "Hãy nhập ghi chú.", false); return; }
+  if (!ccbs) { setMsg($("kcFormMsg"), "Hãy nhập User CCBS của NVKD.", false); return; }
   $("kcSubmitBtn").disabled = true;
   try {
     const fd = new FormData();
@@ -17455,7 +17472,7 @@ $("kcSubmitBtn").addEventListener("click", async () => {
     setMsg($("kcMsg"), kcEditId ? ("Đã lưu thay đổi phiếu #" + data.id + ". Phiếu trở về trạng thái chờ xử lý.") : ("Đã gửi phiếu yêu cầu cấp lại số cho " + phone + " (mã phiếu #" + data.id + ")."), true);
     kcResetForm();
     loadKcList();
-  } catch (e) { setMsg($("kcMsg"), e.message, false); }
+  } catch (e) { setMsg($("kcFormMsg"), e.message, false); }
   $("kcSubmitBtn").disabled = false;
 });
 function kcCurrentMonth() {
@@ -17638,6 +17655,11 @@ $("kcXuLySaveBtn").addEventListener("click", async () => {
 });
 // Mo form sua phieu da duoc yeu cau cap nhat lai: dien san du lieu cu;
 // anh nao khong chon lai thi giu nguyen.
+function openKcForm(title) { $("kcFormTitle").textContent = title; $("kcFormBack").classList.remove("hidden"); }
+function closeKcForm() { $("kcFormBack").classList.add("hidden"); }
+$("kcCreateBtn").addEventListener("click", () => { kcResetForm(); $("kcFormMsg").innerHTML = ""; openKcForm("Gửi phiếu cấp lại số"); });
+$("kcFormClose").addEventListener("click", () => { kcResetForm(); });
+$("kcFormBack").addEventListener("click", (e) => { if (e.target === $("kcFormBack")) kcResetForm(); });
 async function kcOpenEdit(id) {
   try {
     const d = await api("/api/kh-caplai/" + id);
@@ -17666,8 +17688,8 @@ async function kcOpenEdit(id) {
     $("kcSubmitBtn").textContent = "💾 Lưu thay đổi";
     $("kcCancelEdit").classList.remove("hidden");
     kcUpdateMissing();
-    setMsg($("kcMsg"), "Đang sửa phiếu #" + r.id + " (đã được yêu cầu cập nhật lại). Ảnh nào không chọn lại sẽ được giữ nguyên.", true);
-    $("kcForm").scrollIntoView({ behavior: "smooth", block: "start" });
+    setMsg($("kcFormMsg"), "Đang sửa phiếu #" + r.id + " (đã được yêu cầu cập nhật lại). Ảnh nào không chọn lại sẽ được giữ nguyên.", true);
+    openKcForm("Sửa phiếu cấp lại số");
   } catch (e) { setMsg($("kcMsg"), "Không mở được phiếu để sửa: " + e.message, false); }
 }
 $("kcCancelEdit").addEventListener("click", () => { kcResetForm(); setMsg($("kcMsg"), "Đã hủy sửa — form trở về chế độ gửi phiếu mới.", true); });
@@ -17725,7 +17747,7 @@ async function kcUploadMau(loai) {
     let data = {};
     try { data = await res.json(); } catch (e) { /* bo qua */ }
     if (!res.ok) throw new Error((data && data.error) || ("Upload mẫu thất bại (" + res.status + ")"));
-    setMsg($("kcMsg"), "Đã upload mẫu " + (loai === "phieu" ? "phiếu yêu cầu" : "bản cam kết") + ": " + (data.ten_file || f.name) + ".", true);
+    setMsg($("kcFormMsg"), "Đã upload mẫu " + (loai === "phieu" ? "phiếu yêu cầu" : "bản cam kết") + ": " + (data.ten_file || f.name) + ".", true);
     inp.value = "";
     loadKcMau();
   } catch (e) { setMsg($("kcMsg"), e.message, false); }
@@ -17802,6 +17824,7 @@ function ktResetForm() {
   $("ktSubmitBtn").textContent = "📤 Gửi phiếu";
   $("ktCancelEdit").classList.add("hidden");
   ktSyncDocType();
+  closeKtForm();
 }
 $("ktPhieu").addEventListener("change", async () => { ktPhieu = await khPickStamped($("ktPhieu"), $("ktPhieuInfo")); ktUpdateMissing(); });
 $("ktCamKet").addEventListener("change", async () => { ktCamKet = await khPickStamped($("ktCamKet"), $("ktCamKetInfo")); ktUpdateMissing(); });
@@ -17818,20 +17841,20 @@ $("ktSubmitBtn").addEventListener("click", async () => {
   const docNo = $("ktDocNo").value.trim();
   const dob = $("ktDob").value;
   const note = $("ktNote").value.trim();
-  if (!/^\d{10}$/.test(phone)) { setMsg($("ktMsg"), "Số thuê bao phải đủ 10 chữ số (VD: 0912345678).", false); return; }
-  if (!name) { setMsg($("ktMsg"), "Hãy nhập họ tên thuê bao.", false); return; }
-  if (!docType) { setMsg($("ktMsg"), "Hãy chọn loại giấy tờ.", false); return; }
-  if (!docNo) { setMsg($("ktMsg"), "Hãy nhập số CCCD/CC/Hộ chiếu.", false); return; }
-  if (!dob) { setMsg($("ktMsg"), "Hãy chọn ngày tháng năm sinh.", false); return; }
-  if (!ktHasPhieu()) { setMsg($("ktMsg"), "Hãy tải ảnh phiếu yêu cầu cập nhật TTTB.", false); return; }
-  if (!ktHasCamKet()) { setMsg($("ktMsg"), "Hãy tải ảnh bản cam kết của KH.", false); return; }
-  if (!ktHasTruoc()) { setMsg($("ktMsg"), "Hãy tải ảnh mặt trước CCCD/CC/Hộ chiếu.", false); return; }
-  if (docType === "CCCD" && !ktHasSau()) { setMsg($("ktMsg"), "Hãy tải ảnh mặt sau CCCD/CC.", false); return; }
-  if (!ktHasChanDung()) { setMsg($("ktMsg"), "Hãy tải ảnh chân dung của KH.", false); return; }
-  if (!ktHasPhoiCu()) { setMsg($("ktMsg"), "Hãy tải ảnh phôi SIM gốc.", false); return; }
-  if (ktKhac.length > 10) { setMsg($("ktMsg"), "Giấy tờ khác tối đa 10 file.", false); return; }
-  if (!note) { setMsg($("ktMsg"), "Hãy nhập ghi chú.", false); return; }
-  if (!$("ktConfirm").checked) { setMsg($("ktMsg"), "Hãy tích vào ô xác nhận thông tin chính xác thì mới gửi được phiếu.", false); return; }
+  if (!/^\d{10}$/.test(phone)) { setMsg($("ktFormMsg"), "Số thuê bao phải đủ 10 chữ số (VD: 0912345678).", false); return; }
+  if (!name) { setMsg($("ktFormMsg"), "Hãy nhập họ tên thuê bao.", false); return; }
+  if (!docType) { setMsg($("ktFormMsg"), "Hãy chọn loại giấy tờ.", false); return; }
+  if (!docNo) { setMsg($("ktFormMsg"), "Hãy nhập số CCCD/CC/Hộ chiếu.", false); return; }
+  if (!dob) { setMsg($("ktFormMsg"), "Hãy chọn ngày tháng năm sinh.", false); return; }
+  if (!ktHasPhieu()) { setMsg($("ktFormMsg"), "Hãy tải ảnh phiếu yêu cầu cập nhật TTTB.", false); return; }
+  if (!ktHasCamKet()) { setMsg($("ktFormMsg"), "Hãy tải ảnh bản cam kết của KH.", false); return; }
+  if (!ktHasTruoc()) { setMsg($("ktFormMsg"), "Hãy tải ảnh mặt trước CCCD/CC/Hộ chiếu.", false); return; }
+  if (docType === "CCCD" && !ktHasSau()) { setMsg($("ktFormMsg"), "Hãy tải ảnh mặt sau CCCD/CC.", false); return; }
+  if (!ktHasChanDung()) { setMsg($("ktFormMsg"), "Hãy tải ảnh chân dung của KH.", false); return; }
+  if (!ktHasPhoiCu()) { setMsg($("ktFormMsg"), "Hãy tải ảnh phôi SIM gốc.", false); return; }
+  if (ktKhac.length > 10) { setMsg($("ktFormMsg"), "Giấy tờ khác tối đa 10 file.", false); return; }
+  if (!note) { setMsg($("ktFormMsg"), "Hãy nhập ghi chú.", false); return; }
+  if (!$("ktConfirm").checked) { setMsg($("ktFormMsg"), "Hãy tích vào ô xác nhận thông tin chính xác thì mới gửi được phiếu.", false); return; }
   $("ktSubmitBtn").disabled = true;
   try {
     const fd = new FormData();
@@ -17855,7 +17878,7 @@ $("ktSubmitBtn").addEventListener("click", async () => {
     setMsg($("ktMsg"), ktEditId ? ("Đã lưu thay đổi phiếu #" + data.id + ". Phiếu trở về trạng thái chờ duyệt.") : ("Đã gửi phiếu hồ sơ cập nhật TTTB cho " + phone + " (mã phiếu #" + data.id + ")."), true);
     ktResetForm();
     loadKtList();
-  } catch (e) { setMsg($("ktMsg"), e.message, false); }
+  } catch (e) { setMsg($("ktFormMsg"), e.message, false); }
   $("ktSubmitBtn").disabled = false;
 });
 function ktCurrentMonth() {
@@ -18025,6 +18048,11 @@ $("ktHuySendBtn").addEventListener("click", async () => {
 });
 // Mo form sua phieu da bi huy duyet: dien san du lieu cu; anh nao khong
 // chon lai thi giu nguyen; sua xong phieu tro ve trang thai cho duyet.
+function openKtForm(title) { $("ktFormTitle").textContent = title; $("ktFormBack").classList.remove("hidden"); }
+function closeKtForm() { $("ktFormBack").classList.add("hidden"); }
+$("ktCreateBtn").addEventListener("click", () => { ktResetForm(); $("ktFormMsg").innerHTML = ""; openKtForm("Gửi phiếu cập nhật TTTB"); });
+$("ktFormClose").addEventListener("click", () => { ktResetForm(); });
+$("ktFormBack").addEventListener("click", (e) => { if (e.target === $("ktFormBack")) ktResetForm(); });
 async function ktOpenEdit(id) {
   try {
     const d = await api("/api/kh-tttb/" + id);
@@ -18052,8 +18080,8 @@ async function ktOpenEdit(id) {
     $("ktSubmitBtn").textContent = "💾 Lưu thay đổi";
     $("ktCancelEdit").classList.remove("hidden");
     ktSyncDocType();
-    setMsg($("ktMsg"), "Đang sửa phiếu #" + r.id + " (đã bị hủy duyệt). Ảnh nào không chọn lại sẽ được giữ nguyên.", true);
-    $("ktForm").scrollIntoView({ behavior: "smooth", block: "start" });
+    setMsg($("ktFormMsg"), "Đang sửa phiếu #" + r.id + " (đã bị hủy duyệt). Ảnh nào không chọn lại sẽ được giữ nguyên.", true);
+    openKtForm("Sửa phiếu cập nhật TTTB");
   } catch (e) { setMsg($("ktMsg"), "Không mở được phiếu để sửa: " + e.message, false); }
 }
 $("ktCancelEdit").addEventListener("click", () => { ktResetForm(); setMsg($("ktMsg"), "Đã hủy sửa — form trở về chế độ gửi phiếu mới.", true); });
@@ -18098,7 +18126,7 @@ async function ktUploadMau(loai) {
     let data = {};
     try { data = await res.json(); } catch (e) { /* bo qua */ }
     if (!res.ok) throw new Error((data && data.error) || ("Upload mẫu thất bại (" + res.status + ")"));
-    setMsg($("ktMsg"), "Đã upload mẫu " + (loai === "phieu" ? "phiếu yêu cầu" : "bản cam kết") + ": " + (data.ten_file || f.name) + ".", true);
+    setMsg($("ktFormMsg"), "Đã upload mẫu " + (loai === "phieu" ? "phiếu yêu cầu" : "bản cam kết") + ": " + (data.ten_file || f.name) + ".", true);
     inp.value = "";
     loadKtMau();
   } catch (e) { setMsg($("ktMsg"), e.message, false); }
@@ -18159,21 +18187,27 @@ function kgResetForm() {
   $("kgPhieuInfo").textContent = "Chưa chọn ảnh.";
   kgPhieu = null;
   kgSyncGiaoDich();
+  closeKgForm();
 }
 $("kgPhieu").addEventListener("change", async () => { kgPhieu = await khPickPlain($("kgPhieu"), $("kgPhieuInfo")); kgUpdateMissing(); });
 $("kgGiaoDich").addEventListener("change", () => kgSyncGiaoDich());
+function openKgForm(title) { $("kgFormTitle").textContent = title; $("kgFormBack").classList.remove("hidden"); }
+function closeKgForm() { $("kgFormBack").classList.add("hidden"); }
+$("kgCreateBtn").addEventListener("click", () => { kgResetForm(); $("kgFormMsg").innerHTML = ""; openKgForm("Gửi hồ sơ đăng ký gói"); });
+$("kgFormClose").addEventListener("click", () => { kgResetForm(); });
+$("kgFormBack").addEventListener("click", (e) => { if (e.target === $("kgFormBack")) kgResetForm(); });
 $("kgSubmitBtn").addEventListener("click", async () => {
   const phone = $("kgPhone").value.replace(/\D/g, "");
   const giaoDich = $("kgGiaoDich").value;
   const goiCu = $("kgGoiCu").value.trim();
   const goiMoi = $("kgGoiMoi").value.trim();
   const note = $("kgNote").value.trim();
-  if (!/^\d{10}$/.test(phone)) { setMsg($("kgMsg"), "Số thuê bao phải đủ 10 chữ số (VD: 0912345678).", false); return; }
-  if (!giaoDich) { setMsg($("kgMsg"), "Hãy chọn giao dịch thực hiện.", false); return; }
-  if (kgNeedsGoiCu() && !goiCu) { setMsg($("kgMsg"), "Hãy nhập gói cước đang sử dụng.", false); return; }
-  if (kgNeedsGoiMoi() && !goiMoi) { setMsg($("kgMsg"), "Hãy nhập gói cước đăng ký/chuyển đổi.", false); return; }
-  if (!kgHasPhieu()) { setMsg($("kgMsg"), "Hãy tải ảnh phiếu yêu cầu.", false); return; }
-  if (!note) { setMsg($("kgMsg"), "Hãy nhập ghi chú.", false); return; }
+  if (!/^\d{10}$/.test(phone)) { setMsg($("kgFormMsg"), "Số thuê bao phải đủ 10 chữ số (VD: 0912345678).", false); return; }
+  if (!giaoDich) { setMsg($("kgFormMsg"), "Hãy chọn giao dịch thực hiện.", false); return; }
+  if (kgNeedsGoiCu() && !goiCu) { setMsg($("kgFormMsg"), "Hãy nhập gói cước đang sử dụng.", false); return; }
+  if (kgNeedsGoiMoi() && !goiMoi) { setMsg($("kgFormMsg"), "Hãy nhập gói cước đăng ký/chuyển đổi.", false); return; }
+  if (!kgHasPhieu()) { setMsg($("kgFormMsg"), "Hãy tải ảnh phiếu yêu cầu.", false); return; }
+  if (!note) { setMsg($("kgFormMsg"), "Hãy nhập ghi chú.", false); return; }
   $("kgSubmitBtn").disabled = true;
   try {
     const fd = new FormData();
@@ -18190,7 +18224,7 @@ $("kgSubmitBtn").addEventListener("click", async () => {
     setMsg($("kgMsg"), "Đã lưu hồ sơ " + giaoDich.toLowerCase() + " cho " + phone + " (mã hồ sơ #" + data.id + ").", true);
     kgResetForm();
     loadKgList();
-  } catch (e) { setMsg($("kgMsg"), e.message, false); }
+  } catch (e) { setMsg($("kgFormMsg"), e.message, false); }
   $("kgSubmitBtn").disabled = false;
 });
 function kgCurrentMonth() {
@@ -18323,7 +18357,7 @@ async function kgUploadMau() {
     let data = {};
     try { data = await res.json(); } catch (e) { /* bo qua */ }
     if (!res.ok) throw new Error((data && data.error) || ("Upload mẫu thất bại (" + res.status + ")"));
-    setMsg($("kgMsg"), "Đã upload mẫu phiếu yêu cầu: " + (data.ten_file || f.name) + ".", true);
+    setMsg($("kgFormMsg"), "Đã upload mẫu phiếu yêu cầu: " + (data.ten_file || f.name) + ".", true);
     inp.value = "";
     loadKgMau();
   } catch (e) { setMsg($("kgMsg"), e.message, false); }
@@ -18366,6 +18400,7 @@ function khhResetForm() {
   $("khhSubmitBtn").textContent = "📤 Gửi hồ sơ";
   $("khhCancelEdit").classList.add("hidden");
   khhUpdateMissing();
+  closeKhhForm();
 }
 $("khhPhieu").addEventListener("change", async () => { khhPhieu = await khPickPlain($("khhPhieu"), $("khhPhieuInfo")); khhUpdateMissing(); });
 $("khhSubmitBtn").addEventListener("click", async () => {
@@ -18374,12 +18409,12 @@ $("khhSubmitBtn").addEventListener("click", async () => {
   const goi = $("khhGoi").value.trim();
   const ngayKet = $("khhNgayKet").value;
   const noiDung = $("khhNoiDung").value.trim();
-  if (!account) { setMsg($("khhMsg"), "Hãy nhập Account FiberVNN.", false); return; }
-  if (!/^0\d{9}$/.test(sdt)) { setMsg($("khhMsg"), "Số thuê bao chủ nhóm phải là số di động 10 chữ số, bắt đầu bằng 0.", false); return; }
-  if (!goi) { setMsg($("khhMsg"), "Hãy nhập tên gói cước.", false); return; }
-  if (!ngayKet) { setMsg($("khhMsg"), "Hãy chọn ngày kết gói.", false); return; }
-  if (!khhHasPhieu()) { setMsg($("khhMsg"), "Hãy tải ảnh phiếu yêu cầu.", false); return; }
-  if (!noiDung) { setMsg($("khhMsg"), "Hãy nhập nội dung đề nghị.", false); return; }
+  if (!account) { setMsg($("khhFormMsg"), "Hãy nhập Account FiberVNN.", false); return; }
+  if (!/^0\d{9}$/.test(sdt)) { setMsg($("khhFormMsg"), "Số thuê bao chủ nhóm phải là số di động 10 chữ số, bắt đầu bằng 0.", false); return; }
+  if (!goi) { setMsg($("khhFormMsg"), "Hãy nhập tên gói cước.", false); return; }
+  if (!ngayKet) { setMsg($("khhFormMsg"), "Hãy chọn ngày kết gói.", false); return; }
+  if (!khhHasPhieu()) { setMsg($("khhFormMsg"), "Hãy tải ảnh phiếu yêu cầu.", false); return; }
+  if (!noiDung) { setMsg($("khhFormMsg"), "Hãy nhập nội dung đề nghị.", false); return; }
   $("khhSubmitBtn").disabled = true;
   try {
     const fd = new FormData();
@@ -18398,7 +18433,7 @@ $("khhSubmitBtn").addEventListener("click", async () => {
     setMsg($("khhMsg"), isEdit ? ("Đã lưu thay đổi phiếu #" + khhEditId + " — phiếu trở về trạng thái chờ xử lý.") : ("Đã gửi phiếu hủy Home Combo cho Account " + account + " (mã hồ sơ #" + data.id + ")."), true);
     khhResetForm();
     loadKhhList();
-  } catch (e) { setMsg($("khhMsg"), e.message, false); }
+  } catch (e) { setMsg($("khhFormMsg"), e.message, false); }
   $("khhSubmitBtn").disabled = false;
 });
 $("khhCancelEdit").addEventListener("click", () => { khhResetForm(); setMsg($("khhMsg"), "Đã hủy sửa — form trở về chế độ gửi phiếu mới.", true); });
@@ -18562,6 +18597,11 @@ $("khhXuLySaveBtn").addEventListener("click", async () => {
 });
 // Mo form sua phieu da bi tra lai: dien san du lieu cu; anh nao khong
 // chon lai thi giu nguyen.
+function openKhhForm(title) { $("khhFormTitle").textContent = title; $("khhFormBack").classList.remove("hidden"); }
+function closeKhhForm() { $("khhFormBack").classList.add("hidden"); }
+$("khhCreateBtn").addEventListener("click", () => { khhResetForm(); $("khhFormMsg").innerHTML = ""; openKhhForm("Gửi hồ sơ hủy Home Combo"); });
+$("khhFormClose").addEventListener("click", () => { khhResetForm(); });
+$("khhFormBack").addEventListener("click", (e) => { if (e.target === $("khhFormBack")) khhResetForm(); });
 async function khhOpenEdit(id) {
   try {
     const d = await api("/api/kh-huycombo/" + id);
@@ -18578,8 +18618,8 @@ async function khhOpenEdit(id) {
     $("khhSubmitBtn").textContent = "💾 Lưu thay đổi";
     $("khhCancelEdit").classList.remove("hidden");
     khhUpdateMissing();
-    setMsg($("khhMsg"), "Đang sửa phiếu #" + r.id + " (đã bị trả lại). Ảnh nào không chọn lại sẽ được giữ nguyên.", true);
-    $("khhForm").scrollIntoView({ behavior: "smooth", block: "start" });
+    setMsg($("khhFormMsg"), "Đang sửa phiếu #" + r.id + " (đã bị trả lại). Ảnh nào không chọn lại sẽ được giữ nguyên.", true);
+    openKhhForm("Sửa hồ sơ hủy Home Combo");
   } catch (e) { setMsg($("khhMsg"), "Không mở được phiếu để sửa: " + e.message, false); }
 }
 document.querySelectorAll("#khhForm label").forEach((l) => {
