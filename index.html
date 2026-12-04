@@ -1686,6 +1686,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
           </div>
           <div class="tbl-wrap"><table class="data"><thead id="ovPosHead"></thead><tbody id="ovPosBody"><tr><td>—</td></tr></tbody></table></div>
           <div class="pager" id="ovPosPager"></div>
+          <p class="fineprint">📌 <b>Tiêu chí ghi nhận doanh thu (cột Doanh thu):</b> Doanh thu của 1 điểm bán trong kỳ đang xem = tổng doanh thu trước thuế của các giao dịch gắn với điểm bán đó, lấy từ 2 bảng dữ liệu đã import của tháng đó là bảng SMCS và bảng TNTTTB (ví dụ SMCS_112026, TNTTTB_112026). Mỗi giao dịch tính bằng giá tiền (cột gia_tien_vnd) ÷ 1,1 (trừ thuế GTGT 10%), làm tròn từng giao dịch rồi cộng lại. Giao dịch được gắn cho điểm bán theo số Eload trước; nếu số Eload không khớp thì đối chiếu mã kênh (mã kênh trên tài khoản điểm bán, rồi id_hrm / ma_kenh / iddaily trong bảng kênh bán của tháng đó); giao dịch nào không gắn được với điểm bán nào thì không tính vào đâu. Riêng bảng TNTTTB chỉ tính những dòng hợp lệ như thuê bao (cột loại đơn có giá trị và Vai trò là ĐUQ), dòng “Đăng ký không thành công” bị loại khỏi mọi số liệu. SMCS và TNTTTB là 2 luồng riêng nên không cộng trùng nhau.</p>
         </section>
 
         <!-- TONG HOP CS KBH THEO NV -->
@@ -9941,6 +9942,7 @@ function normKbKey(s) {
             <div><label>Loại KBH</label><select id="srPosType"><option value="">— Tất cả loại —</option></select></div>
           </div>
           <div class="tbl-wrap"><table class="data"><thead id="srPosHead"><tr><th>Điểm bán</th><th>Mã kênh</th><th>Đơn vị</th><th>NV quản lý</th><th>Thuê bao</th><th>Tăng/giảm T-1</th><th>Doanh thu</th><th>Tăng/giảm T-1</th><th style="text-align:center">PSSL</th></tr></thead><tbody id="srPosBody"><tr><td colspan="9">Chưa có số liệu — hãy chọn kỳ và bấm "Xem báo cáo".</td></tr></tbody></table></div>
+          <p class="fineprint">📌 <b>Tiêu chí ghi nhận doanh thu (cột Doanh thu):</b> Doanh thu của 1 điểm bán trong kỳ đang xem = tổng doanh thu trước thuế của các giao dịch gắn với điểm bán đó, lấy từ 2 bảng dữ liệu đã import của tháng đó là bảng SMCS và bảng TNTTTB (ví dụ SMCS_112026, TNTTTB_112026). Mỗi giao dịch tính bằng giá tiền (cột gia_tien_vnd) ÷ 1,1 (trừ thuế GTGT 10%), làm tròn từng giao dịch rồi cộng lại. Giao dịch được gắn cho điểm bán theo số Eload trước; nếu số Eload không khớp thì đối chiếu mã kênh (mã kênh trên tài khoản điểm bán, rồi id_hrm / ma_kenh / iddaily trong bảng kênh bán của tháng đó); giao dịch nào không gắn được với điểm bán nào thì không tính vào đâu. Riêng bảng TNTTTB chỉ tính những dòng hợp lệ như thuê bao (cột loại đơn có giá trị và Vai trò là ĐUQ), dòng “Đăng ký không thành công” bị loại khỏi mọi số liệu. SMCS và TNTTTB là 2 luồng riêng nên không cộng trùng nhau.</p>
         </section>
 
         <section class="panel hidden" id="panel-carereport">
