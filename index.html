@@ -9922,7 +9922,7 @@ function normKbKey(s) {
             <div><label>Kỳ đánh giá</label><select id="srKy"><option value="thang">Theo tháng</option><option value="nam">Theo năm</option></select></div>
             <div id="srMonthWrap"><label>Tháng đánh giá</label><input type="month" id="srMonth" /></div>
             <div class="hidden" id="srYearWrap"><label>Năm đánh giá</label><input type="number" id="srYear" min="2020" max="2100" /></div>
-            <div style="align-self:end"><button class="btn blue" type="button" id="srBtn">Xem báo cáo</button></div>
+            <div style="align-self:end;display:flex;gap:10px;flex-wrap:wrap"><button class="btn blue" type="button" id="srBtn">Xem báo cáo</button><button class="btn gray" type="button" id="srExportBtn">📥 Xuất Excel</button></div>
           </div>
           <div id="srMsg"></div>
           <div class="kpi-row">
@@ -9938,6 +9938,7 @@ function normKbKey(s) {
             <div><label>Lọc theo đơn vị</label><select id="srPosUnit"><option value="">— Tất cả đơn vị —</option></select></div>
             <div><label>Tìm điểm bán</label><input id="srPosSearch" placeholder="Tên điểm, mã kênh, số Eload, NV quản lý…" /></div>
             <div><label>Điểm bán PSSL</label><select id="srPosPssl"><option value="1">Có PSSL</option><option value="">Tất cả</option><option value="0">Chưa PSSL</option></select></div>
+            <div><label>Loại KBH</label><select id="srPosType"><option value="">— Tất cả loại —</option></select></div>
           </div>
           <div class="tbl-wrap"><table class="data"><thead id="srPosHead"><tr><th>Điểm bán</th><th>Mã kênh</th><th>Đơn vị</th><th>NV quản lý</th><th>Thuê bao</th><th>Tăng/giảm T-1</th><th>Doanh thu</th><th>Tăng/giảm T-1</th><th style="text-align:center">PSSL</th></tr></thead><tbody id="srPosBody"><tr><td colspan="9">Chưa có số liệu — hãy chọn kỳ và bấm "Xem báo cáo".</td></tr></tbody></table></div>
         </section>
@@ -12546,22 +12547,35 @@ function renderSrPosFilter(d) {
   const list = sortUnitsFixed(Object.keys(units).map((id) => ({ id, name: units[id] })), (u) => u.name);
   sel.innerHTML = '<option value="">— Tất cả đơn vị —</option>' + list.map((u) => '<option value="' + u.id + '">' + esc(u.name) + "</option>").join("");
   sel.value = list.some((u) => String(u.id) === cur) ? cur : "";
+  const tsel = $("srPosType"), tcur = tsel.value;
+  const types = [...new Set((d.by_pos || []).map((r) => ovNormLoai(r.loai_kenh) || "Chưa phân loại"))];
+  const order = ["DUQ", "DBL", "DDV", "GARA", "Chưa phân loại"];
+  types.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  tsel.innerHTML = '<option value="">— Tất cả loại —</option>' + types.map((t) => '<option value="' + t + '">' + t + "</option>").join("");
+  tsel.value = types.includes(tcur) ? tcur : "";
+}
+function srFilteredPos() {
+  if (!srData) return [];
+  const d = srData;
+  const du = $("srPosUnit").value;
+  const q = ovNormSearch($("srPosSearch").value.trim());
+  const fp = $("srPosPssl").value;
+  const ft = $("srPosType").value;
+  return (d.by_pos || []).filter((r) => {
+    if (du && String(r.don_vi_id || "") !== du) return false;
+    if (q && !ovNormSearch((r.ten_diem_ban || "") + " " + (r.ho_ten || "") + " " + (r.ma_kenh || "") + " " + (r.eload || "") + " " + (r.quan_ly || "") + " " + (r.loai_kenh || "")).includes(q)) return false;
+    if (fp === "1" && !r.pssl) return false;
+    if (fp === "0" && r.pssl) return false;
+    if (ft && (ovNormLoai(r.loai_kenh) || "Chưa phân loại") !== ft) return false;
+    return true;
+  });
 }
 function applySrPosFilter() {
   if (!srData) return;
   const d = srData;
   const showRev = (d.trend || []).some((r) => r.revenue > 0);
   $("srPosSub").textContent = "— " + d.period_label;
-  const du = $("srPosUnit").value;
-  const q = ovNormSearch($("srPosSearch").value.trim());
-  const fp = $("srPosPssl").value;
-  const rows = (d.by_pos || []).filter((r) => {
-    if (du && String(r.don_vi_id || "") !== du) return false;
-    if (q && !ovNormSearch((r.ten_diem_ban || "") + " " + (r.ho_ten || "") + " " + (r.ma_kenh || "") + " " + (r.eload || "") + " " + (r.quan_ly || "") + " " + (r.loai_kenh || "")).includes(q)) return false;
-    if (fp === "1" && !r.pssl) return false;
-    if (fp === "0" && r.pssl) return false;
-    return true;
-  });
+  const rows = srFilteredPos();
   const cols = 8 + (showRev ? 2 : 0);
   const deltaHead2 = d.ky === "nam" ? "Tăng/giảm năm trước" : "Tăng/giảm T-1";
   $("srPosHead").innerHTML = "<tr><th>Điểm bán</th><th>Mã kênh</th><th>Đơn vị</th><th>Loại KBH</th><th>NV quản lý</th><th>Thuê bao</th><th>" + deltaHead2 + "</th>" +
@@ -12578,6 +12592,81 @@ function applySrPosFilter() {
     : "<tr><td colspan='" + cols + "'>Không có điểm bán nào khớp bộ lọc.</td></tr>";
   bindCellTips($("srPosBody"));
 }
+function srFilterDesc() {
+  const parts = [];
+  const uSel = $("srPosUnit");
+  if (uSel.value && uSel.selectedOptions.length) parts.push("Đơn vị: " + uSel.selectedOptions[0].textContent);
+  if ($("srPosType").value) parts.push("Loại KBH: " + $("srPosType").value);
+  const fp = $("srPosPssl").value;
+  if (fp === "1") parts.push("PSSL: Có");
+  if (fp === "0") parts.push("PSSL: Chưa");
+  const q = $("srPosSearch").value.trim();
+  if (q) parts.push("Tìm kiếm: " + q);
+  return parts.length ? parts.join("; ") : "Tất cả điểm bán";
+}
+function exportSalesReport() {
+  if (!srData) { setMsg($("srMsg"), "Chưa có dữ liệu để xuất — hãy bấm Xem báo cáo trước.", false); return; }
+  const d = srData;
+  try {
+    const wb = XLSX.utils.book_new();
+    const showRev = (d.trend || []).some((r) => r.revenue > 0);
+    const deltaHead = d.ky === "nam" ? "Tăng/giảm năm trước (%)" : "Tăng/giảm T-1 (%)";
+    const pct = (v) => v == null ? "" : Math.round(v * 10) / 10;
+    // Tong hop theo don vi (toan bo, khong theo bo loc diem ban)
+    const duqByUnit = {};
+    (d.by_pos || []).forEach((r) => {
+      if (ovNormLoai(r.loai_kenh) !== "DUQ") return;
+      const k2 = normOrd(r.don_vi_ten || "");
+      const m = duqByUnit[k2] || (duqByUnit[k2] = { total: 0, pssl: 0 });
+      m.total++; if (r.pssl) m.pssl++;
+    });
+    const duqTxt = (dq) => {
+      if (!dq || dq.total <= 0) return "—";
+      return dq.pssl + "/" + dq.total + " (" + (Math.round(dq.pssl / dq.total * 1000) / 10).toLocaleString("vi-VN", { maximumFractionDigits: 1 }) + "%)";
+    };
+    let tS = 0, tR = 0, tKP = 0, tKS = 0, tKR = 0;
+    (d.by_unit || []).forEach((u) => { tS += u.subs || 0; tR += u.revenue || 0; tKP += u.kh_pssl || 0; tKS += u.kh_subs || 0; tKR += u.kh_rev || 0; });
+    const footPct = (actual, kh) => kh > 0 ? Math.round(actual / kh * 10000) / 100 : "";
+    const unitHead = ["Đơn vị", "Thuê bao", deltaHead].concat(showRev ? ["Doanh thu", deltaHead] : []).concat(["Kênh PSSL", "% KH PSSL", "ĐUQ có PSSL", "% KH TB", "% KH DT"]);
+    const unitRows = sortUnitsFixed(d.by_unit || [], (u) => u.name).map((u) => [u.name, u.subs, pct(u.subs_c1_pct)].concat(showRev ? [u.revenue, pct(u.rev_c1_pct)] : []).concat([u.pssl, pct(u.tyle_pssl), duqTxt(duqByUnit[normOrd(u.name)]), pct(u.tyle_subs), pct(u.tyle_rev)]));
+    const dqAll = { total: (d.duq || {}).quy_mo || 0, pssl: (d.duq || {}).pssl || 0 };
+    const unitFoot = ["Tổng cộng", tS, ""].concat(showRev ? [tR, ""] : []).concat([d.pssl.count, footPct(d.pssl.count, tKP), duqTxt(dqAll), footPct(tS, tKS), footPct(tR, tKR)]);
+    const ws1 = XLSX.utils.aoa_to_sheet([
+      ["BÁO CÁO KẾT QUẢ BÁN HÀNG"],
+      ["Kỳ đánh giá", d.period_label],
+      ["Thuê bao phát triển", d.kpi.subs],
+      ["Doanh thu (trước thuế)", d.kpi.rev],
+      ["Kênh có PSSL", d.pssl.count],
+      ["Tỷ lệ ĐUQ có PSSL (%)", d.duq.ty_le == null ? "" : d.duq.ty_le],
+      [],
+      ["Đánh giá theo đơn vị"],
+      unitHead,
+      ...unitRows,
+      unitFoot,
+    ]);
+    ws1["!cols"] = [{ wch: 26 }, { wch: 16 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 14 }, { wch: 14 }, { wch: 18 }, { wch: 14 }, { wch: 14 }];
+    XLSX.utils.book_append_sheet(wb, ws1, "TongHop");
+    // Chi tiet theo diem ban: dung dung cac dong dang loc tren man hinh
+    const posRows = srFilteredPos();
+    const posHead = ["Điểm bán", "Mã kênh", "Đơn vị", "Loại KBH", "NV quản lý", "Thuê bao", deltaHead].concat(showRev ? ["Doanh thu", deltaHead] : []).concat(["PSSL"]);
+    const posFoot = ["Tổng cộng (" + posRows.length + " điểm)", "", "", "", "", posRows.reduce((a, r) => a + (r.subs || 0), 0), ""].concat(showRev ? [posRows.reduce((a, r) => a + (r.revenue || 0), 0), ""] : []).concat([posRows.filter((r) => r.pssl).length + " điểm có PSSL"]);
+    const ws2 = XLSX.utils.aoa_to_sheet([
+      ["BÁO CÁO KẾT QUẢ BÁN HÀNG — ĐÁNH GIÁ THEO ĐIỂM BÁN"],
+      ["Kỳ đánh giá", d.period_label],
+      ["Bộ lọc", srFilterDesc()],
+      [],
+      posHead,
+      ...posRows.map((r) => [r.ten_diem_ban || r.ho_ten || "", r.ma_kenh || "—", r.don_vi_ten || "—", ovNormLoai(r.loai_kenh) || "Chưa phân loại", r.quan_ly || "—", r.subs, pct(r.subs_c1_pct)].concat(showRev ? [r.revenue, pct(r.rev_c1_pct)] : []).concat([r.pssl ? "Có" : "Không"])),
+      posFoot,
+    ]);
+    ws2["!cols"] = [{ wch: 34 }, { wch: 16 }, { wch: 20 }, { wch: 14 }, { wch: 22 }, { wch: 12 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 10 }];
+    XLSX.utils.book_append_sheet(wb, ws2, "ChiTiet");
+    const fname = "Bao_cao_ket_qua_ban_hang_" + (d.ky === "nam" ? "nam-" + (d.nam || "") : (d.thang || "")) + ".xlsx";
+    XLSX.writeFile(wb, fname);
+    setMsg($("srMsg"), "Đã xuất file Excel báo cáo kết quả bán hàng " + d.period_label + " (" + posRows.length + " điểm bán).", true);
+  } catch (e) { setMsg($("srMsg"), "Không xuất được file Excel: " + e.message, false); }
+}
+$("srExportBtn").addEventListener("click", () => { exportSalesReport(); });
 $("srBtn").addEventListener("click", () => { loadSalesReport(); });
 $("srKy").addEventListener("change", () => {
   const isNam = $("srKy").value === "nam";
@@ -12587,6 +12676,7 @@ $("srKy").addEventListener("change", () => {
 $("srPosUnit").addEventListener("change", applySrPosFilter);
 $("srPosSearch").addEventListener("input", applySrPosFilter);
 $("srPosPssl").addEventListener("change", applySrPosFilter);
+$("srPosType").addEventListener("change", applySrPosFilter);
 
 /* ---------------- Quan ly don vi (cay) ---------------- */
 let unitsCache = [];
