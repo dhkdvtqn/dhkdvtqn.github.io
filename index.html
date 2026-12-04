@@ -1918,10 +1918,10 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
             <div class="pol-card">
               <div class="pol-head"><span class="pol-num">1.6</span><h4>Tiền khuyến khích theo tổng doanh thu di động PTM</h4></div>
               <div class="pol-tiers">
-                <div class="pol-tier"><span>10 triệu ≤ Doanh thu &lt; 20 triệu</span><b>2% tổng doanh thu</b></div>
-                <div class="pol-tier"><span>20 triệu ≤ Doanh thu &lt; 30 triệu</span><b>3% tổng doanh thu</b></div>
-                <div class="pol-tier"><span>30 triệu ≤ Doanh thu &lt; 50 triệu</span><b>4% tổng doanh thu</b></div>
-                <div class="pol-tier"><span>Từ 50 triệu trở lên</span><b>5% tổng doanh thu</b></div>
+                <div class="pol-tier"><span>10 triệu ≤ Doanh thu &lt; 20 triệu</span><b>5% tổng doanh thu</b></div>
+                <div class="pol-tier"><span>20 triệu ≤ Doanh thu &lt; 30 triệu</span><b>6% tổng doanh thu</b></div>
+                <div class="pol-tier"><span>30 triệu ≤ Doanh thu &lt; 50 triệu</span><b>8% tổng doanh thu</b></div>
+                <div class="pol-tier"><span>Từ 50 triệu trở lên</span><b>10% tổng doanh thu</b></div>
               </div>
             </div>
             <div class="pol-card">
@@ -1938,6 +1938,18 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
                 <li>Không áp dụng đối với các thuê bao KTL, P2C, C2P, Đóng KIT.</li>
                 <li>Không áp dụng đối với các bộ KIT bundle xuất bán từ 31/08/2026 trở về trước.</li>
                 <li>Căn cứ theo user bán gói để chi trả. Đối với bộ KIT bundle căn cứ theo user ĐKTT để chi trả. Nếu ĐKTT bằng App MyVNPT sẽ căn cứ mã HRM xuất bán để chi trả.</li>
+              </ul>
+            </div>
+            <div class="pol-card">
+              <div class="pol-head"><span class="pol-num">1.8</span><h4>Tiền khuyến khích gói cước SCAM99 / SDE125</h4></div>
+              <div class="pol-tiers">
+                <div class="pol-tier"><span>6SCAM99 — chu kỳ 6T, giá 594.000đ</span><b>50.000đ/gói</b></div>
+                <div class="pol-tier"><span>12SCAM99 — chu kỳ 12T, giá 1.188.000đ</span><b>100.000đ/gói</b></div>
+                <div class="pol-tier"><span>6SDE125 — chu kỳ 6T, giá 750.000đ</span><b>80.000đ/gói</b></div>
+                <div class="pol-tier"><span>12SDE125 — chu kỳ 12T, giá 1.500.000đ</span><b>150.000đ/gói</b></div>
+              </div>
+              <ul class="pol-notes">
+                <li>Áp dụng khi NVKD chọn gói SCAM99 hoặc SDE125 trong danh mục gói cước ở bảng tính giá vốn; mỗi thuê bao PTM mua gói được cộng thêm số tiền trên.</li>
               </ul>
             </div>
           </div>
@@ -13868,6 +13880,18 @@ function nvTierRate(n) {
   if (n >= 5) return 20;
   return 0;
 }
+// Khuyen khich them cho goi SCAM99 / SDE125 (muc 1.8): tinh theo goi + chu ky
+// thuc te mua. Ten goi trong danh muc co the la "SCAM99" (chu ky o cot rieng)
+// hoac "6SCAM99" (ten thuong mai da gom chu ky) — ca 2 dang deu nhan.
+const NV_KK_PKG = { "6SCAM99": 50000, "12SCAM99": 100000, "6SDE125": 80000, "12SDE125": 150000 };
+function nvKkPkgAmount(pkgName, cycleMonths) {
+  const base = String(pkgName || "").toUpperCase().replace(/\s+/g, "");
+  if (!base) return 0;
+  const m = base.match(/^(\d+)(SCAM99|SDE125)$/);
+  if (m) return NV_KK_PKG[m[1] + m[2]] || 0;
+  if (base === "SCAM99" || base === "SDE125") return NV_KK_PKG[String(cycleMonths) + base] || 0;
+  return 0;
+}
 function calcNvCost() {
   const n = Math.max(0, parseInt($("nvSubs").value, 10) || 0);
   const price = Math.max(0, parseFloat($("nvPrice").value) || 0);
@@ -13885,7 +13909,7 @@ function calcNvCost() {
   html += nvRow("Tiền phí hòa mạng", "75.000đ × " + n + " thuê bao", feeCost);
   html += nvRow("Tiền gói cước", fmt(price) + " × " + n + " thuê bao", pkgCost);
   html += '<div class="nv-sub"><span>Tổng chi phí đầu vào</span><span>' + fmt(totalCost) + "</span></div>";
-  // Phan 2: du toan thu nhap NVKD theo chinh sach 1.1, 1.2, 1.4–1.7
+  // Phan 2: du toan thu nhap NVKD theo chinh sach 1.1, 1.2, 1.4–1.8
   // (muc 1.3 luong kenh DUQ/DBL da bo khoi bang tinh theo yeu cau anh 15/11)
   // + chiet khau nap the
   html += '<div class="nv-part"><span class="nv-pnum">2</span> Dự toán thu nhập của NVKD</div>';
@@ -13920,10 +13944,10 @@ function calcNvCost() {
     html += nvRow("4. Khuyến khích theo mức sản lượng PTTB", "Thuê bao PTM phải mua gói tối thiểu 70K", 0, { na: "Chưa đủ ĐK", off: true });
   }
   let dtRate = 0;
-  if (totRev >= 50000000) dtRate = 0.05;
-  else if (totRev >= 30000000) dtRate = 0.04;
-  else if (totRev >= 20000000) dtRate = 0.03;
-  else if (totRev >= 10000000) dtRate = 0.02;
+  if (totRev >= 50000000) dtRate = 0.10;
+  else if (totRev >= 30000000) dtRate = 0.08;
+  else if (totRev >= 20000000) dtRate = 0.06;
+  else if (totRev >= 10000000) dtRate = 0.05;
   if (dtRate > 0) {
     const dt = dtRate * totRev; total += dt;
     html += nvRow("5. Khuyến khích theo tổng doanh thu PTM", "Tổng DT " + fmt(totRev) + " — mức " + (dtRate * 100) + "%", dt);
@@ -13942,6 +13966,15 @@ function calcNvCost() {
   // 7. Chiet khau nap the = gia goi × ty le CK × so TB (giong cong cu diem ban)
   const disc = price * (discRate / 100) * n; total += disc;
   html += nvRow("7. Chiết khấu nạp thẻ", "Giá gói " + fmt(price) + " × " + discRate + "% × " + n + " thuê bao", disc);
+  // 8. Khuyen khich goi SCAM99 / SDE125 (muc 1.8): chi cong khi goi da chon
+  // trong danh muc la 1 trong 4 goi 6SCAM99 / 12SCAM99 / 6SDE125 / 12SDE125.
+  const kkPkgPer = nvKkPkgAmount($("nvPkg").value, cycle);
+  if (kkPkgPer > 0) {
+    const kkPkg = kkPkgPer * n; total += kkPkg;
+    html += nvRow("8. Khuyến khích gói SCAM99 / SDE125", "Gói " + $("nvPkg").value + " chu kỳ " + cycle + "T — " + fmt(kkPkgPer) + "/gói × " + n + " thuê bao", kkPkg);
+  } else {
+    html += nvRow("8. Khuyến khích gói SCAM99 / SDE125", "Chỉ áp dụng khi chọn gói 6SCAM99 / 12SCAM99 / 6SDE125 / 12SDE125 trong danh mục", 0, { na: "Không áp dụng", off: true });
+  }
   $("nvResultRows").innerHTML = html;
   $("nvTotalOut").textContent = fmt(total);
   $("nvCostOut").textContent = n > 0 ? fmt((totalCost - total) / n) : "—";
