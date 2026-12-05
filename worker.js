@@ -4372,68 +4372,63 @@ function normKbKey(s) {
         const tyleDuqPrev = scaleDuq > 0 ? Math.round(psslDuqPrev / scaleDuq * 1000) / 10 : null;
         const psslDuqC2 = [...c2.pssl].filter((e) => { const p = posByEload[e]; return p && isDuqPos(p); }).length;
         const tyleDuqC2 = scaleDuq > 0 ? Math.round(psslDuqC2 / scaleDuq * 1000) / 10 : null;
-        // DUQ phat trien moi theo ngay_khai_bao tren bang kenh_ban (20/11/2026,
-        // phuc vu the "Danh gia nhanh" o Dashboard KBH): doc bang kenh_ban cua
-        // thang cuoi trong ky (thang dang xem; voi ky=nam la thang cuoi cung
-        // cua nam co bang) — bang nay la anh chup moi nhat cua mang luoi kenh
-        // nen chua ca diem moi mo trong ky. Ky truoc dem tu cung bang nay
-        // (ngay_khai_bao goc cua diem khong doi theo thang import).
-        const parseKbMonth = (v) => {
-          if (v == null) return null;
-          const str = String(v).trim();
-          if (!str) return null;
-          let m = str.match(/^(\d{4})[/\-.](\d{1,2})[/\-.](\d{1,2})/); // ISO 2026-11-05 (ca dang co gio, ca 2026/11/05)
-          if (m) return m[1] + "-" + String(Number(m[2])).padStart(2, "0");
-          m = str.match(/^(\d{4})(\d{2})(\d{2})$/); // 20261105
-          if (m) return m[1] + "-" + m[2];
-          m = str.match(/^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{2,4})/); // 05/11/2026 (VN) hoac 11/05/2026 (US)
-          if (m) {
-            let y = Number(m[3]); if (y < 100) y += 2000;
-            const a = Number(m[1]), b = Number(m[2]);
-            // Phan biet DD/MM vs MM/DD: so nao > 12 thi chac chan la ngay.
-            // Ca 2 deu <= 12 thi mo ho — mac dinh DD/MM theo chuan VN.
-            const mo = a > 12 ? b : b > 12 ? a : b;
-            return y + "-" + String(mo).padStart(2, "0");
-          }
-          m = str.match(/^(\d{1,2})[/\-.](\d{4})$/); // 11/2026 (chi co thang/nam)
-          if (m) return m[2] + "-" + String(Number(m[1])).padStart(2, "0");
-          if (/^\d{5}$/.test(str)) { // so serial Excel
-            const n = Number(str);
-            if (n >= 30000 && n <= 80000) {
-              const dd = new Date(Math.round((n - 25569) * 86400 * 1000));
-              return dd.getUTCFullYear() + "-" + String(dd.getUTCMonth() + 1).padStart(2, "0");
-            }
-          }
-          const dd = new Date(str); // chuoi Date cua JS
-          return Number.isNaN(dd.getTime()) ? null : dd.getFullYear() + "-" + String(dd.getMonth() + 1).padStart(2, "0");
-        };
-        let duqNew = { table: null, has_table: false, count: null, count_prev: null, by_unit: [], unreadable: 0, newest: null };
+        // DUQ phat trien moi theo doi chieu bang kenh_ban (05/12/2026, anh
+        // Tuan): lay bang kenh_ban cua thang dang xem (ky=thang) hoac bang
+        // cuoi cung cua nam (ky=nam), map voi bang thang truoc (ky=thang) /
+        // bang cuoi cung cua nam truoc (ky=nam): diem DUQ co trong bang nay
+        // nhung khong co trong bang truoc thi dem la phat trien moi.
+        // KHONG dung ngay_khai_bao nua — don vi nhap lai/sua lai la doi ngay
+        // khai bao, diem cu bi nham thanh diem moi. Nhan dang diem qua 1
+        // trong 3 ma (id_hrm / ma_kenh / iddaily, chuan hoa nhu he sync):
+        // trung bat ky ma nao thi coi la da ton tai. Bang truoc lay TAT CA
+        // dong (moi loai): diem doi loai DBL -> DUQ khong phai diem moi.
+        // Ky truoc dem tuong tu (bang T-1 so voi bang T-2). Thieu bang
+        // truoc thi count=null, giao dien hien "—" + ly do.
+        let duqNew = { table: null, has_table: false, prev_table: null, has_prev_table: false, count: null, count_prev: null, by_unit: [] };
         // Nhan dien thuong hieu (01/12/2026): dem DUQ co hinh anh theo cot
         // "diem_ban_co_hinh_anh" tren bang kenh_ban cua thang dang xem. Bang cu
         // chua co cot nay thi has_column=false, ty le hien "—".
         let brand = { table: null, has_table: false, has_column: false, duq_total: 0, duq_with_image: 0, ty_le: null };
         try {
-          let kbTable = null;
-          if (ky === "nam") {
+          const lastKbTable = async (year) => {
             for (let mm = 12; mm >= 1; mm--) {
-              const t = await monthTableExists(env, KENH_BAN_PREFIX, nam + "-" + String(mm).padStart(2, "0"));
-              if (t) { kbTable = t; break; }
+              const t = await monthTableExists(env, KENH_BAN_PREFIX, year + "-" + String(mm).padStart(2, "0"));
+              if (t) return t;
             }
+            return null;
+          };
+          const prevMonthKey = (mk) => {
+            const y = Number(mk.slice(0, 4)), m = Number(mk.slice(5, 7));
+            return m === 1 ? (y - 1) + "-12" : y + "-" + String(m - 1).padStart(2, "0");
+          };
+          let kbTable = null, prevTable = null, prevPrevTable = null;
+          if (ky === "nam") {
+            kbTable = await lastKbTable(nam);
+            prevTable = await lastKbTable(nam - 1);
+            prevPrevTable = await lastKbTable(nam - 2);
           } else {
             kbTable = await monthTableExists(env, KENH_BAN_PREFIX, curMonths[0]);
+            prevTable = await monthTableExists(env, KENH_BAN_PREFIX, prevMonths[0]);
+            prevPrevTable = await monthTableExists(env, KENH_BAN_PREFIX, prevMonthKey(prevMonths[0]));
           }
-          if (kbTable) {
-            const kbCols = new Set((((await env.DB.prepare("PRAGMA table_info(" + kbTable + ")").all()).results || []).map((c) => c.name)));
-            const hasImgCol = kbCols.has("diem_ban_co_hinh_anh");
-            const krs = (await env.DB.prepare('SELECT don_vi, don_vi_id, loai_kenh, hang_kenh, ngay_khai_bao, so_eload' + (hasImgCol ? ', diem_ban_co_hinh_anh' : '') + ' FROM "' + kbTable + '"').all()).results || [];
-            let brandDuq = 0, brandImg = 0;
-            const inCur = (mk) => ky === "nam" ? mk.slice(0, 4) === String(nam) : mk === curMonths[0];
-            const inPrev = (mk) => ky === "nam" ? mk.slice(0, 4) === String(nam - 1) : mk === prevMonths[0];
-            const kbUnitName = {};
-            for (const u of allUnits) kbUnitName[u.id] = u.ten_don_vi;
-            const byUnitMap = {};
-            let cnt = 0, cntPrev = 0, unread = 0, newest = null;
-            for (const r of krs) {
+          // Tap ma kenh cua cac dong trong 1 bang (ca 3 cot dinh danh).
+          const kbCodesOf = (rows) => {
+            const s = new Set();
+            for (const r of rows || []) for (const c of [r.id_hrm, r.ma_kenh, r.iddaily]) { const k = normE(c || ""); if (k) s.add(k); }
+            return s;
+          };
+          const kbRowKnown = (r, codeSet) => {
+            if (!codeSet) return false;
+            for (const c of [r.id_hrm, r.ma_kenh, r.iddaily]) { const k = normE(c || ""); if (k && codeSet.has(k)) return true; }
+            return false;
+          };
+          const kbUnitName = {};
+          for (const u of allUnits) kbUnitName[u.id] = u.ten_don_vi;
+          // Dem DUQ trong `rows` chua co trong `baseCodes` (theo pham vi
+          // tai khoan). wantByUnit=true thi gom them theo don vi.
+          const countNewDuq = (rows, baseCodes, wantByUnit) => {
+            let cnt = 0; const byUnitMap = {};
+            for (const r of rows || []) {
               // Giai loai kenh giong he sync (dong bo kenh ban): hang_kenh
               // (admin dinh nghia o module 5.7) uu tien truoc, roi moi den
               // loai_kenh goc trong file — vi file ghi ten day du nhu
@@ -4443,21 +4438,50 @@ function normKbKey(s) {
               const duid = r.don_vi_id != null && r.don_vi_id !== "" ? Number(r.don_vi_id) : unitNameToId[normU(r.don_vi || "")];
               if (scopeUnitIds !== null && (duid == null || !scopeUnitIds.includes(duid))) continue;
               if (ownOnly && normE(r.so_eload) !== meEload) continue;
-              brandDuq++;
-              if (hasImgCol && r.diem_ban_co_hinh_anh != null && String(r.diem_ban_co_hinh_anh).trim() !== "") brandImg++;
-              const mk = parseKbMonth(r.ngay_khai_bao);
-              if (!mk) { unread++; continue; }
-              if (!newest || mk > newest) newest = mk;
-              if (inCur(mk)) {
-                cnt++;
+              if (kbRowKnown(r, baseCodes)) continue;
+              cnt++;
+              if (wantByUnit) {
                 const key = duid != null ? "id:" + duid : "ten:" + normU(r.don_vi || "");
                 const b = byUnitMap[key] || (byUnitMap[key] = { don_vi_id: duid != null ? duid : null, ten: (duid != null ? kbUnitName[duid] : null) || r.don_vi || "Chưa xác định", count: 0 });
                 b.count++;
-              } else if (inPrev(mk)) cntPrev++;
+              }
             }
-            duqNew = { table: kbTable, has_table: true, count: cnt, count_prev: cntPrev,
-              by_unit: Object.values(byUnitMap).sort((a, b) => b.count - a.count || String(a.ten).localeCompare(String(b.ten), "vi")),
-              unreadable: unread, newest };
+            return { cnt, byUnit: Object.values(byUnitMap).sort((a, b) => b.count - a.count || String(a.ten).localeCompare(String(b.ten), "vi")) };
+          };
+          // Doc cac dong kenh_ban chi theo cot thuc te co trong bang
+          // (bang seed toi thieu co the thieu id_hrm; bang import day du
+          // luon co ca 3 cot ma). Cot ma nao vang thi dong do khong co ma
+          // do de doi chieu.
+          const kbFullRows = async (table, withImg) => {
+            const cols = new Set((((await env.DB.prepare("PRAGMA table_info(" + table + ")").all()).results || []).map((c) => c.name)));
+            const codeCols = ["id_hrm", "ma_kenh", "iddaily"].filter((c) => cols.has(c));
+            const base = ["don_vi", "don_vi_id", "loai_kenh", "hang_kenh", "so_eload"].filter((c) => cols.has(c));
+            const sel = base.concat(codeCols);
+            if (withImg && cols.has("diem_ban_co_hinh_anh")) sel.push("diem_ban_co_hinh_anh");
+            if (!sel.length) return { rows: [], hasImgCol: false };
+            const rows = (await env.DB.prepare("SELECT " + sel.join(", ") + ' FROM "' + table + '"').all()).results || [];
+            return { rows, hasImgCol: cols.has("diem_ban_co_hinh_anh") };
+          };
+          if (kbTable) {
+            const { rows: krs, hasImgCol } = await kbFullRows(kbTable, true);
+            let brandDuq = 0, brandImg = 0;
+            for (const r of krs) {
+              const rawLoai = (r.hang_kenh != null && String(r.hang_kenh).trim() !== "") ? r.hang_kenh : r.loai_kenh;
+              if (normLoaiKenh(rawLoai) !== "DUQ") continue;
+              const duid = r.don_vi_id != null && r.don_vi_id !== "" ? Number(r.don_vi_id) : unitNameToId[normU(r.don_vi || "")];
+              if (scopeUnitIds !== null && (duid == null || !scopeUnitIds.includes(duid))) continue;
+              if (ownOnly && normE(r.so_eload) !== meEload) continue;
+              brandDuq++;
+              if (hasImgCol && r.diem_ban_co_hinh_anh != null && String(r.diem_ban_co_hinh_anh).trim() !== "") brandImg++;
+            }
+            const prevRows = prevTable ? (await kbFullRows(prevTable, false)).rows : null;
+            const prevCodes = prevRows ? kbCodesOf(prevRows) : null;
+            const prevPrevCodes = prevPrevTable ? kbCodesOf((await kbFullRows(prevPrevTable, false)).rows) : null;
+            const cur = countNewDuq(krs, prevCodes, true);
+            const cnt = prevTable ? cur.cnt : null;
+            const cntPrev = prevTable ? (prevPrevTable ? countNewDuq(prevRows, prevPrevCodes, false).cnt : null) : null;
+            duqNew = { table: kbTable, has_table: true, prev_table: prevTable, has_prev_table: !!prevTable,
+              count: cnt, count_prev: cntPrev, by_unit: prevTable ? cur.byUnit : [] };
             brand = { table: kbTable, has_table: true, has_column: hasImgCol, duq_total: brandDuq, duq_with_image: brandImg,
               ty_le: brandDuq > 0 ? Math.round(brandImg / brandDuq * 1000) / 10 : null };
           }
