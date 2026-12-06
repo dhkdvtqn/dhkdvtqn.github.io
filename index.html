@@ -372,6 +372,13 @@
 #appRoot button {font-family:inherit;cursor:pointer}
 #appRoot input, #appRoot select, #appRoot textarea {font-family:inherit;font-size:15px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%}
 #appRoot input:focus, #appRoot select:focus, #appRoot textarea:focus {outline:2px solid #9cc8ee;border-color:var(--blue)}
+#appRoot /* O chon thang mm/yyyy (06/12/2026): wrap gia mot o input, #appRoot nut lich mo popup chon thang */
+.mp-wrap {display:flex;align-items:stretch;width:100%;max-width:100%;background:#fff;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+#appRoot .mp-wrap:focus-within {outline:2px solid #9cc8ee;border-color:var(--blue)}
+#appRoot .mp-wrap input.mpick {flex:1;min-width:0;width:auto;border:0;border-radius:0;padding:10px 12px;background:transparent}
+#appRoot .mp-wrap input.mpick:focus {outline:none;border-color:transparent}
+#appRoot .mpick-btn {flex:0 0 auto;border:0;border-left:1.5px solid var(--line);background:var(--blue-light);padding:0 12px;font-size:16px;cursor:pointer}
+#appRoot .mpick-btn:hover {background:#d8eafb}
 #appRoot label {font-size:13px;font-weight:600;color:var(--muted);display:block;margin:0 0 6px}
 #appRoot h1, #appRoot h2, #appRoot h3 {margin:0}
 #appRoot .wrap {max-width:1180px;margin:0 auto;padding:0 16px}
@@ -1057,6 +1064,19 @@ html.is-mobile #appRoot table.data .delta,html.is-mobile #appRoot table.data .pi
 html.is-mobile #appRoot #careNvBody td:nth-child(3),html.is-mobile #appRoot #ovPosBody td:first-child,html.is-mobile #appRoot #srPosBody td:first-child,html.is-mobile #appRoot #lsBody td:nth-child(2),html.is-mobile #appRoot #careBatchBody td:first-child{min-width:110px}
 /* Cot SDT ho so KH (01/12/2026): desktop 12px, mobile ve 7px nhu cac o khac (font dat truc tiep tren td thang ke thua tu table) */
 html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
+/* Popup chon thang mm/yyyy (06/12/2026): popup gan vao body nen CSS o day khong scope */
+.mp-pop{position:fixed;z-index:600;background:#fff;border:1.5px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,45,86,.22);padding:12px;width:236px}
+.mp-pop .mp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.mp-pop .mp-head b{font-size:15px;color:var(--ink)}
+.mp-pop .mp-head button{border:1px solid var(--line);background:#fff;border-radius:8px;width:32px;height:32px;font-size:15px;font-weight:700;color:var(--blue)}
+.mp-pop .mp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.mp-pop .mp-grid button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px 0;font-size:14px;font-weight:600;color:var(--ink)}
+.mp-pop .mp-grid button:hover{border-color:var(--blue);color:var(--blue)}
+.mp-pop .mp-grid button.sel{background:var(--blue);border-color:var(--blue);color:#fff}
+.mp-pop .mp-grid button.cur{outline:2px solid #9cc8ee}
+.mp-pop button:disabled{opacity:.35;cursor:not-allowed}
+.mp-pop .mp-foot{display:flex;gap:8px;margin-top:10px}
+.mp-pop .mp-foot button{flex:1;border:1px solid var(--line);background:var(--blue-light);border-radius:8px;padding:8px 0;font-size:13px;font-weight:700;color:var(--blue)}
 
 </style>
 </head>
@@ -1533,7 +1553,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
           <p class="desc" id="dashScope">Tổng hợp số lượng giao dịch và số tiền hoa hồng đã chi trả trong tháng hiện tại và lũy kế từ đầu năm, từ toàn bộ các loại dữ liệu đã import lên D1.</p>
           <div class="dash-filters">
             <div><label>Lọc theo trạng thái chi trả: </label><select id="dashStatusFilter" title="Thành công = giao dịch có trạng thái 'Thành công' hoặc 'Đã chi trả thù lao thành công'; Không thành công = các trạng thái còn lại; Tất cả trạng thái = không lọc"><option value="success">Thành công</option><option value="fail">Không thành công</option><option value="all">Tất cả trạng thái</option></select></div>
-            <div><label>Chọn tháng: </label><input type="month" id="dashMonth" /></div>
+            <div><label>Chọn tháng: </label><span class="mp-wrap"><input type="text" class="mpick" id="dashMonth" inputmode="numeric" placeholder="mm/yyyy" autocomplete="off" /><button type="button" class="mpick-btn" data-for="dashMonth" tabindex="-1" aria-label="Chọn tháng">📅</button></span></div>
           </div>
           <h3 class="sec-title" id="dashMonthLabel">Tháng hiện tại</h3>
           <div class="ov-kpis">
@@ -1564,7 +1584,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
           </div>
           <div class="form-grid">
             <div><label>Kỳ đánh giá</label><select id="salesKy"><option value="thang">Theo tháng</option><option value="nam">Theo năm</option></select></div>
-            <div id="salesMonthWrap"><label>Tháng đánh giá</label><input type="month" id="salesMonth" /></div>
+            <div id="salesMonthWrap"><label>Tháng đánh giá</label><span class="mp-wrap"><input type="text" class="mpick" id="salesMonth" inputmode="numeric" placeholder="mm/yyyy" autocomplete="off" /><button type="button" class="mpick-btn" data-for="salesMonth" tabindex="-1" aria-label="Chọn tháng">📅</button></span></div>
             <div id="salesYearWrap" class="hidden"><label>Năm đánh giá</label><input type="number" id="salesYear" min="2020" max="2100" /></div>
             <div id="salesSubtypeBox" class="hidden"><label>Loại thuê bao</label><div class="checkdrop" id="salesSubtypeDrop"><button type="button" class="checkdrop-btn">— Tất cả —</button><div class="checkdrop-panel hidden"></div></div></div>
             <div style="align-self:end"><button class="btn blue" id="salesBtn">Xem tổng hợp</button></div>
@@ -1696,7 +1716,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
           <h2>👥 Tổng hợp CS KBH theo NV</h2>
           <p class="desc">Tổng hợp số lượng kênh bán do từng nhân viên quản lý (NVQL kênh) và kết quả chăm sóc trong kỳ. ĐUQ đạt khi có từ <b>02 lần chăm sóc trở lên trong tháng</b> (các lần khác ngày nhau, mọi dòng đã import đều tính); ĐBL đạt khi có từ <b>01 lần/tháng</b>. Đơn vị nào chỉ được xem số liệu của đơn vị đó; tài khoản cấp VNPT Quảng Ninh xem toàn tỉnh.</p>
           <div class="form-grid">
-            <div><label>Tháng đánh giá</label><input type="month" id="careNvMonth" /></div>
+            <div><label>Tháng đánh giá</label><span class="mp-wrap"><input type="text" class="mpick" id="careNvMonth" inputmode="numeric" placeholder="mm/yyyy" autocomplete="off" /><button type="button" class="mpick-btn" data-for="careNvMonth" tabindex="-1" aria-label="Chọn tháng">📅</button></span></div>
             <div><label>Lọc theo đơn vị</label><select id="careNvUnit"><option value="">— Tất cả đơn vị trong phạm vi của bạn —</option></select></div>
             <div><label>Lọc theo nhân viên</label><select id="careNvSel"><option value="">— Tất cả nhân viên —</option></select></div>
             <div style="align-self:end"><button class="btn blue" id="careNvBtn">Xem tổng hợp</button></div>
@@ -1715,7 +1735,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
           </div>
           <div class="form-grid">
             <div><label>Kỳ đánh giá</label><select id="mobKy"><option value="thang">Theo tháng</option><option value="nam">Theo năm</option></select></div>
-            <div id="mobMonthWrap"><label>Tháng đánh giá</label><input type="month" id="mobMonth" /></div>
+            <div id="mobMonthWrap"><label>Tháng đánh giá</label><span class="mp-wrap"><input type="text" class="mpick" id="mobMonth" inputmode="numeric" placeholder="mm/yyyy" autocomplete="off" /><button type="button" class="mpick-btn" data-for="mobMonth" tabindex="-1" aria-label="Chọn tháng">📅</button></span></div>
             <div id="mobYearWrap" class="hidden"><label>Năm đánh giá</label><input type="number" id="mobYear" min="2020" max="2100" /></div>
             <div style="align-self:end"><button class="btn blue" id="mobBtn">Xem tổng hợp</button></div>
           </div>
@@ -1785,7 +1805,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
             <div id="ptmEval"><p class="muted">Chưa có dữ liệu để đánh giá.</p></div>
           </div>
           <div class="form-grid">
-            <div><label>Tháng đánh giá</label><input type="month" id="ptmMonth" /></div>
+            <div><label>Tháng đánh giá</label><span class="mp-wrap"><input type="text" class="mpick" id="ptmMonth" inputmode="numeric" placeholder="mm/yyyy" autocomplete="off" /><button type="button" class="mpick-btn" data-for="ptmMonth" tabindex="-1" aria-label="Chọn tháng">📅</button></span></div>
             <div><label>Đơn vị</label><select id="ptmUnit"><option value="">Toàn tỉnh</option></select></div>
             <div style="align-self:end"><button class="btn blue" id="ptmBtn">Xem tổng hợp</button></div>
           </div>
@@ -2325,7 +2345,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
             <h3 style="margin:22px 0 8px;color:var(--blue-dark)">Giao kế hoạch kinh doanh (chỉ admin)</h3>
             <p class="desc">Giao kế hoạch theo tháng và theo từng đơn vị cho 3 chỉ tiêu: <b>kênh PSSL</b>, <b>sản lượng phát triển thuê bao</b> và <b>doanh thu thuê bao di động phát triển mới</b>. Số liệu kế hoạch dùng để đánh giá tỷ lệ hoàn thành trên Dashboard KBH.</p>
             <div class="form-grid">
-              <div><label>Tháng giao kế hoạch</label><input type="month" id="planMonth" /></div>
+              <div><label>Tháng giao kế hoạch</label><span class="mp-wrap"><input type="text" class="mpick" id="planMonth" inputmode="numeric" placeholder="mm/yyyy" autocomplete="off" /><button type="button" class="mpick-btn" data-for="planMonth" tabindex="-1" aria-label="Chọn tháng">📅</button></span></div>
               <div><label>Loại kế hoạch</label><select id="planType"><option value="pssl">Kênh PSSL</option><option value="subs">Sản lượng phát triển thuê bao</option><option value="revenue">Doanh thu TB phát triển mới</option></select></div>
               <div style="align-self:end"><button class="btn gray" type="button" id="planLoadBtn">Tải kế hoạch đã giao</button></div>
             </div>
@@ -2420,7 +2440,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
             <h3 style="margin:22px 0 8px;color:var(--blue-dark)">Giao kế hoạch TTCSKH (chỉ admin)</h3>
             <p class="desc">Giao kế hoạch <b>doanh thu</b> và <b>thuê bao</b> cho <b>tập thể</b> (TOÀN TTCSKH hoặc từng tổ/nhóm) và <b>cá nhân</b> (từng điện thoại viên), theo 4 chương trình OB: <b>CKN</b> (gia hạn chu kỳ ngắn), <b>CKD</b> (gia hạn chu kỳ dài), <b>BG</b> (bán gói), <b>HVC</b> (tập thuê bao HVC). Kế hoạch dùng để đánh giá tỷ lệ hoàn thành trên Dashboard TTCSKH.</p>
             <div class="form-grid">
-              <div><label>Tháng giao kế hoạch</label><input type="month" id="ttkhMonth" /></div>
+              <div><label>Tháng giao kế hoạch</label><span class="mp-wrap"><input type="text" class="mpick" id="ttkhMonth" inputmode="numeric" placeholder="mm/yyyy" autocomplete="off" /><button type="button" class="mpick-btn" data-for="ttkhMonth" tabindex="-1" aria-label="Chọn tháng">📅</button></span></div>
               <div><label>Phạm vi</label><select id="ttkhLoai"><option value="tap_the">Tập thể</option><option value="ca_nhan">Cá nhân (điện thoại viên)</option></select></div>
               <div><label>Đối tượng</label><input type="text" id="ttkhDoiTuong" placeholder="VD: TOÀN TTCSKH hoặc tên điện thoại viên" /></div>
               <div><label>Chương trình</label><select id="ttkhCt"><option value="CKN">CKN — Gia hạn chu kỳ ngắn</option><option value="CKD">CKD — Gia hạn chu kỳ dài</option><option value="BG">BG — Bán gói</option><option value="HVC">HVC — Tập thuê bao HVC</option></select></div>
@@ -2476,7 +2496,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
             <div class="card" style="margin-bottom:14px">
               <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
                 <button class="btn blue" type="button" id="gsheetSyncAllBtn" style="font-size:16px;padding:12px 20px">🔄 Đồng bộ dữ liệu từ Google Sheet</button>
-                <label class="muted" style="display:inline-flex;gap:6px;align-items:center">Tháng đồng bộ: <input type="month" id="gsheetMonth" style="max-width:150px" /></label>
+                <label class="muted" style="display:inline-flex;gap:6px;align-items:center">Tháng đồng bộ: <span class="mp-wrap" style="max-width:150px"><input type="text" class="mpick" id="gsheetMonth" inputmode="numeric" placeholder="mm/yyyy" autocomplete="off" /><button type="button" class="mpick-btn" data-for="gsheetMonth" tabindex="-1" aria-label="Chọn tháng">📅</button></span></label>
               </div>
               <div id="gsheetLockWarn" class="form-err" style="margin-top:8px" hidden></div>
               <div id="gsheetSyncAllMsg" style="margin-top:8px"></div>
@@ -6449,7 +6469,9 @@ function normKbKey(s) {
         // - OBCKN/OBCKD/OBBG/OBHVC_MMYYYY: doanh thu = SUM(cot doanh thu) / 1,1
         //   (truoc thue; lam tron sau khi chia), thue bao = COUNT(so_thue_bao).
         // - THCKN/THCKD/THBG/THHVC_MMYYYY: chi so tien trinh + ty le chuyen doi
-        //   (ty le chuyen doi lay so luu san trong cot ty le cua file TH).
+        //   (ty le chuyen doi TINH TU SO LUONG tu 06/12/2026, khong doc cot ty le
+        //   luu san trong file TH nua: tu = SL TB gia han/dang ky goi, mau = SL TB
+        //   co ket noi thanh cong; cong don theo thang roi moi chia).
         // - IPCC_MMYYYY: binh quan so lan goi = tong_cuoc_goi_ra /
         //   tong_tb_can_thuc_hien theo tung chuong trinh (loc theo cot
         //   chuong_trinh_ob).
@@ -6457,10 +6479,10 @@ function normKbKey(s) {
         // tuong ung): tong_tb_da_goi / tong_tb_dua_vao_ob_hvc /
         // tong_sl_tb_ket_noi_tc.
         const MOB_SRC = {
-          CKN: { ob: &quot;OBCKN&quot;, rev: &quot;doanh_thu_dk_gh&quot;, th: &quot;THCKN&quot;, called: &quot;sl_tb_da_thuc_hien_ob&quot;, total: &quot;sl_tb_dua_vao_ob&quot;, conn: &quot;sl_tb_ket_noi_tc&quot;, conv: &quot;ty_le_tb_gia_han_goi&quot; },
-          CKD: { ob: &quot;OBCKD&quot;, rev: &quot;doanh_thu_dk_gh&quot;, th: &quot;THCKD&quot;, called: &quot;sl_tb_da_thuc_hien_ob&quot;, total: &quot;sl_tb_dua_vao_ob&quot;, conn: &quot;sl_tb_ket_noi_tc&quot;, conv: &quot;ty_le_tb_gia_han_goi&quot; },
-          BG: { ob: &quot;OBBG&quot;, rev: &quot;doanh_thu_dang_ky&quot;, th: &quot;THBG&quot;, called: &quot;sl_tb_da_thuc_hien_ob&quot;, total: &quot;sl_tb_dua_vao_ob&quot;, conn: &quot;sl_tb_ket_noi_tc&quot;, conv: &quot;ty_le_tb_dang_ky_goi&quot; },
-          HVC: { ob: &quot;OBHVC&quot;, rev: &quot;doanh_thu_dk_gh&quot;, th: &quot;THHVC&quot;, called: &quot;tong_tb_da_goi&quot;, total: &quot;tong_tb_dua_vao_ob_hvc&quot;, conn: &quot;tong_sl_tb_ket_noi_tc&quot;, conv: &quot;ty_le_tb_dk_gh_tong_tap&quot; },
+          CKN: { ob: &quot;OBCKN&quot;, rev: &quot;doanh_thu_dk_gh&quot;, th: &quot;THCKN&quot;, called: &quot;sl_tb_da_thuc_hien_ob&quot;, total: &quot;sl_tb_dua_vao_ob&quot;, conn: &quot;sl_tb_ket_noi_tc&quot;, num: &quot;sl_tb_gia_han_dk_goi&quot; },
+          CKD: { ob: &quot;OBCKD&quot;, rev: &quot;doanh_thu_dk_gh&quot;, th: &quot;THCKD&quot;, called: &quot;sl_tb_da_thuc_hien_ob&quot;, total: &quot;sl_tb_dua_vao_ob&quot;, conn: &quot;sl_tb_ket_noi_tc&quot;, num: &quot;sl_tb_gia_han_dk_goi&quot; },
+          BG: { ob: &quot;OBBG&quot;, rev: &quot;doanh_thu_dang_ky&quot;, th: &quot;THBG&quot;, called: &quot;sl_tb_da_thuc_hien_ob&quot;, total: &quot;sl_tb_dua_vao_ob&quot;, conn: &quot;sl_tb_ket_noi_tc&quot;, num: &quot;sl_tb_gia_han_dk_goi&quot; },
+          HVC: { ob: &quot;OBHVC&quot;, rev: &quot;doanh_thu_dk_gh&quot;, th: &quot;THHVC&quot;, called: &quot;tong_tb_da_goi&quot;, total: &quot;tong_tb_dua_vao_ob_hvc&quot;, conn: &quot;tong_sl_tb_ket_noi_tc&quot;, num: &quot;tong_sl_tb_dk_gh&quot; },
         };
         const tableExists = async (name) =&gt; !!(await env.DB.prepare(&quot;SELECT name FROM sqlite_master WHERE type=&#x27;table&#x27; AND name = ?&quot;).bind(name).first());
         const normProg = (v) =&gt; String(v || &quot;&quot;).normalize(&quot;NFD&quot;).replace(/[\u0300-\u036f]/g, &quot;&quot;).replace(/đ/g, &quot;d&quot;).replace(/Đ/g, &quot;D&quot;).toLowerCase();
@@ -6549,7 +6571,7 @@ function normKbKey(s) {
           : { thang: (nam - 1) + &quot;-&quot; + String(curMo).padStart(2, &quot;0&quot;), ngay: nowD };
         const thMonth = async (code, mk) =&gt; {
           const cfg = MOB_SRC[code];
-          const out = { called: 0, total: 0, conn: 0, conv: null, exists: false };
+          const out = { called: 0, total: 0, conn: 0, num: null, exists: false };
           const table = monthTableName(cfg.th, mk);
           if (!table || !(await tableExists(table))) return out;
           out.exists = true;
@@ -6557,13 +6579,13 @@ function normKbKey(s) {
           out.called = Number(r?.called) || 0;
           out.total = Number(r?.total) || 0;
           out.conn = Number(r?.conn) || 0;
-          // Ty le chuyen doi: lay so luu san trong file TH (thuong 1 dong QNH).
-          // Neu nhieu dong: uu tien dong tinh QNH, neu khong thi dong dau tien.
-          const rows = (await env.DB.prepare(&#x27;SELECT tinh, &quot;&#x27; + cfg.conv + &#x27;&quot; AS conv FROM &quot;&#x27; + table + &#x27;&quot;&#x27;).all()).results || [];
-          const pick = rows.find((x) =&gt; normProg(x.tinh).includes(&quot;qnh&quot;)) || rows[0];
-          if (pick &amp;&amp; pick.conv !== null &amp;&amp; pick.conv !== undefined &amp;&amp; pick.conv !== &quot;&quot;) {
-            const cv = Number(pick.conv);
-            if (!Number.isNaN(cv)) out.conv = cv;
+          // Tu so cua ty le gia han/ban goi (06/12/2026): SUM cot so luong tren
+          // bang TH. Bang cu thieu cot nay thi de null (khong tinh duoc ty le)
+          // thay vi lam hong ca endpoint.
+          const thCols = (await env.DB.prepare(&#x27;PRAGMA table_info(&quot;&#x27; + table + &#x27;&quot;)&#x27;).all()).results || [];
+          if (thCols.some((c) =&gt; c.name === cfg.num)) {
+            const rn = await env.DB.prepare(&#x27;SELECT COALESCE(SUM(&quot;&#x27; + cfg.num + &#x27;&quot;), 0) AS num FROM &quot;&#x27; + table + &#x27;&quot;&#x27;).first();
+            out.num = Number(rn?.num) || 0;
           }
           return out;
         };
@@ -6620,20 +6642,24 @@ function normKbKey(s) {
         }
         // Bo chi so tien trinh OB (ky hien tai)
         let obCalled = 0, obTotal = 0, connTotal = 0, hasTh = false;
-        const obSuccess = {}, convRate = {};
+        const obSuccess = {}, convRate = {}, convDetail = {};
         for (const p of PROGS) {
-          let called = 0, total = 0, conn = 0;
-          const convs = [];
+          let called = 0, total = 0, conn = 0, num = 0, hasNum = false;
           for (const mk of curMonths) {
             const t = await thMonth(p.code, mk);
             if (t.exists) hasTh = true;
             called += t.called; total += t.total; conn += t.conn;
-            if (t.conv !== null) convs.push(t.conv);
+            if (t.num != null) { num += t.num; hasNum = true; }
           }
           obCalled += called; obTotal += total; connTotal += conn;
           obSuccess[p.code] = called &gt; 0 ? Math.round((conn / called) * 1000) / 10 : null;
-          // Ky nam: binh quan cac ty le thang (ty le luu san theo thang).
-          convRate[p.code] = convs.length ? Math.round((convs.reduce((a, b) =&gt; a + b, 0) / convs.length) * 10) / 10 : null;
+          // Ty le gia han/ban goi (06/12/2026): tu so/mau so cong don theo thang
+          // roi moi chia — CKN/CKD/BG: sl_tb_gia_han_dk_goi / sl_tb_ket_noi_tc
+          // (bang TH tung chuong trinh); HVC: tong_sl_tb_dk_gh /
+          // tong_sl_tb_ket_noi_tc (bang THHVC). Ky nam cung cong don nhu vay,
+          // khong binh quan cac ty le thang.
+          convRate[p.code] = hasNum &amp;&amp; conn &gt; 0 ? pct(num, conn) : null;
+          convDetail[p.code] = hasNum &amp;&amp; conn &gt; 0 ? { num, den: conn } : null;
         }
         const obCoverage = obTotal &gt; 0 ? Math.round((obCalled / obTotal) * 1000) / 10 : null;
         const obSuccessTotal = obCalled &gt; 0 ? Math.round((connTotal / obCalled) * 1000) / 10 : null;
@@ -6825,7 +6851,7 @@ function normKbKey(s) {
             year: { revenue: yearRev, prev_revenue: yearPrevRev, yoy_pct: ky === &quot;nam&quot; ? pct(yearRev - yearPrevRev, yearPrevRev) : null },
             progress: {
               ob_coverage: obCoverage, ob_total: obTotal, ob_called: obCalled,
-              conv_rate: convRate,
+              conv_rate: convRate, conv_detail: convDetail,
               ob_success: obSuccess,
               ob_success_total: obSuccessTotal, avg_calls: avgCalls, avg_calls_total: avgCallsTotal, total_calls: totalCalls, ipcc_unmatched: ipccUnmatched,
             },
@@ -9933,7 +9959,7 @@ function normKbKey(s) {
                 <div style="flex:1;min-width:170px"><label>Đến ngày</label><input type="date" id="repTo" /></div>
               </div>
             </div>
-            <div class="full hidden" id="repMonthBox"><label>Chọn tháng</label><input type="month" id="repMonth" style="max-width:280px" /></div>
+            <div class="full hidden" id="repMonthBox"><label>Chọn tháng</label><span class="mp-wrap" style="max-width:280px"><input type="text" class="mpick" id="repMonth" inputmode="numeric" placeholder="mm/yyyy" autocomplete="off" /><button type="button" class="mpick-btn" data-for="repMonth" tabindex="-1" aria-label="Chọn tháng">📅</button></span></div>
             <div class="full" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn blue" type="button" id="repSummaryBtn">Báo cáo tổng hợp</button><button class="btn gray" type="button" id="repDetailBtn">Báo cáo chi tiết</button><button class="btn gray" type="button" id="repUnitBtn">Báo cáo tổng hợp theo đơn vị</button></div>
           </form>
           <div id="repMsg"></div>
@@ -9947,7 +9973,7 @@ function normKbKey(s) {
           <p class="desc">Báo cáo phát triển thuê bao và doanh thu bán gói theo tháng hoặc theo năm, tổng hợp từ tất cả loại dữ liệu bán hàng đã import. Doanh thu trước thuế = giá gói ÷ 1,1; chỉ tính thuê bao do Eload của điểm bán phát triển; giao dịch có kết quả "Đăng ký không thành công" bị loại khỏi mọi số liệu.</p>
           <div class="form-grid">
             <div><label>Kỳ đánh giá</label><select id="srKy"><option value="thang">Theo tháng</option><option value="nam">Theo năm</option></select></div>
-            <div id="srMonthWrap"><label>Tháng đánh giá</label><input type="month" id="srMonth" /></div>
+            <div id="srMonthWrap"><label>Tháng đánh giá</label><span class="mp-wrap"><input type="text" class="mpick" id="srMonth" inputmode="numeric" placeholder="mm/yyyy" autocomplete="off" /><button type="button" class="mpick-btn" data-for="srMonth" tabindex="-1" aria-label="Chọn tháng">📅</button></span></div>
             <div class="hidden" id="srYearWrap"><label>Năm đánh giá</label><input type="number" id="srYear" min="2020" max="2100" /></div>
             <div style="align-self:end;display:flex;gap:10px;flex-wrap:wrap"><button class="btn blue" type="button" id="srBtn">Xem báo cáo</button><button class="btn gray" type="button" id="srExportBtn">📥 Xuất Excel</button></div>
           </div>
@@ -9983,7 +10009,7 @@ function normKbKey(s) {
                 <div style="flex:1;min-width:170px"><label>Đến ngày</label><input type="date" id="crTo" /></div>
               </div>
             </div>
-            <div class="full hidden" id="crMonthBox"><label>Chọn tháng</label><input type="month" id="crMonth" style="max-width:280px" /></div>
+            <div class="full hidden" id="crMonthBox"><label>Chọn tháng</label><span class="mp-wrap" style="max-width:280px"><input type="text" class="mpick" id="crMonth" inputmode="numeric" placeholder="mm/yyyy" autocomplete="off" /><button type="button" class="mpick-btn" data-for="crMonth" tabindex="-1" aria-label="Chọn tháng">📅</button></span></div>
             <div class="full"><label>Đơn vị</label><select id="crUnitFilter" style="max-width:280px"><option value="">Tất cả đơn vị</option></select></div>
             <div class="full desc hidden" id="crNvkdNote">Báo cáo NVKD chỉ tính theo tháng (dữ liệu import theo tháng: ĐUQ đạt khi ≥ 2 ngày chăm sóc khác nhau trong tháng; ĐBL đạt khi ≥ 1 ngày).</div>
           </div>
@@ -9997,7 +10023,7 @@ function normKbKey(s) {
           <h2>Báo cáo hồ sơ cập nhật TTTB</h2>
           <p class="desc">Tổng hợp hồ sơ cập nhật TTTB theo đơn vị, theo nhân viên và chi tiết từng phiếu. Lãnh đạo đơn vị chỉ thấy số liệu trong cây đơn vị của mình; nhân viên khác chỉ thấy hồ sơ của mình.</p>
           <div class="form-grid">
-            <div><label>Chọn tháng</label><input type="month" id="rtMonth" style="max-width:180px" /></div>
+            <div><label>Chọn tháng</label><span class="mp-wrap" style="max-width:180px"><input type="text" class="mpick" id="rtMonth" inputmode="numeric" placeholder="mm/yyyy" autocomplete="off" /><button type="button" class="mpick-btn" data-for="rtMonth" tabindex="-1" aria-label="Chọn tháng">📅</button></span></div>
             <div><label>Trạng thái phê duyệt</label><select id="rtStatus"><option value="">Tất cả</option><option value="CHO_DUYET">Chờ duyệt</option><option value="DA_DUYET">Đã duyệt (hợp lệ)</option><option value="HUY_DUYET">Hủy duyệt (chưa hợp lệ)</option></select></div>
             <div><label>Đơn vị</label><select id="rtUnit"><option value="">Tất cả đơn vị</option></select></div>
             <div><label>Nhân viên</label><select id="rtStaff"><option value="">Tất cả nhân viên</option></select></div>
@@ -10184,7 +10210,7 @@ function normKbKey(s) {
           <div id="ktMsg"></div>
           <h3 style="margin:20px 0 8px;color:var(--blue-dark)">Phiếu hồ sơ đã gửi</h3>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-            <input type="month" id="ktMonth" style="max-width:180px" />
+            <span class="mp-wrap" style="max-width:180px"><input type="text" class="mpick" id="ktMonth" inputmode="numeric" placeholder="mm/yyyy" autocomplete="off" /><button type="button" class="mpick-btn" data-for="ktMonth" tabindex="-1" aria-label="Chọn tháng">📅</button></span>
             <input id="ktSearch" placeholder="Tìm theo SĐT, họ tên, mã HRM…" style="flex:1;min-width:200px" />
           </div>
           <div class="desc" id="ktListCount" style="margin-bottom:8px"></div>
@@ -10224,7 +10250,7 @@ function normKbKey(s) {
           <div id="kcMsg"></div>
           <h3 style="margin:20px 0 8px;color:var(--blue-dark)">Phiếu yêu cầu đã gửi</h3>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-            <input type="month" id="kcMonth" style="max-width:180px" />
+            <span class="mp-wrap" style="max-width:180px"><input type="text" class="mpick" id="kcMonth" inputmode="numeric" placeholder="mm/yyyy" autocomplete="off" /><button type="button" class="mpick-btn" data-for="kcMonth" tabindex="-1" aria-label="Chọn tháng">📅</button></span>
             <input id="kcSearch" placeholder="Tìm theo SĐT, tên KH, mã HRM…" style="flex:1;min-width:200px" />
           </div>
           <div class="desc" id="kcListCount" style="margin-bottom:8px"></div>
@@ -10258,7 +10284,7 @@ function normKbKey(s) {
           <div id="kgMsg"></div>
           <h3 style="margin:20px 0 8px;color:var(--blue-dark)">Hồ sơ đã lưu trữ</h3>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-            <input type="month" id="kgMonth" style="max-width:180px" />
+            <span class="mp-wrap" style="max-width:180px"><input type="text" class="mpick" id="kgMonth" inputmode="numeric" placeholder="mm/yyyy" autocomplete="off" /><button type="button" class="mpick-btn" data-for="kgMonth" tabindex="-1" aria-label="Chọn tháng">📅</button></span>
             <input id="kgSearch" placeholder="Tìm theo SĐT, gói cước, mã HRM…" style="flex:1;min-width:200px" />
           </div>
           <div class="desc" id="kgListCount" style="margin-bottom:8px"></div>
@@ -10288,7 +10314,7 @@ function normKbKey(s) {
           <div id="khhMsg"></div>
           <h3 style="margin:20px 0 8px;color:var(--blue-dark)">Hồ sơ đã gửi</h3>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-            <input type="month" id="khhMonth" style="max-width:180px" />
+            <span class="mp-wrap" style="max-width:180px"><input type="text" class="mpick" id="khhMonth" inputmode="numeric" placeholder="mm/yyyy" autocomplete="off" /><button type="button" class="mpick-btn" data-for="khhMonth" tabindex="-1" aria-label="Chọn tháng">📅</button></span>
             <input id="khhSearch" placeholder="Tìm theo Account, SĐT, gói cước, mã HRM…" style="flex:1;min-width:200px" />
           </div>
           <div class="desc" id="khhListCount" style="margin-bottom:8px"></div>
@@ -10339,7 +10365,7 @@ function normKbKey(s) {
           <h2>Thống kê đăng nhập</h2>
           <p class="desc">Thống kê số lượt đăng nhập hệ thống của người dùng theo từng tháng. Chỉ admin và SubAdmin được xem module này. Số liệu được ghi lại tự động mỗi khi có người đăng nhập thành công (tính từ khi chức năng này được bật).</p>
           <form id="lsForm" class="form-grid">
-            <div><label>Chọn tháng</label><input type="month" id="lsMonth" /></div>
+            <div><label>Chọn tháng</label><span class="mp-wrap"><input type="text" class="mpick" id="lsMonth" inputmode="numeric" placeholder="mm/yyyy" autocomplete="off" /><button type="button" class="mpick-btn" data-for="lsMonth" tabindex="-1" aria-label="Chọn tháng">📅</button></span></div>
             <div style="display:flex;align-items:flex-end"><button class="btn blue" type="submit">Xem thống kê</button></div>
           </form>
           <div id="lsMsg"></div>
@@ -10776,6 +10802,170 @@ function normKbKey(s) {
 })();
 const DEFAULT_API_URL = "https://co-che-duq.tuanha-qnh.workers.dev"; // Dia chi Worker API mac dinh
 const $ = (id) => document.getElementById(id);
+
+/* ---------- O chon thang mm/yyyy (06/12/2026) ----------
+   <input type="month"> cua trinh duyet luon hien ten thang day du
+   ("Thang Muoi Mot") theo ngon ngu trinh duyet, khong doi dinh dang
+   duoc bang CSS hay lang. Thay bang o text go "mm/yyyy" + popup chon
+   thang (12 nut so + chuyen nam). .value van tra ve "YYYY-MM" nen
+   moi cho doc/ghi cu trong app khong doi. */
+const mpNativeSet = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+const mpNativeGet = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").get;
+let mpPop = null, mpEl = null, mpYear = 0;
+function mpParseYM(v) {
+  const m = String(v || "").match(/^(\d{4})-(\d{2})$/);
+  if (!m) return null;
+  const y = +m[1], mo = +m[2];
+  return (mo >= 1 && mo <= 12) ? { y, m: mo } : null;
+}
+function mpFmt(d) { return d ? String(d.m).padStart(2, "0") + "/" + d.y : ""; }
+/* Gioi han tren (vd o dong bo Google Sheet: khong chon thang tuong lai).
+   App dat bang inp.max = "YYYY-MM" (phan anh sang thuoc tinh max) nen doc
+   truc tiep moi lan, khong cache o init. Chi ap cho nhap tay + popup,
+   khong chan set .value bang code (may chu tra ve thang hop le). */
+function mpMaxOf(el) {
+  const m = el.getAttribute("max") || "";
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? m : "";
+}
+function mpApply(el, v) {
+  const d = mpParseYM(v);
+  el.dataset.ym = d ? d.y + "-" + String(d.m).padStart(2, "0") : "";
+  mpNativeSet.call(el, d ? mpFmt(d) : "");
+}
+function mpFire(el) {
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+  el.dispatchEvent(new Event("change", { bubbles: true }));
+}
+function mpCommit(el, ym, fire) {
+  const old = el.dataset.ym || "";
+  mpApply(el, ym);
+  if (fire && (el.dataset.ym || "") !== old) mpFire(el);
+}
+/* Giai 6 chu so: thu MMYYYY truoc, neu thang vo ly thi thu YYYYMM
+   (cho ca go tay "112026" lan dien/paste "2026-10" / "202610"). */
+function mpParseDigits(d) {
+  if (d.length !== 6) return null;
+  const m1 = +d.slice(0, 2), y1 = +d.slice(2);
+  if (m1 >= 1 && m1 <= 12) return { y: y1, m: m1 };
+  const y2 = +d.slice(0, 4), m2 = +d.slice(4);
+  if (m2 >= 1 && m2 <= 12) return { y: y2, m: m2 };
+  return null;
+}
+function mpPopClose() {
+  if (mpPop) mpPop.remove();
+  mpPop = null; mpEl = null;
+}
+function mpPopRender() {
+  if (!mpPop || !mpEl) return;
+  const cur = mpParseYM(mpEl.dataset.ym || "");
+  const mx = mpMaxOf(mpEl), mxY = mx ? +mx.slice(0, 4) : 0;
+  mpPop.querySelector(".mp-year").textContent = mpYear;
+  const headBtns = mpPop.querySelectorAll(".mp-head button");
+  if (headBtns[1]) headBtns[1].disabled = !!(mx && mpYear >= mxY);
+  const now = new Date();
+  mpPop.querySelectorAll(".mp-grid button").forEach((b) => {
+    const m = +b.dataset.mpM;
+    b.classList.toggle("sel", !!cur && cur.y === mpYear && cur.m === m);
+    b.classList.toggle("cur", mpYear === now.getFullYear() && m === now.getMonth() + 1);
+    b.disabled = !!(mx && (mpYear + "-" + String(m).padStart(2, "0")) > mx);
+  });
+}
+function mpPopOpen(el) {
+  mpPopClose();
+  mpEl = el;
+  const cur = mpParseYM(el.dataset.ym || "");
+  mpYear = cur ? cur.y : new Date().getFullYear();
+  const mx = mpMaxOf(el);
+  if (mx && mpYear > +mx.slice(0, 4)) mpYear = +mx.slice(0, 4);
+  const pop = document.createElement("div");
+  pop.className = "mp-pop";
+  pop.innerHTML = "<div class='mp-head'><button type='button' data-mp-y='-1' aria-label='Năm trước'>‹</button><b class='mp-year'></b><button type='button' data-mp-y='1' aria-label='Năm sau'>›</button></div><div class='mp-grid'>" + Array.from({ length: 12 }, (_, i) => "<button type='button' data-mp-m='" + (i + 1) + "'>" + String(i + 1).padStart(2, "0") + "</button>").join("") + "</div><div class='mp-foot'><button type='button' data-mp-act='now'>Tháng này</button><button type='button' data-mp-act='clear'>✕ Xóa</button></div>";
+  document.body.appendChild(pop);
+  mpPop = pop;
+  mpPopRender();
+  const r = el.getBoundingClientRect();
+  const pw = pop.offsetWidth, ph = pop.offsetHeight;
+  const left = Math.min(Math.max(8, r.left), window.innerWidth - pw - 8);
+  let top = r.bottom + 6;
+  if (top + ph > window.innerHeight - 8) top = Math.max(8, r.top - ph - 6);
+  pop.style.left = left + "px";
+  pop.style.top = top + "px";
+  pop.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.mpY) { mpYear += +b.dataset.mpY; mpPopRender(); return; }
+    if (b.dataset.mpAct === "now") {
+      const n = new Date();
+      mpCommit(mpEl, n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0"), true);
+      mpPopClose(); return;
+    }
+    if (b.dataset.mpAct === "clear") { mpCommit(mpEl, "", true); mpPopClose(); return; }
+    if (b.dataset.mpM) {
+      mpCommit(mpEl, mpYear + "-" + String(+b.dataset.mpM).padStart(2, "0"), true);
+      mpPopClose();
+    }
+  });
+}
+function mpOnInput(el) {
+  const digits = mpNativeGet.call(el).replace(/\D/g, "").slice(0, 6);
+  if (digits.length === 6) {
+    const d = mpParseDigits(digits);
+    const mx = mpMaxOf(el);
+    if (d && !(mx && (d.y + "-" + String(d.m).padStart(2, "0")) > mx)) {
+      const ym = d.y + "-" + String(d.m).padStart(2, "0");
+      const changed = (el.dataset.ym || "") !== ym;
+      el.dataset.ym = ym;
+      mpNativeSet.call(el, mpFmt(d));
+      // Go du 6 so = gia tri hoan chinh: bao change ngay (nhu fill tren
+      // input month goc) de app nap lai du lieu; blur sau do khong lap lai
+      // vi gia tri khong doi nua.
+      if (changed) el.dispatchEvent(new Event("change", { bubbles: true }));
+      return;
+    }
+  }
+  let txt = digits;
+  if (digits.length > 2) txt = digits.slice(0, 2) + "/" + digits.slice(2);
+  mpNativeSet.call(el, txt);
+}
+function mpOnBlur(el) {
+  const digits = mpNativeGet.call(el).replace(/\D/g, "");
+  if (!digits) { mpCommit(el, "", true); return; }
+  const d = mpParseDigits(digits);
+  const mx = mpMaxOf(el);
+  if (!d || (mx && (d.y + "-" + String(d.m).padStart(2, "0")) > mx)) { mpApply(el, el.dataset.ym || ""); return; }
+  mpCommit(el, d.y + "-" + String(d.m).padStart(2, "0"), true);
+}
+function initMonthPicks() {
+  document.querySelectorAll("input.mpick").forEach((el) => {
+    if (el.dataset.mpInit) return;
+    el.dataset.mpInit = "1";
+    const start = el.getAttribute("value") || "";
+    Object.defineProperty(el, "value", {
+      get() { return el.dataset.ym || ""; },
+      set(v) { mpApply(el, v); },
+      configurable: true,
+    });
+    mpApply(el, start);
+    el.addEventListener("input", () => mpOnInput(el));
+    el.addEventListener("blur", () => mpOnBlur(el));
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); mpOnBlur(el); el.blur(); }
+      if (e.key === "Escape") { mpApply(el, el.dataset.ym || ""); el.blur(); }
+    });
+    const btn = document.querySelector('.mpick-btn[data-for="' + el.id + '"]');
+    if (btn) btn.addEventListener("click", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (mpEl === el && mpPop) mpPopClose(); else mpPopOpen(el);
+    });
+  });
+  document.addEventListener("click", (e) => {
+    if (mpPop && !mpPop.contains(e.target) && !e.target.classList.contains("mpick-btn")) mpPopClose();
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && mpPop) mpPopClose(); });
+  window.addEventListener("scroll", () => { if (mpPop) mpPopClose(); }, true);
+  window.addEventListener("resize", () => { if (mpPop) mpPopClose(); });
+}
+initMonthPicks();
 const fmt = (n) => (Math.round(Number(n) || 0)).toLocaleString("vi-VN") + "đ";
 const fmtPct2 = (n) => Number(n).toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -13878,7 +14068,7 @@ function renderMobileDash(d) {
     $("mobAvgCallsSub").textContent = pr.total_calls > 0 ? fmtInt(pr.total_calls) + " cuộc gọi" : "chưa có dữ liệu";
   }
   mobRateChart($("mobObChart"), pr.ob_success || {}, "OB thành công");
-  mobRateChart($("mobConvChart"), pr.conv_rate || {}, "Gia hạn/bán gói");
+  mobRateChart($("mobConvChart"), pr.conv_rate || {}, "Gia hạn/bán gói", pr.conv_detail || {});
   renderMobProgTable((d.individual || {}).by_program || []);
   renderMobFormTable((d.individual || {}).by_form || []);
   renderMobQualTable((d.individual || {}).quality || []);
@@ -13936,7 +14126,8 @@ function renderMobEval(d) {
   // 3. Ty le gia han/ban goi thanh cong tung chuong trinh
   const cvVals = ["CKN", "CKD", "BG", "HVC"].map((c) => ({ code: c, v: (pr.conv_rate || {})[c] })).filter((x) => x.v != null);
   if (cvVals.length) {
-    let s = "Tỷ lệ gia hạn/bán gói trên thuê bao OB thành công: " + cvVals.map((x) => x.code + " " + pct1(x.v)).join(" · ") + ".";
+    const cvDet = pr.conv_detail || {};
+    let s = "Tỷ lệ gia hạn/bán gói trên thuê bao OB thành công: " + cvVals.map((x) => x.code + " " + pct1(x.v) + (cvDet[x.code] ? " (" + fmtInt(cvDet[x.code].num) + "/" + fmtInt(cvDet[x.code].den) + " TB)" : "")).join(" · ") + ".";
     const best = bestOf(cvVals), worst = worstOf(cvVals);
     s += " Cao nhất: <b>" + best.code + "</b> (" + pct1(best.v) + ")" + (worst.code !== best.code ? "; thấp nhất: <b>" + worst.code + "</b> (" + pct1(worst.v) + ")" : "") + ".";
     items.push({ icon: "🔁", title: "Tỷ lệ gia hạn/bán gói thành công", html: s });
@@ -14295,7 +14486,7 @@ function mobShareChart(el, progs) {
   el._pieRaf = requestAnimationFrame(step);
 }
 // Bieu do cot ty le (%) theo chuong trinh — dung chung cho OB thanh cong va ty le gia han/ban goi
-function mobRateChart(el, rates, label) {
+function mobRateChart(el, rates, label, detail) {
   const W = 660, H = 300, P = { l: 44, r: 16, t: 14, b: 32 };
   const rows = MOB_PROGS.map((mp) => ({ ...mp, v: rates[mp.code] }));
   const n = rows.length, cw = (W - P.l - P.r) / n;
@@ -14319,7 +14510,8 @@ function mobRateChart(el, rates, label) {
   const items = [];
   el.querySelectorAll(".cbar").forEach((elm) => {
     const r = rows[Number(elm.getAttribute("data-i"))];
-    items.push({ elm, html: "<div class='tt'>" + esc(r.name) + "</div><div class='tr'><i class='dot' style='background:" + r.color + "'></i>" + label + ": <b>" + (r.v == null ? "—" : fmtPct2(r.v)) + "</b></div>" });
+    const d = (detail || {})[r.code];
+    items.push({ elm, html: "<div class='tt'>" + esc(r.name) + "</div><div class='tr'><i class='dot' style='background:" + r.color + "'></i>" + label + ": <b>" + (r.v == null ? "—" : fmtPct2(r.v)) + "</b></div>" + (d ? "<div class='tr'>" + fmtInt(d.num) + "/" + fmtInt(d.den) + " thuê bao</div>" : "") });
   });
   bindChartTips(el, tip, items);
 }
