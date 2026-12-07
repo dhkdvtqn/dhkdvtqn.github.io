@@ -1495,6 +1495,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
             <button class="nav-btn nav-sub" data-panel="panel-users">🏪 Quản lý kênh bán</button>
             <button class="nav-btn nav-sub" data-panel="panel-config">🗄️ Cấu hình kết nối D1</button>
             <button class="nav-btn nav-sub" data-panel="panel-loginstats">🔑 Thống kê đăng nhập</button>
+            <button class="nav-btn nav-sub" data-panel="panel-tudien">📖 Từ điển chỉ tiêu</button>
           </div>
         </div>
         <button class="nav-btn" data-panel="panel-packages">📦 Danh mục gói cước</button>
@@ -2503,6 +2504,168 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
               <div id="gsheetSyncAllResult" style="margin-top:8px"></div>
             </div>
             <div class="gsheet-grid" id="gsheetList"><p class="muted">Đang tải cấu hình…</p></div>
+        </section>
+        <section class="panel hidden" id="panel-tudien">
+          <h2>📖 Từ điển chỉ tiêu</h2>
+          <p class="desc">Toàn bộ nguyên tắc map số liệu, ghi nhận sản lượng và doanh thu đang áp dụng trên các Dashboard và báo cáo. Chỉ tài khoản admin/subadmin xem được mục này. Khi có điều chỉnh chỉ tiêu hay thêm tiêu chí đánh giá mới ở module nào, Yuki cập nhật luôn tại đây.</p>
+          <p class="desc muted" id="tdUpdated">Cập nhật lần cuối: 07/12/2026 — theo worker b54375d6 (521.876 byte).</p>
+          <div class="card" style="margin-bottom:14px">
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+              <div style="flex:1 1 260px;min-width:0"><label>Xem nguyên tắc tại module</label>
+                <select id="tdFilter">
+                  <option value="all">Tất cả các module</option>
+                  <option value="chung">Nguyên tắc chung</option>
+                  <option value="salesdash">Dashboard KBH</option>
+                  <option value="mobiledash">Dashboard TTCSKH</option>
+                  <option value="ptmdash">Dashboard di động PTM</option>
+                  <option value="dashboard">Dashboard chi trả hoa hồng</option>
+                  <option value="rep41">Báo cáo 4.1 — Chi trả hoa hồng</option>
+                  <option value="rep42">Báo cáo 4.2 — Kết quả bán hàng</option>
+                  <option value="rep43">Báo cáo 4.3 — Chăm sóc kênh bán</option>
+                  <option value="rep44">Báo cáo 4.4 — Hồ sơ cập nhật TTTB</option>
+                  <option value="policy">Cơ chế chính sách</option>
+                  <option value="channelmap">Bản đồ kênh bán</option>
+                  <option value="import">Quản lý dữ liệu đầu vào</option>
+                </select>
+              </div>
+              <span id="tdCount" class="desc" style="margin:0">Đang xem tất cả 12 nhóm chỉ tiêu.</span>
+            </div>
+          </div>
+          <div class="card td-sec" data-td="chung">
+            <h3>Nguyên tắc chung (áp dụng mọi Dashboard và báo cáo)</h3>
+            <ul class="eval-list">
+              <li><b>Doanh thu trước thuế:</b> giá tiền trong file (gia_tien_vnd) ÷ 1,1, làm tròn từng giao dịch rồi mới cộng dồn. Không làm tròn sau khi cộng tổng.</li>
+              <li><b>Nguồn doanh thu:</b> tổng doanh thu = SMCS + TNTTTB. Hai luồng khác nhau, không cộng trùng, không khử trùng giữa hai nguồn.</li>
+              <li><b>Gắn giao dịch cho điểm bán:</b> khớp số Eload trước (so_eload / sdt_kenh_ban, chuẩn hóa), không khớp thì đối chiếu mã kênh: mã kênh trên tài khoản điểm bán, rồi id_hrm / ma_kenh / iddaily trong bảng kenh_ban của tháng đang xem.</li>
+              <li><b>Loại trừ:</b> dòng có kết quả "Đăng ký không thành công" không tính doanh thu lẫn sản lượng, ở cả hai nguồn SMCS và TNTTTB.</li>
+              <li><b>Bảng dữ liệu theo tháng:</b> mỗi loại dữ liệu, mỗi tháng một bảng riêng, tên dạng TIỀN_TỐ_MMYYYY (vd TNTTTB_122026). Bảng của tháng trước tự khóa từ ngày 1 tháng sau — chỉ admin được Thay thế; đồng bộ Google Sheet bị chặn với cả admin khi bảng đã khóa.</li>
+              <li><b>Chuẩn hóa loại kênh bán:</b> cột loai_kenh trong file ghi tên đầy đủ, cột hang_kenh ghi mã chuẩn (tự map khi import). "Pháp nhân" / "Ủy quyền" → DUQ; "Bán lẻ" → DBL; "Đa dịch vụ" → DDV; còn lại (ĐGD, Chuỗi…) → "Chưa phân loại".</li>
+              <li><b>Phạm vi xem số liệu:</b> admin/subadmin xem toàn tỉnh; lãnh đạo + Chuyên viên xem đơn vị mình + cây đơn vị con; nhân viên khác chỉ xem số của mình (số liệu cá nhân TTCSKH) hoặc điểm mình quản lý.</li>
+              <li><b>Thứ tự đơn vị cố định:</b> Hạ Long, Uông Bí, Cẩm Phả, Tiên Yên, Móng Cái, Bãi Cháy, Đông Triều, Vân Đồn - Cô Tô, "Chưa xác định".</li>
+              <li><b>Kế hoạch (bảng ke_hoach):</b> don_vi_id = 0 là kế hoạch toàn tỉnh. 3 loại: pssl (số điểm có PSSL), subs (sản lượng thuê bao), revenue (doanh thu).</li>
+              <li><b>Kỳ xem:</b> chế độ tháng xem 1 tháng, so sánh với tháng trước (T-1) và cùng kỳ năm trước; chế độ năm xem cả năm, so sánh với năm trước. Cửa sổ tính nội bộ: 14 tháng (chế độ tháng), 24 tháng (chế độ năm).</li>
+            </ul>
+          </div>
+          <div class="card td-sec" data-td="salesdash">
+            <h3>Dashboard KBH</h3>
+            <ul class="eval-list">
+              <li><b>Sản lượng PTM:</b> CHỈ đếm từ loại dữ liệu "Sản lượng PTTB" (sales_kind = san_luong). Trong loại này chỉ đếm khi cột loai_don không rỗng VÀ cột Vai trò = DUQ (đã chuẩn hóa). Dòng thiếu loai_don bị bỏ hẳn, kể cả khi tính PSSL.</li>
+              <li><b>Doanh thu:</b> SMCS + TNTTTB trong kỳ đang xem, trước thuế (÷ 1,1, làm tròn từng giao dịch). TNTTTB chỉ tính dòng hợp lệ như mục sản lượng. Điểm kênh khác (Vai trò ≠ DUQ) không cộng vào tổng sản lượng và không tính PSSL, nhưng doanh thu SMCS của điểm đó vẫn tính.</li>
+              <li><b>PSSL (điểm có phát sinh sản lượng):</b> điểm có thuê bao PTM mới (TNTTTB, Vai trò DUQ) HOẶC doanh thu &gt; 0đ (kể cả chỉ có doanh thu SMCS).</li>
+              <li><b>ĐUQ phát triển mới (từ 05/12/2026):</b> đối chiếu bảng kenh_ban tháng nay với bảng tháng T-1 — điểm ĐUQ có ở tháng nay mà không có ở tháng T-1 thì đếm là mới. Nhận dạng điểm qua 1 trong 3 mã id_hrm / ma_kenh / iddaily (trùng mã nào cũng tính là đã tồn tại). Điểm đổi loại DBL → DUQ KHÔNG tính là mới. Chế độ năm so sánh bảng cuối năm nay với bảng cuối năm trước. Thiếu bảng kỳ trước thì thẻ hiện "—" + lý do, không đếm tất cả là mới. Không dùng ngày khai báo vì đơn vị nhập/sửa lại làm đổi ngày, điểm cũ bị nhầm thành mới.</li>
+              <li><b>Chăm sóc kênh ĐUQ của LĐ VNPT KV:</b> chỉ tính lượt thăm thực địa ghi trong app (đến tận nơi, đúng bán kính 20m, có ảnh). Tử số = số ĐUQ đã thăm; mẫu số = tổng ĐUQ.</li>
+              <li><b>Chăm sóc của NVQL kênh:</b> chỉ từ file CSKBH đã import — dữ liệu import là 100% hợp lệ, KHÔNG lọc trạng thái/ảnh/tọa độ. ĐUQ cần ≥ 2 ngày khác nhau/tháng, ĐBL ≥ 1 ngày/tháng, nhiều lần cùng ngày tính 1. Mẫu số chỉ từ bảng kenh_ban tháng đó + điểm chỉ có trong file CS (không cộng tài khoản điểm bán).</li>
+              <li><b>4 thẻ đánh giá thêm (dưới 6 ô điểm tin tổng hợp):</b> (1) Doanh thu BQ/ĐUQ có PSSL = tổng doanh thu PTM ÷ số ĐUQ có PSSL; (2) Tỷ lệ đạt chuẩn nhận diện thương hiệu = ĐUQ có hình ảnh (cột "Điểm bán có hình ảnh" trên bảng kenh_ban, khác rỗng là có) ÷ tổng ĐUQ; (3) Tỷ lệ chăm sóc kênh ĐUQ = ĐUQ đã chăm sóc theo file CSKBH (≥ 2 ngày) ÷ tổng ĐUQ; (4) Tỷ lệ kênh ĐUQ bán đa dịch vụ = ĐUQ vừa có thuê bao PTM mới vừa có doanh thu bán gói ÷ tổng ĐUQ.</li>
+              <li><b>Thẻ Đánh giá nhanh:</b> sản lượng, doanh thu, PSSL, ĐUQ phát triển mới, chăm sóc — mỗi mục có % hoàn thành kế hoạch, so với T-1 và cùng kỳ, điểm danh đơn vị tốt nhất/thấp nhất, kể cả đơn vị chưa có số liệu.</li>
+              <li><b>Bảng "Đánh giá theo điểm bán":</b> tối đa 20 dòng/trang; lọc theo loại KBH (DUQ/DBL/DDV/GARA/Chưa phân loại, theo chuẩn đã nêu ở mục chung); đổi bộ lọc/tìm kiếm/sắp xếp thì về trang 1; dòng Tổng cộng tính trên toàn bộ dòng đã lọc.</li>
+            </ul>
+          </div>
+          <div class="card td-sec" data-td="mobiledash">
+            <h3>Dashboard TTCSKH</h3>
+            <ul class="eval-list">
+              <li><b>Nguồn số liệu:</b> 9 loại bảng OB/TH/IPCC — OBCKN, OBCKD, OBBG, OBHVC, THCKN, THCKD, THBG, THHVC, IPCC; mỗi tháng mỗi loại một bảng.</li>
+              <li><b>Doanh thu tập thể (trước thuế ÷ 1,1):</b> CKN/CKD/HVC = tổng doanh_thu_dk_gh, BG = tổng doanh_thu_dang_ky; tổng = 4 chương trình cộng lại. Số thuê bao = count so_thue_bao của mỗi bảng.</li>
+              <li><b>Kế hoạch doanh thu</b> nhập bằng TRIỆU ĐỒNG.</li>
+              <li><b>So sánh T-1:</b> lấy cùng ngày theo ngay_mo_dv (tháng chưa kết thúc thì T-1 chỉ tính đến cùng ngày đó). Chế độ năm: năm trước lấy cùng kỳ.</li>
+              <li><b>Cá nhân theo hình thức OB:</b> Gia hạn = số trước ≥ số sau HOẶC số trước = 0; Nâng gói = số trước &lt; số sau VÀ số trước ≠ 0; Bán gói = toàn bộ OBBG + OBHVC có tên chương trình "Bán gói tập không gói" (các thuê bao này đã loại khỏi Gia hạn/Nâng gói nên tổng 3 hình thức = tổng theo chương trình, không cộng trùng).</li>
+              <li><b>Tên điện thoại viên:</b> lấy từ bảng CBCNV đúng tháng đó qua ma_hrm; không có tên thì hiện mã HRM; dòng OB không có ma_hrm không gắn cho ai; dòng chỉ có kế hoạch thì cột mã hiện "—".</li>
+              <li><b>Tỷ lệ gia hạn/bán gói trên TB OB thành công (từ 06/12/2026 — tính từ SỐ LƯỢNG, không đọc cột tỷ lệ lưu sẵn trong file TH):</b> CKN = sl_tb_gia_han_dk_goi ÷ sl_tb_ket_noi_tc (bảng THCKN); CKD tương tự (bảng THCKD); BG = sl_tb_gia_han_dk_goi ÷ sl_tb_ket_noi_tc (bảng THBG); HVC = tong_sl_tb_dk_gh ÷ tong_sl_tb_ket_noi_tc (bảng THHVC). Tử/mẫu cộng dồn theo tháng rồi mới chia (cả chế độ năm). Thiếu cột tử số thì tỷ lệ hiện "—". Tooltip biểu đồ + thẻ Đánh giá nhanh hiện cả tử/mẫu để đối chiếu.</li>
+              <li><b>Thẻ Đánh giá nhanh (5 tiêu chí):</b> (1) Hoàn thành kế hoạch — từng chương trình + tổng, % KH, so với T-1/cùng kỳ, tốt nhất/thấp nhất; (2) Tỷ lệ OB thành công; (3) Tỷ lệ gia hạn/bán gói thành công; (4) Bình quân số lần gọi/thuê bao (bảng IPCC, tách 4 chương trình); (5) Điện thoại viên dưới mức bình quân (chỉ hiện khi xem được số liệu cá nhân của mọi người).</li>
+              <li><b>Biểu đồ:</b> "Cơ cấu doanh thu theo chương trình" dạng Pie 3D, quét từ 0% đến 100%; "Doanh thu theo tháng" dạng cột từ đầu năm đến tháng hiện tại.</li>
+              <li><b>Chất lượng cuộc gọi OB theo ĐTV:</b> chưa có quy tắc — đang chờ anh hướng dẫn.</li>
+              <li><b>Phân quyền cá nhân:</b> admin/subadmin + lãnh đạo đơn vị xem hết; nhân viên khác chỉ xem số mình; số liệu tập thể thì mọi người có module đều xem.</li>
+            </ul>
+          </div>
+          <div class="card td-sec" data-td="ptmdash">
+            <h3>Dashboard di động PTM</h3>
+            <ul class="eval-list">
+              <li><b>Quy tắc V1 (tạm thời — chờ anh mô tả sau khi import BRIS):</b> sản lượng chỉ từ loại san_luong (loai_don đủ + Vai trò DUQ); doanh thu = SMCS + TNTTTB (÷ 1,1); trả trước/trả sau theo cột subtype (chứa "trước" → TT, "sau" → TS, còn lại "chưa phân loại"); NVKD = NV quản lý của điểm bán (bảng kenh_ban + CBCNV tháng đó, không khớp thì lấy tên trên tài khoản điểm bán); gói cước = cột có tên chứa "goi" trong bảng TNTTTB/SMCS (chỉ tính tháng đang xem); kế hoạch từ bảng ke_hoach (subs/revenue); T-1 = tháng trước, cùng kỳ = cùng tháng năm trước.</li>
+              <li><b>Nguồn chính thức (đã chốt 29/11/2026):</b> 3 bảng BRIS — P01 trả trước (70 cột), P03 trả sau (61 cột), P04 TB mua gói (37 cột); mỗi tháng mỗi biểu một bảng BRIS_Pxx_MMYYYY. Dashboard sẽ chuyển sang đọc CHỈ 3 bảng này khi anh mô tả cách tổng hợp.</li>
+              <li><b>Hiệu quả TB PTM</b> (tỷ lệ TB duy trì hoạt động đến tháng hiện tại): chưa có số liệu, chờ anh hướng dẫn cách map.</li>
+              <li><b>Các mục hiển thị:</b> Đánh giá nhanh (sản lượng + doanh thu so với KH/T-1/cùng kỳ, điểm danh 3 đơn vị tốt nhất + 2 chưa tốt); 6 thẻ KPI (SL/DT trả trước, trả sau, tổng) + bảng theo đơn vị; 2 biểu đồ cột theo tháng từ đầu năm + đường kế hoạch tháng; Pie 3D top 5 gói cước (còn lại gộp "Các gói khác", chuyển được Sản lượng/Doanh thu); Top 10 NVKD doanh thu cao nhất + thấp nhất; 2 bảng phân nhóm NVKD theo sản lượng (&lt;25 / 25–&lt;30 / 30–&lt;35 / 35–&lt;40 / 40–&lt;45 / ≥45 TB) và theo doanh thu (&lt;5Tr / 5–&lt;10Tr / 10–&lt;15Tr / ≥15Tr); 3 biểu đồ theo đơn vị (tỷ lệ NVKD có PTM, SL bình quân TB PTM/NVKD, DT bình quân TB PTM/NVKD).</li>
+            </ul>
+          </div>
+          <div class="card td-sec" data-td="dashboard">
+            <h3>Dashboard chi trả hoa hồng</h3>
+            <ul class="eval-list">
+              <li><b>Phạm vi loại dữ liệu:</b> chỉ tổng hợp các loại KHÔNG phải bán hàng (sales_kind rỗng). Loại bán hàng (SMCS/TNTTTB) không vào dashboard này.</li>
+              <li><b>HHBG gộp HHKK:</b> hoa hồng khuyến khích (HHKK) gộp chung vào "Chi trả hoa hồng bán gói" (HHBG) khi lọc HHBG.</li>
+              <li><b>Trạng thái chi trả thành công:</b> trạng thái chuẩn hóa đúng "thanh cong" hoặc "da chi tra thu lao thanh cong" mới tính là thành công; trạng thái rỗng tính là chưa chi trả.</li>
+              <li><b>Kỳ xem:</b> tháng hiện tại + lũy kế từ đầu năm. Lãnh đạo chỉ xem đơn vị mình + cây đơn vị con.</li>
+            </ul>
+          </div>
+          <div class="card td-sec" data-td="rep41">
+            <h3>Báo cáo 4.1 — Chi trả hoa hồng</h3>
+            <ul class="eval-list">
+              <li><b>Cùng nguyên tắc ghi nhận như Dashboard chi trả hoa hồng:</b> chỉ loại không phải bán hàng; HHBG gộp HHKK; trạng thái thành công như mục trên.</li>
+              <li><b>Cấu trúc báo cáo:</b> tổng hợp theo đơn vị + chi tiết từng giao dịch, dùng chung cách tổng hợp (aggregateSummary) với Dashboard chi trả.</li>
+            </ul>
+          </div>
+          <div class="card td-sec" data-td="rep42">
+            <h3>Báo cáo 4.2 — Kết quả bán hàng</h3>
+            <ul class="eval-list">
+              <li><b>Số liệu:</b> cùng nguồn sales-overview với Dashboard KBH — sản lượng, doanh thu, PSSL, ĐUQ phát triển mới theo đúng các quy tắc ở mục Dashboard KBH.</li>
+              <li><b>Bộ lọc Loại KBH</b> ở bảng "Đánh giá theo điểm bán": chuẩn DUQ/DBL/DDV/GARA/Chưa phân loại; chỉ liệt kê loại có trong dữ liệu; kết hợp với lọc đơn vị/tìm kiếm/PSSL; dòng Tổng cộng tính trên dòng đã lọc.</li>
+              <li><b>Nút "📥 Xuất Excel":</b> 2 sheet TongHop + ChiTiet; ChiTiet chỉ xuất đúng các dòng đang lọc trên màn hình, cột Loại KBH ghi theo chuẩn đã chuẩn hóa, file ghi rõ bộ lọc đang áp.</li>
+              <li><b>Ghi chú tiêu chí ghi nhận doanh thu</b> hiển thị ngay dưới bảng (cùng nội dung mục Nguyên tắc chung).</li>
+            </ul>
+          </div>
+          <div class="card td-sec" data-td="rep43">
+            <h3>Báo cáo 4.3 — Chăm sóc kênh bán</h3>
+            <ul class="eval-list">
+              <li><b>Lựa chọn 1 — LĐ VNPT KV chăm sóc kênh ĐUQ (trực tiếp):</b> CHỈ lấy từ lượt thăm ghi trong app (bảng cham_soc). Bảng theo đơn vị chỉ có cột ĐUQ. Xem theo khoảng ngày hoặc theo tháng. Tổng hợp theo lãnh đạo: nhóm theo leader_id của tài khoản điểm bán, điểm chưa gán lãnh đạo gom vào "Chưa gán lãnh đạo".</li>
+              <li><b>Lựa chọn 2 — NVKD chăm sóc kênh điểm bán (import):</b> CHỈ lấy từ file CSKBH đã import. Có cả cột ĐUQ + ĐBL. CHỈ xem theo tháng.</li>
+              <li><b>3 dạng xem mỗi lựa chọn:</b> tổng hợp theo đơn vị (số kênh, số đã chăm sóc, tỷ lệ) / tổng hợp theo lãnh đạo-nhân viên (số kênh, số đã chăm sóc, tỷ lệ từng người) / chi tiết từng lãnh đạo-nhân viên (lọc Đã/Chưa chăm sóc, 15 dòng/trang).</li>
+              <li><b>Bộ lọc Đơn vị:</b> áp cho cả 3 dạng xem + KPI + xuất Excel (file ghi rõ dòng "Lọc theo đơn vị"); đổi đơn vị vẽ lại ngay, không tải lại dữ liệu.</li>
+              <li><b>Luật đạt chuẩn (chỉ áp cho lựa chọn NVKD):</b> ĐUQ ≥ 2 ngày khác nhau/tháng, ĐBL ≥ 1 ngày/tháng, nhiều lần cùng ngày tính 1; dữ liệu import 100% hợp lệ (không lọc trạng thái/ảnh/tọa độ); mẫu số chỉ từ bảng kenh_ban tháng đó + điểm chỉ có trong file CS.</li>
+              <li><b>Xuất Excel:</b> 4 sheet cho mỗi lựa chọn xem.</li>
+            </ul>
+          </div>
+          <div class="card td-sec" data-td="rep44">
+            <h3>Báo cáo 4.4 — Hồ sơ cập nhật TTTB</h3>
+            <ul class="eval-list">
+              <li><b>KPI:</b> Tổng / Đã duyệt / Chờ duyệt / Hủy duyệt — theo trạng thái phê duyệt của phiếu cập nhật TTTB.</li>
+              <li><b>Tổng hợp:</b> theo đơn vị (kèm tỷ lệ hợp lệ) + theo nhân viên + chi tiết từng phiếu.</li>
+              <li><b>Bộ lọc:</b> tháng, trạng thái, đơn vị, nhân viên, tìm kiếm; bảng chi tiết 15 dòng/trang.</li>
+              <li><b>Nút "📥 Xuất Excel":</b> 2 sheet TongHop + ChiTiet, xuất hết các dòng đã lọc.</li>
+            </ul>
+          </div>
+          <div class="card td-sec" data-td="policy">
+            <h3>Cơ chế chính sách (khuyến khích + bảng tính giá vốn NVKD)</h3>
+            <ul class="eval-list">
+              <li><b>1.1 BCKH:</b> 20K/thuê bao phát triển mới.</li>
+              <li><b>1.2 Lương đơn giá PTM:</b> chu kỳ 1 tháng → 50%; ARPU ≥ 100K → 30%; còn lại 25% — tính trên doanh thu trước thuế (giá ÷ 1,1).</li>
+              <li><b>1.3 Lương kênh 5%:</b> chỉ hiển thị trên bảng chính sách, đã bỏ khỏi bảng tính giá vốn.</li>
+              <li><b>1.4 MNP:</b> 100K (trả trước) / 200K (trả sau) mỗi thuê bao, gói ≥ 50K.</li>
+              <li><b>1.5 Khuyến khích sản lượng:</b> 20K/30K/40K/50K/65K theo 5 mức (≥5 / ≥10 / ≥20 / ≥30 / ≥50 TB), gói ≥ 70K.</li>
+              <li><b>1.6 Khuyến khích theo tổng doanh thu (từ 04/12/2026):</b> 5%/6%/8%/10% ở ngưỡng 10/20/30/50 triệu.</li>
+              <li><b>1.7 Khuyến khích CKD (từ 01/11/2026):</b> 50K/100K/200K/400K/800K theo chu kỳ 6–&lt;12 / 12–&lt;18 / 18–&lt;24 / 24–&lt;36 / ≥36 tháng; ARPU ≥ 100K, không KIT/bundle cũ/chuyển đổi, tối đa 800K/thuê bao.</li>
+              <li><b>1.8 Khuyến khích gói SCAM99/SDE125 (từ 04/12/2026):</b> 6SCAM99 50K, 12SCAM99 100K, 6SDE125 80K, 12SDE125 150K/gói — chỉ cộng khi chọn đúng 1 trong 4 gói đó trong danh mục ở bảng tính giá vốn (nhận cả 2 dạng tên: "SCAM99" + chu kỳ 6T/12T hoặc tên gộp "6SCAM99").</li>
+              <li><b>2.1 Đăng ký mới qua Autocall:</b> 20%/25% theo ARPU 199K.</li>
+              <li><b>2.2 Gia hạn CKN/CKD Autocall:</b> 2,5% + khuyến khích 2% phần vượt khi tổng doanh thu ≥ 300 triệu.</li>
+              <li><b>2.3 Nâng gói/nâng chu kỳ, 2.4 TB không qua Autocall, 2.5 TB Phòng ĐHKD, 2.7 CKD trả sau khác:</b> 2,5% phần gia hạn + 20%/25% phần tăng thêm theo ARPU 199K.</li>
+              <li><b>2.6 CKD MAX68KCN/MAX68FCN trả sau gia hạn:</b> 10%.</li>
+              <li><b>Bảng tính giá vốn NVKD:</b> Phần 1 chi phí = (SIM 25K + hòa mạng 75K + giá gói) × số TB; Phần 2 thu nhập = 8 khoản (1.1, 1.2, 1.4–1.8 + CK nạp thẻ); Phần 3 giá vốn/SIM = (chi phí − thu nhập) ÷ số TB. Số liệu giả định mọi thuê bao đều đủ điều kiện hưởng; lương + khuyến khích doanh thu tính trên doanh thu trước thuế (giá ÷ 1,1).</li>
+            </ul>
+          </div>
+          <div class="card td-sec" data-td="channelmap">
+            <h3>Bản đồ kênh bán</h3>
+            <ul class="eval-list">
+              <li><b>Ranh giới:</b> viền tỉnh Quảng Ninh + 54 phường/xã/đặc khu sau sáp nhập 2025 (30 phường, 22 xã, 2 đặc khu Vân Đồn + Cô Tô), file tĩnh quangninh-bounds.geojson; mở bản đồ tự ôm khung toàn tỉnh; rê chuột vào vùng hiện tên phường/xã/đặc khu.</li>
+              <li><b>Popup điểm bán — số liệu tháng hiện tại (tháng Saigon):</b> Doanh thu + Sản lượng theo đúng nguyên tắc Dashboard KBH (gắn giao dịch theo Eload trước, mã kênh sau; TNTTTB chỉ dòng hợp lệ loai_don đủ + Vai trò DUQ); Chăm sóc NVQL = số NGÀY khác nhau trong tháng từ file CSKBH (chưa có bảng CSKBH tháng đó thì ghi "chưa có dữ liệu CSKBH"); Chăm sóc LĐ = số LẦN thăm ghi trong app (bảng cham_soc).</li>
+              <li><b>Icon điểm bán</b> theo loại kênh: DUQ / DBL / GARA / DDV / Chuỗi / ĐGD / Chưa phân loại.</li>
+            </ul>
+          </div>
+          <div class="card td-sec" data-td="import">
+            <h3>Quản lý dữ liệu đầu vào</h3>
+            <ul class="eval-list">
+              <li><b>Bảng theo tháng + 3 chế độ import:</b> Tạo mới (bảng tháng chưa có mới import được) / Cập nhật (nạp thêm dòng) / Thay thế (xóa toàn bộ bảng tháng rồi nạp lại). Tôn trọng khóa bảng: bảng tháng trước khóa từ ngày 1 tháng sau; thay thế bảng khóa chỉ admin; đồng bộ Google Sheet chặn với cả admin khi bảng khóa.</li>
+              <li><b>Kênh bán (5.3):</b> 21 cột; loai_kenh ghi tên đầy đủ, hang_kenh ghi mã chuẩn (tự map khi import); cột "Điểm bán có hình ảnh" (khác rỗng = có hình ảnh) phục vụ thẻ nhận diện thương hiệu trên Dashboard KBH.</li>
+              <li><b>CSKBH (5.11):</b> 15 cột TEXT; tự tìm hàng tiêu đề trong 12 hàng đầu (neo cột "Mã điểm bán"); map cột theo tên; dòng thiếu Mã điểm bán bị bỏ + đếm.</li>
+              <li><b>BRIS (5.12):</b> 3 biểu P01 trả trước (70 cột) / P03 trả sau (61 cột) / P04 TB mua gói (37 cột); tự tìm hàng tiêu đề trong 12 hàng đầu (neo cột Số TB/Thuê bao); map theo tên, giữ phần trong ngoặc để phân biệt 2 cột "Loại thuê bao (tháng)/(Năm)"; dòng thiếu SĐT bị bỏ. P01 có 2 cột "Chu kỳ gói" trùng nội dung — lấy cột đầu, cột sau báo trong dup_headers.</li>
+              <li><b>Đồng bộ Google Sheet (5.10):</b> 12 món (SMCS, TNTTTB, 9 loại TTCSKH, CSKBH — chưa có BRIS); mỗi món cấu hình riêng (link sheet công khai + gid + vùng dữ liệu); xem trước bắt buộc; đồng bộ = THAY THẾ toàn bộ bảng của tháng đã chọn (mặc định tháng hiện tại, không chọn được tháng tương lai).</li>
+            </ul>
+          </div>
         </section>
         <section class="panel hidden" id="panel-import-cskbh">
           <h2>Import kết quả chăm sóc kênh bán hàng</h2>
@@ -11141,7 +11304,7 @@ const PANEL_MODULES = {
   "panel-dashboard": "dashboard", "panel-salesdash": "salesdash", "panel-mobile": "mobiledash", "panel-ptm": "ptmdash", "panel-units": "units", "panel-users": "users", "panel-staff": "staff", "panel-import": "import",
   "panel-config": "config", "panel-reports": "reports", "panel-salesreport": "salesdash", "panel-salescare-nv": "salesdash", "panel-carereport": "reports", "panel-report-tttb": "reports", "panel-packages": "packages",
   "panel-import-sales": "import", "panel-import-kb": "import", "panel-import-cb": "import", "panel-import-plan": "import", "panel-import-types": "import", "panel-import-loaikenh": "import", "panel-import-ttcskh": "import", "panel-import-ttcskh-data": "import", "panel-import-cskbh": "import", "panel-import-bris": "import",
-  "panel-gsheet": "gsheet",
+  "panel-gsheet": "gsheet", "panel-tudien": "tudien",
   "panel-loginstats": "loginstats", "panel-care": "care", "panel-channelmap": "channelmap", "panel-settings": "settings",
   "panel-policy-new": "policy", "panel-policy-existing": "policy",
   "panel-kh-sim": "khoso", "panel-kh-tttb": "khoso", "panel-kh-caplai": "khoso", "panel-kh-chuyenquyen": "khoso", "panel-kh-goi": "khoso", "panel-kh-huycombo": "khoso",
@@ -11231,19 +11394,21 @@ function refreshAuthUI() {
       const ticked = (k) => !!(k && me.modules && me.modules.includes(k));
       const isImpMain = p === "panel-import" || p === "panel-import-sales" || p === "panel-import-kb" || p === "panel-import-cb" || p === "panel-import-ttcskh-data" || p === "panel-import-cskbh" || p === "panel-import-bris";
       const isImpAdmin = p === "panel-import-plan" || p === "panel-import-types" || p === "panel-import-loaikenh" || p === "panel-import-ttcskh" || p === "panel-gsheet";
+      // Chi admin/subadmin: cac muc import quan tri + Tu dien chi tieu (khong tick duoc cho nhan su thuong).
+      const isAdminOnly = isImpAdmin || p === "panel-tudien";
       let show = true;
       if (isAdm) { show = true; }
       else if (isSub) { show = key !== "config"; }
       else if (me.modules) {
         if (isImpMain) show = ticked("import") || !!me.can_import;
-        else if (isImpAdmin) show = false;
+        else if (isAdminOnly) show = false;
         else if (p === "panel-carereport") show = ticked("reports") && isLeaderLikeMe();
         else show = !key || ticked(key);
       } else {
         if (p === "panel-units" || p === "panel-config") show = false;
         if (p === "panel-users" || p === "panel-loginstats" || p === "panel-staff") show = false;
         if (isImpMain) show = !!me.can_import;
-        if (isImpAdmin) show = false;
+        if (isAdminOnly) show = false;
         if (p === "panel-carereport") show = isLeaderLikeMe();
         if (p === "panel-care") show = me.role === "leader";
       }
@@ -17125,6 +17290,17 @@ $("chMapBoundsBtn").addEventListener("click", () => {
   chMapBoundsOn = !chMapBoundsOn;
   $("chMapBoundsBtn").textContent = chMapBoundsOn ? "🗺 Ẩn ranh giới" : "🗺 Hiện ranh giới";
   chMapSyncBounds();
+});
+// Tu dien chi tieu: loc theo module de phan hien thi khong qua dai.
+$("tdFilter").addEventListener("change", () => {
+  const v = $("tdFilter").value;
+  let shown = 0;
+  document.querySelectorAll(".td-sec").forEach((s) => {
+    const on = v === "all" || s.dataset.td === v;
+    s.hidden = !on;
+    if (on) shown++;
+  });
+  $("tdCount").textContent = v === "all" ? "Đang xem tất cả " + shown + " nhóm chỉ tiêu." : "Đang xem nhóm: " + $("tdFilter").options[$("tdFilter").selectedIndex].text + ".";
 });
 
 /* ---------------- Quan ly ho so KH - thay SIM ---------------- */
