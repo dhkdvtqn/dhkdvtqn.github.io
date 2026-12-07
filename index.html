@@ -2522,7 +2522,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
         <section class="panel hidden" id="panel-tudien">
           <h2>📖 Từ điển chỉ tiêu</h2>
           <p class="desc">Toàn bộ nguyên tắc map số liệu, ghi nhận sản lượng và doanh thu đang áp dụng trên các Dashboard và báo cáo. Chỉ tài khoản admin/subadmin xem được mục này. Khi có điều chỉnh chỉ tiêu hay thêm tiêu chí đánh giá mới ở module nào, Yuki cập nhật luôn tại đây.</p>
-          <p class="desc muted" id="tdUpdated">Cập nhật lần cuối: 07/12/2026 — sửa công thức BG (tử số sl_tb_dang_ky_goi); bỏ viền tỉnh trên bản đồ kênh bán (chỉ còn ranh giới 54 xã/phường); worker 521.990 byte.</p>
+          <p class="desc muted" id="tdUpdated">Cập nhật lần cuối: 07/12/2026 — sửa công thức BG (tử số sl_tb_dang_ky_goi); bỏ viền tỉnh trên bản đồ kênh bán (chỉ còn ranh giới 54 xã/phường); thêm bộ lọc VNPT Khu vực theo bảng gán phường/xã + bấm lại vùng đã chọn để bỏ lọc; worker 521.990 byte.</p>
           <div class="card" style="margin-bottom:14px">
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
               <div style="flex:1 1 260px;min-width:0"><label>Xem nguyên tắc tại module</label>
@@ -2666,9 +2666,9 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
             <h3>Bản đồ kênh bán</h3>
             <ul class="eval-list">
               <li><b>Ranh giới (GeoVN, từ 07/12/2026):</b> chỉ vẽ ranh giới 54 phường/xã/đặc khu sau sáp nhập 2025 (30 phường, 22 xã, 2 đặc khu Vân Đồn + Cô Tô) viền xanh lam 1,25px, màu nền pastel 12% (chỉnh được 0–30%); file tĩnh quang_ninh_boundary.geojson + quang_ninh_wards.geojson lưu tại chỗ (xem geovn-source.json); mở bản đồ tự ôm khung toàn tỉnh; rê chuột vào vùng hiện tên; nhãn tên xã/phường chỉ hiện khi phóng to (zoom ≥ 11) để khỏi chồng lấn. Đường viền tỉnh đã bỏ từ 07/12/2026 vì trùng gần hết với viền ngoài của các xã biên, chỗ nào 2 nguồn GeoVN lệch nhau thì hiện thành 2 đường song song gây rối — hình học tỉnh vẫn tải về để dùng cho chế độ tập trung (mờ ngoài tỉnh) và kiểm tra điểm trong/ngoài tỉnh.</li>
-              <li><b>Xác định xã/phường bằng tọa độ:</b> thuật toán Point-in-Polygon (ray casting) trên lớp 54 xã/phường, lấy lớp xã/phường làm chuẩn; điểm trong tỉnh nhưng ngoài 54 xã, ngoài tỉnh, hoặc sát ranh giới (&lt; ~165 m) vào danh sách "Điểm cần kiểm tra tọa độ" — chỉ đối chiếu, không tự sửa tọa độ hay địa chỉ đã lưu. Bấm vào một xã/phường (hoặc chọn ở ô lọc) sẽ phóng bản đồ tới vùng đó, lọc điểm bán trong vùng và hiện thống kê: tổng điểm, ủy quyền, bán lẻ, doanh thu + sản lượng tháng hiện tại.</li>
+              <li><b>Xác định xã/phường bằng tọa độ:</b> thuật toán Point-in-Polygon (ray casting) trên lớp 54 xã/phường, lấy lớp xã/phường làm chuẩn; điểm trong tỉnh nhưng ngoài 54 xã, ngoài tỉnh, hoặc sát ranh giới (&lt; ~165 m) vào danh sách "Điểm cần kiểm tra tọa độ" — chỉ đối chiếu, không tự sửa tọa độ hay địa chỉ đã lưu. Bấm vào một xã/phường (hoặc chọn ở ô lọc) sẽ phóng bản đồ tới vùng đó, lọc điểm bán trong vùng và hiện thống kê: tổng điểm, ủy quyền, bán lẻ, doanh thu + sản lượng tháng hiện tại. Bấm lại đúng vùng đang chọn thì bỏ lọc (trở về tất cả điểm). <b>Lọc theo VNPT Khu vực (từ 07/12/2026):</b> 8 KV, gán phường/xã theo file Phuong_xa_theo_VNPT_KV.xlsx của anh; chọn KV thì ô lọc xã/phường chỉ liệt kê các xã/phường thuộc KV đó, và nếu xã/phường đang chọn không thuộc KV mới thì tự bỏ lọc xã/phường; điểm không thuộc xã/phường nào (ngoài tỉnh / chưa xác định xã) không nằm trong KV nào nên bị lọc ra khi chọn KV cụ thể. Ô thông tin xã/phường cũng ghi rõ xã/phường đó thuộc VNPT KV nào.</li>
               <li><b>Bộ điều khiển lớp:</b> bật/tắt độc lập ranh giới tỉnh, ranh giới xã, màu nền xã, tên xã, điểm ủy quyền, điểm bán lẻ, các loại khác, chế độ tập trung (mờ ngoài tỉnh); trạng thái lưu ở sessionStorage nên tải lại trang vẫn giữ.</li>
-              <li><b>8 địa bàn VNPT:</b> không làm theo quyết định của anh ngày 07/12/2026.</li>
+              <li><b>8 VNPT Khu vực:</b> không vẽ ranh giới địa bàn trên bản đồ (quyết định của anh ngày 07/12/2026 vẫn giữ); chỉ dùng bảng gán phường/xã → VNPT KV (file Phuong_xa_theo_VNPT_KV.xlsx của anh, 07/12/2026) để lọc điểm bán theo KV — 8 KV: Bãi Cháy (7 xã/phường), Cẩm Phả (5), Đông Triều (5), Hạ Long (5), Móng Cái (10), Tiên Yên (11), Uông Bí (9), Vân Đồn - Cô Tô (2).</li>
               <li><b>Lệch nguồn GeoVN:</b> ranh giới tỉnh và ranh giới xã/phường lệch nhau ~6% diện tích hợp các xã nằm ngoài đường biên tỉnh (vùng biển đảo và biên giới) và 3,1% diện tích tỉnh không thuộc xã nào — giữ nguyên tọa độ gốc, không tự chỉnh.</li>
               <li><b>Popup điểm bán — số liệu tháng hiện tại (tháng Saigon):</b> Doanh thu + Sản lượng theo đúng nguyên tắc Dashboard KBH (gắn giao dịch theo Eload trước, mã kênh sau; TNTTTB chỉ dòng hợp lệ loai_don đủ + Vai trò DUQ); Chăm sóc NVQL = số NGÀY khác nhau trong tháng từ file CSKBH (chưa có bảng CSKBH tháng đó thì ghi "chưa có dữ liệu CSKBH"); Chăm sóc LĐ = số LẦN thăm ghi trong app (bảng cham_soc).</li>
               <li><b>Icon điểm bán</b> theo loại kênh: DUQ / DBL / GARA / DDV / Chuỗi / ĐGD / Chưa phân loại.</li>
@@ -10426,7 +10426,8 @@ function normKbKey(s) {
               <div class="desc" style="margin:0">Nguồn ranh giới: GeoVN (dữ liệu gốc lưu tại chỗ, xem geovn-source.json).</div>
             </div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:flex-end">
-              <div style="flex:1;min-width:220px"><label>Lọc theo xã/phường/đặc khu (bấm vào vùng trên bản đồ cũng chọn được)</label><select id="chMapWardSel"><option value="">Tất cả xã/phường/đặc khu</option></select></div>
+              <div style="flex:1;min-width:220px"><label>Lọc theo VNPT Khu vực (gán theo bảng phường/xã)</label><select id="chMapVnptSel"><option value="">Tất cả VNPT Khu vực</option><option value="VNPT Bãi Cháy">VNPT Bãi Cháy</option><option value="VNPT Cẩm Phả">VNPT Cẩm Phả</option><option value="VNPT Đông Triều">VNPT Đông Triều</option><option value="VNPT Hạ Long">VNPT Hạ Long</option><option value="VNPT Móng Cái">VNPT Móng Cái</option><option value="VNPT Tiên Yên">VNPT Tiên Yên</option><option value="VNPT Uông Bí">VNPT Uông Bí</option><option value="VNPT Vân Đồn - Cô Tô">VNPT Vân Đồn - Cô Tô</option></select></div>
+              <div style="flex:1;min-width:220px"><label>Lọc theo xã/phường/đặc khu (bấm vào vùng trên bản đồ để chọn, bấm lại vùng đó để bỏ lọc)</label><select id="chMapWardSel"><option value="">Tất cả xã/phường/đặc khu</option></select></div>
               <button class="btn gray" type="button" id="chMapCheckBtn">⚠ Điểm cần kiểm tra tọa độ (0)</button>
             </div>
             <div id="chMapWardInfo" class="ch-wardinfo hidden"></div>
@@ -17200,8 +17201,15 @@ let chMapStats = {}, chMapMonth = "", chMapMonthLabel = "", chMapHasCare = false
 // toa do goc, khong tu chinh. Dinh vi diem ban lay lop xa/phuong lam chuan.
 let chMapWards = null, chMapProvFeat = null, chMapWardLayer = null, chMapLabelLayer = null, chMapFocusLayer = null;
 let chMapFillColor = {};
-let chMapWardSel = "", chMapWardOf = {};
+let chMapWardSel = "", chMapWardOf = "";
+let chMapVnptSel = "";
 const CHMAP_PASTEL = ["#fda4af", "#fcd34d", "#86efac", "#93c5fd", "#c4b5fd", "#f9a8d4", "#fdba74", "#6ee7b7", "#a5b4fc", "#fca5a5", "#fde68a", "#67e8f9"];
+// Bang gan phuong/xa -> VNPT Khu vuc, theo file Phuong_xa_theo_VNPT_KV.xlsx
+// anh Tuan gui 07/12/2026 (54 don vi, 8 VNPT KV). Khoa theo ma xa/phuong
+// GeoVN; ten xa/phuong trong file da khop 1-1 voi GeoVN (doi chieu bang
+// ten khong dau). Chi dung de LOC diem ban theo VNPT KV — KHONG ve ranh
+// gioi 8 dia ban (anh da quyet khong ve ranh gioi dia ban).
+const CHMAP_VNPT_BY_WARD = {"06652":"VNPT Hạ Long","06658":"VNPT Hạ Long","06661":"VNPT Bãi Cháy","06673":"VNPT Bãi Cháy","06676":"VNPT Hạ Long","06685":"VNPT Hạ Long","06688":"VNPT Hạ Long","06706":"VNPT Bãi Cháy","06709":"VNPT Móng Cái","06712":"VNPT Móng Cái","06724":"VNPT Móng Cái","06733":"VNPT Móng Cái","06736":"VNPT Móng Cái","06757":"VNPT Móng Cái","06760":"VNPT Cẩm Phả","06778":"VNPT Cẩm Phả","06781":"VNPT Cẩm Phả","06793":"VNPT Cẩm Phả","06799":"VNPT Cẩm Phả","06811":"VNPT Uông Bí","06820":"VNPT Uông Bí","06832":"VNPT Uông Bí","06838":"VNPT Tiên Yên","06841":"VNPT Tiên Yên","06856":"VNPT Tiên Yên","06862":"VNPT Tiên Yên","06874":"VNPT Tiên Yên","06877":"VNPT Tiên Yên","06886":"VNPT Tiên Yên","06895":"VNPT Tiên Yên","06913":"VNPT Tiên Yên","06922":"VNPT Móng Cái","06931":"VNPT Móng Cái","06946":"VNPT Móng Cái","06967":"VNPT Móng Cái","06978":"VNPT Tiên Yên","06979":"VNPT Tiên Yên","06985":"VNPT Bãi Cháy","06994":"VNPT Vân Đồn - Cô Tô","07030":"VNPT Bãi Cháy","07054":"VNPT Bãi Cháy","07060":"VNPT Bãi Cháy","07069":"VNPT Đông Triều","07081":"VNPT Đông Triều","07090":"VNPT Đông Triều","07093":"VNPT Đông Triều","07114":"VNPT Đông Triều","07132":"VNPT Uông Bí","07135":"VNPT Uông Bí","07147":"VNPT Uông Bí","07168":"VNPT Uông Bí","07180":"VNPT Uông Bí","07183":"VNPT Uông Bí","07192":"VNPT Vân Đồn - Cô Tô"};
 const CHMAP_LAYERS_KEY = "chMapLayersV1";
 let chMapLayers = { ward: true, fill: true, labels: true, focus: false, duq: true, dbl: true, other: true, fillOpacity: 0.12 };
 try { const chSaved = JSON.parse(sessionStorage.getItem(CHMAP_LAYERS_KEY) || "null"); if (chSaved) chMapLayers = Object.assign(chMapLayers, chSaved); } catch (e) { /* giu mac dinh */ }
@@ -17302,7 +17310,7 @@ async function loadChMapBounds() {
       layer.bindTooltip(esc(p.fullName) + (p.areaKm2 ? " · " + esc(String(p.areaKm2)) + " km²" : ""), { sticky: true, direction: "top", className: "pos-label" });
       layer.on("mouseover", () => { if (p.code !== chMapWardSel) layer.setStyle({ color: "#005BAA", weight: 3 }); });
       layer.on("mouseout", () => chMapWardLayer.resetStyle(layer));
-      layer.on("click", () => chMapSelectWard(p.code, true));
+      layer.on("click", () => chMapSelectWard(p.code === chMapWardSel ? "" : p.code, true));
     },
   });
   const labels = wardFeats.filter((f) => f.properties.labelLat != null && f.properties.labelLng != null).map((f) => L.marker([f.properties.labelLat, f.properties.labelLng], {
@@ -17317,10 +17325,19 @@ async function loadChMapBounds() {
     polys.forEach((poly) => holes.push(poly[0]));
   });
   chMapFocusLayer = L.geoJSON({ type: "Feature", geometry: { type: "Polygon", coordinates: [world].concat(holes) } }, { pane: "chFocusPane", interactive: false, style: { color: "#000000", weight: 0, fillColor: "#0f2a44", fillOpacity: 0.22 } });
-  const sel = $("chMapWardSel");
-  if (sel) sel.innerHTML = '<option value="">Tất cả xã/phường/đặc khu</option>' +
-    wardFeats.slice().sort((a, b) => String(a.properties.fullName).localeCompare(String(b.properties.fullName), "vi")).map((f) => '<option value="' + esc(f.properties.code) + '">' + esc(f.properties.fullName) + "</option>").join("");
+  chMapRebuildWardOptions();
   return true;
+}
+// Dung lai danh sach xa/phuong o o loc: neu dang loc theo 1 VNPT KV thi
+// chi liet ke cac xa/phuong thuoc KV do.
+function chMapRebuildWardOptions() {
+  const sel = $("chMapWardSel");
+  if (!sel || !chMapWards) return;
+  const list = chMapWards.features.slice().sort((a, b) => String(a.properties.fullName).localeCompare(String(b.properties.fullName), "vi"))
+    .filter((f) => !chMapVnptSel || CHMAP_VNPT_BY_WARD[f.properties.code] === chMapVnptSel);
+  sel.innerHTML = '<option value="">Tất cả xã/phường/đặc khu</option>' +
+    list.map((f) => '<option value="' + esc(f.properties.code) + '">' + esc(f.properties.fullName) + "</option>").join("");
+  sel.value = chMapWardSel;
 }
 function chMapSyncLabels() {
   if (!chMapObj || !chMapLabelLayer) return;
@@ -17390,7 +17407,7 @@ function chMapSelectWard(code, fit) {
   let rev = 0, subs = 0;
   pts.forEach((p) => { const st = chMapStats[p.id]; if (st) { rev += st.revenue || 0; subs += st.subs || 0; } });
   box.classList.remove("hidden");
-  box.innerHTML = "<b>" + esc(feat.properties.fullName) + "</b> · Mã " + esc(feat.properties.code) + (feat.properties.areaKm2 ? " · " + esc(String(feat.properties.areaKm2)) + " km²" : "") +
+  box.innerHTML = "<b>" + esc(feat.properties.fullName) + "</b> · Mã " + esc(feat.properties.code) + (feat.properties.areaKm2 ? " · " + esc(String(feat.properties.areaKm2)) + " km²" : "") + (CHMAP_VNPT_BY_WARD[feat.properties.code] ? " · " + esc(CHMAP_VNPT_BY_WARD[feat.properties.code]) : "") +
     "<br />Điểm bán: <b>" + pts.length + "</b> (Ủy quyền " + duq + " · Bán lẻ " + dbl + " · Khác " + (pts.length - duq - dbl) + ")" +
     (chMapMonthLabel ? "<br />Tháng " + esc(chMapMonthLabel) + ": Doanh thu " + fmtInt(rev) + "đ · Sản lượng " + fmtInt(subs) + " TB" : "") +
     "<br /><button class='btn gray sm' type='button' id='chMapWardClear2'>✕ Bỏ lọc xã/phường này</button>";
@@ -17422,6 +17439,7 @@ function chMapFiltered() {
     if (unitSet && !unitSet.has(p.don_vi_id)) return false;
     if (mgr && (p.ten_nhan_vien || "") !== mgr) return false;
     if (chMapWardSel) { const w = chMapWardOf[p.id]; if (!w || w.code !== chMapWardSel) return false; }
+    if (chMapVnptSel) { const w = chMapWardOf[p.id]; const u = w && w.code ? CHMAP_VNPT_BY_WARD[w.code] : ""; if (u !== chMapVnptSel) return false; }
     const cc = channelCodeOf(p);
     if (cc === "DUQ" && !chMapLayers.duq) return false;
     if (cc === "DBL" && !chMapLayers.dbl) return false;
@@ -17477,7 +17495,7 @@ async function loadChannelMap() {
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap contributors" }).addTo(chMapObj);
     [["chFocusPane", 205], ["chWardPane", 220], ["chLabelPane", 550]].forEach(([nm, z]) => { const pn = chMapObj.createPane(nm); pn.style.zIndex = z; });
     chMapObj.on("zoomend", chMapSyncLabels);
-    window.chMapDebug = { map: chMapObj, wardAt: (lat, lng) => { const f = chMapWardAt(lat, lng); return f ? f.properties : null; } };
+    window.chMapDebug = { map: chMapObj, vnptMap: CHMAP_VNPT_BY_WARD, wardAt: (lat, lng) => { const f = chMapWardAt(lat, lng); return f ? f.properties : null; } };
   }
   const boundsP = loadChMapBounds().catch(() => null);
   try {
@@ -17546,6 +17564,13 @@ chLayerBind("chMapLayerDbl", "dbl");
 chLayerBind("chMapLayerOther", "other");
 $("chMapFillOpacity").addEventListener("input", () => { chMapLayers.fillOpacity = Number($("chMapFillOpacity").value) / 100; chMapSyncLayers(); });
 $("chMapWardSel").addEventListener("change", () => chMapSelectWard($("chMapWardSel").value, true));
+$("chMapVnptSel").addEventListener("change", () => {
+  chMapVnptSel = $("chMapVnptSel").value || "";
+  chMapRebuildWardOptions();
+  // Xa/phuong dang chon khong thuoc VNPT KV vua chon thi bo loc xa/phuong.
+  if (chMapWardSel && chMapVnptSel && CHMAP_VNPT_BY_WARD[chMapWardSel] !== chMapVnptSel) chMapSelectWard("");
+  else renderChannelMap(false);
+});
 $("chMapCheckBtn").addEventListener("click", () => {
   const list = $("chMapCheckList");
   if (!list) return;
