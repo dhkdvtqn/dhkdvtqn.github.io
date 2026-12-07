@@ -17273,19 +17273,14 @@ function chMapWardStatusText(s) {
 }
 async function loadChMapBounds() {
   if (chMapWards) return true;
-  let provFeats = [], wardFeats = [];
-  try {
-    const [rp, rw] = await Promise.all([fetch("quang_ninh_boundary.geojson"), fetch("quang_ninh_wards.geojson")]);
-    if (!rp.ok || !rw.ok) throw new Error("Không tải được ranh giới GeoVN");
-    provFeats = (await rp.json()).features || [];
-    wardFeats = (await rw.json()).features || [];
-  } catch (e) {
-    const r = await fetch("quangninh-bounds.geojson");
-    if (!r.ok) throw new Error("Không tải được ranh giới");
-    const feats = (await r.json()).features || [];
-    provFeats = feats.filter((f) => f.properties && f.properties.level === "province");
-    wardFeats = feats.filter((f) => f.properties && f.properties.level !== "province").map((f, i) => ({ type: "Feature", properties: { code: "OLD" + i, name: f.properties.name, fullName: f.properties.label || f.properties.name, typeVi: f.properties.level === "ward" ? "Phường" : f.properties.level === "commune" ? "Xã" : "Đặc khu", areaKm2: null, labelLng: null, labelLat: null }, geometry: f.geometry }));
-  }
+  // Chi dung ranh gioi chuan GeoVN (quang_ninh_boundary.geojson +
+  // quang_ninh_wards.geojson). Ban ranh gioi cu quangninh-bounds.geojson
+  // (du lieu earth-map, yeu cau sang 07/12/2026) da bo han 07/12/2026
+  // theo y anh — khong con duong lui ve ban cu nua.
+  const [rp, rw] = await Promise.all([fetch("quang_ninh_boundary.geojson"), fetch("quang_ninh_wards.geojson")]);
+  if (!rp.ok || !rw.ok) throw new Error("Không tải được ranh giới GeoVN");
+  const provFeats = (await rp.json()).features || [];
+  const wardFeats = (await rw.json()).features || [];
   if (!provFeats.length || wardFeats.length !== 54) throw new Error("Dữ liệu ranh giới thiếu (cần 1 tỉnh + 54 xã/phường/đặc khu)");
   chMapProvFeat = provFeats[0];
   chMapWards = { type: "FeatureCollection", features: wardFeats };
