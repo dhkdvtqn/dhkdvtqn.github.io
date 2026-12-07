@@ -1,0 +1,34 @@
+{
+  "source": "GeoVN (truongdinh018/GeoVN)",
+  "sourceRepo": "https://github.com/truongdinh018/GeoVN",
+  "dataRepo": "https://github.com/truongdinh018/vietnamese-provinces-database",
+  "upstream": "https://github.com/thanglequoc/vietnamese-provinces-database",
+  "license": "MIT (upstream thanglequoc/vietnamese-provinces-database, Copyright (c) 2021 Thang Le Quoc); repo GeoVN khong kem file LICENSE rieng",
+  "files": {
+    "provinces": "https://raw.githubusercontent.com/truongdinh018/GeoVN/main/data/provinces.geojson",
+    "wards22": "https://raw.githubusercontent.com/truongdinh018/GeoVN/main/data/wards/22.geojson",
+    "sourceJson": "https://raw.githubusercontent.com/truongdinh018/GeoVN/main/data/source.json"
+  },
+  "sourceBuild": {
+    "builtAt": "2026-07-20T03:32:26.405760+00:00",
+    "zip": "vn_provinces_wards_geojson_2026-07-12__19_50_51.zip"
+  },
+  "downloaded": "2026-12-07 (file anh gui kem trong side chat)",
+  "crs": "WGS84 EPSG:4326, thu tu toa do GeoJSON [kinh do, vi do]",
+  "note": "Ten hanh chinh hien hanh theo nguon la 'Tinh Quang Ninh' (khong phai 'Thanh pho Quang Ninh').",
+  "validation": {
+    "wards": 54,
+    "phuong": 30,
+    "xa": 22,
+    "dacKhu": 2,
+    "wardsInvalid": 0,
+    "wardsEmpty": 0,
+    "duplicateCodes": 0,
+    "wardsOverlapAreaDeg2": 0.0,
+    "wardsOutsideProvinceAreaDeg2": 0.0301,
+    "wardsOutsideProvinceShare": "6.0% dien tich hop cac xa/phuong",
+    "provinceNotCoveredByWardsDeg2": 0.0152,
+    "provinceNotCoveredShare": "3.1% dien tich tinh",
+    "note": "Ran gioi tinh va ran gioi xa/phuong trong nguon GeoVN khong khop hoan toan (2 ban do goc lech nhau o vung bien dao va bien gioi). Giu nguyen toa do goc, khong tu chinh. Dinh vi diem ban lay lop xa/phuong lam chuan."
+  }
+}

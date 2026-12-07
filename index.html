@@ -634,6 +634,14 @@
 #appRoot /* Chu thich loai diem ban dat duoi ban do: xep ngang, #appRoot khong che ban do */
 #chMapLegend {display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;line-height:1.6}
 #appRoot #chMapLegend b {display:inline;margin:0}
+#appRoot /* Dieu khien lop ban do kenh ban GeoVN */
+.ch-layerbox {display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;background:#f6fafd;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:13px}
+#appRoot .ch-layerbox b {color:var(--blue-deep)}
+#appRoot .ch-layerbox .checkline {font-size:13px}
+#appRoot .ch-opacity {display:flex;align-items:center;gap:8px}
+#appRoot .ch-opacity input[type=range] {width:140px}
+#appRoot .ch-ward-label {background:rgba(255,255,255,.88);border:1px solid #93c5fd;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700;color:#1e3a5f;white-space:nowrap;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+#appRoot .ch-wardinfo {background:#f6fafd;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13px;line-height:1.7}
 #appRoot /* Ban do kenh ban rong hon 30%: khi mo panel ban do, #appRoot khung app mo rong tu 1180px len 1431px
    (ban do tu ~836px len ~1087px, #appRoot +30%); man hinh hep hon thi lay het phan con trong, #appRoot khong tran */
 .wrap.map-wide {max-width:1431px}
@@ -2651,7 +2659,11 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
           <div class="card td-sec" data-td="channelmap">
             <h3>Bản đồ kênh bán</h3>
             <ul class="eval-list">
-              <li><b>Ranh giới:</b> viền tỉnh Quảng Ninh + 54 phường/xã/đặc khu sau sáp nhập 2025 (30 phường, 22 xã, 2 đặc khu Vân Đồn + Cô Tô), file tĩnh quangninh-bounds.geojson; mở bản đồ tự ôm khung toàn tỉnh; rê chuột vào vùng hiện tên phường/xã/đặc khu.</li>
+              <li><b>Ranh giới (GeoVN, từ 07/12/2026):</b> viền tỉnh Quảng Ninh #005BAA dày 3px + 54 phường/xã/đặc khu sau sáp nhập 2025 (30 phường, 22 xã, 2 đặc khu Vân Đồn + Cô Tô) viền xanh lam 1,25px, màu nền pastel 12% (chỉnh được 0–30%); file tĩnh quang_ninh_boundary.geojson + quang_ninh_wards.geojson lưu tại chỗ (xem geovn-source.json); mở bản đồ tự ôm khung toàn tỉnh; rê chuột vào vùng hiện tên; nhãn tên xã/phường chỉ hiện khi phóng to (zoom ≥ 11) để khỏi chồng lấn.</li>
+              <li><b>Xác định xã/phường bằng tọa độ:</b> thuật toán Point-in-Polygon (ray casting) trên lớp 54 xã/phường, lấy lớp xã/phường làm chuẩn; điểm trong tỉnh nhưng ngoài 54 xã, ngoài tỉnh, hoặc sát ranh giới (&lt; ~165 m) vào danh sách "Điểm cần kiểm tra tọa độ" — chỉ đối chiếu, không tự sửa tọa độ hay địa chỉ đã lưu. Bấm vào một xã/phường (hoặc chọn ở ô lọc) sẽ phóng bản đồ tới vùng đó, lọc điểm bán trong vùng và hiện thống kê: tổng điểm, ủy quyền, bán lẻ, doanh thu + sản lượng tháng hiện tại.</li>
+              <li><b>Bộ điều khiển lớp:</b> bật/tắt độc lập ranh giới tỉnh, ranh giới xã, màu nền xã, tên xã, điểm ủy quyền, điểm bán lẻ, các loại khác, chế độ tập trung (mờ ngoài tỉnh); trạng thái lưu ở sessionStorage nên tải lại trang vẫn giữ.</li>
+              <li><b>8 địa bàn VNPT:</b> không làm theo quyết định của anh ngày 07/12/2026.</li>
+              <li><b>Lệch nguồn GeoVN:</b> ranh giới tỉnh và ranh giới xã/phường lệch nhau ~6% diện tích hợp các xã nằm ngoài đường biên tỉnh (vùng biển đảo và biên giới) và 3,1% diện tích tỉnh không thuộc xã nào — giữ nguyên tọa độ gốc, không tự chỉnh.</li>
               <li><b>Popup điểm bán — số liệu tháng hiện tại (tháng Saigon):</b> Doanh thu + Sản lượng theo đúng nguyên tắc Dashboard KBH (gắn giao dịch theo Eload trước, mã kênh sau; TNTTTB chỉ dòng hợp lệ loai_don đủ + Vai trò DUQ); Chăm sóc NVQL = số NGÀY khác nhau trong tháng từ file CSKBH (chưa có bảng CSKBH tháng đó thì ghi "chưa có dữ liệu CSKBH"); Chăm sóc LĐ = số LẦN thăm ghi trong app (bảng cham_soc).</li>
               <li><b>Icon điểm bán</b> theo loại kênh: DUQ / DBL / GARA / DDV / Chuỗi / ĐGD / Chưa phân loại.</li>
             </ul>
@@ -10395,6 +10407,25 @@ function normKbKey(s) {
             <div><label>Lọc theo loại điểm bán</label><select id="chMapType"><option value="">Tất cả loại điểm bán</option></select></div>
             <div><label>Tìm kiếm điểm bán (tên, mã kênh, số Eload, số Ví, nhân viên)</label><input id="chMapSearch" placeholder="Nhập từ khóa…" /></div>
             <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap"><button class="btn gray" type="button" id="chMapNamesBtn">👁 Hiện tên điểm bán</button><button class="btn gray" type="button" id="chMapBoundsBtn">🗺 Ẩn ranh giới</button><span id="chMapCount" class="desc" style="margin:0"></span></div>
+            <div class="ch-layerbox" id="chMapLayerBox">
+              <b>Lớp bản đồ</b>
+              <label class="checkline"><input type="checkbox" id="chMapLayerProv" checked /> <span>Ranh giới Quảng Ninh</span></label>
+              <label class="checkline"><input type="checkbox" id="chMapLayerWard" checked /> <span>Ranh giới xã/phường/đặc khu</span></label>
+              <label class="checkline"><input type="checkbox" id="chMapLayerFill" checked /> <span>Màu nền phân vùng xã</span></label>
+              <label class="checkline"><input type="checkbox" id="chMapLayerLabels" checked /> <span>Tên xã/phường/đặc khu (hiện khi phóng to)</span></label>
+              <label class="checkline"><input type="checkbox" id="chMapFocus" /> <span>Tập trung Quảng Ninh (mờ khu vực ngoài tỉnh)</span></label>
+              <label class="checkline"><input type="checkbox" id="chMapLayerDuq" checked /> <span>Điểm ủy quyền</span></label>
+              <label class="checkline"><input type="checkbox" id="chMapLayerDbl" checked /> <span>Điểm bán lẻ</span></label>
+              <label class="checkline"><input type="checkbox" id="chMapLayerOther" checked /> <span>Các loại điểm bán khác</span></label>
+              <div class="ch-opacity"><label for="chMapFillOpacity">Độ đậm màu nền xã</label><input type="range" id="chMapFillOpacity" min="0" max="30" step="1" value="12" /><span id="chMapFillOpacityVal">12%</span></div>
+              <div class="desc" style="margin:0">Nguồn ranh giới: GeoVN (dữ liệu gốc lưu tại chỗ, xem geovn-source.json).</div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:flex-end">
+              <div style="flex:1;min-width:220px"><label>Lọc theo xã/phường/đặc khu (bấm vào vùng trên bản đồ cũng chọn được)</label><select id="chMapWardSel"><option value="">Tất cả xã/phường/đặc khu</option></select></div>
+              <button class="btn gray" type="button" id="chMapCheckBtn">⚠ Điểm cần kiểm tra tọa độ (0)</button>
+            </div>
+            <div id="chMapWardInfo" class="ch-wardinfo hidden"></div>
+            <div id="chMapCheckList" class="ch-wardinfo hidden"></div>
           </div>
           <div id="chMapMsg"></div>
           <div id="channelMap" style="height:520px;border-radius:12px;border:1px solid var(--line);z-index:0"></div>
@@ -17148,31 +17179,226 @@ const legPin = (t) => "<span class='pos-pin' style='background:" + t.color + ";w
 $("chMapLegend").innerHTML = "<b>Chú thích loại điểm bán:</b>" +
   Object.values(CHANNEL_TYPES).map((t) => "<span>" + legPin(t) + esc(t.label) + "</span>").join("") +
   "<span>" + legPin(CHANNEL_UNKNOWN) + esc(CHANNEL_UNKNOWN.label) + "</span>" +
-  "<span>🗺 Ranh giới tỉnh (viền xanh đậm) + 54 phường/xã/đặc khu (viền xám, sau sáp nhập 2025) — rê chuột vào vùng để xem tên.</span>";
+  "<span>🗺 Ranh giới GeoVN: tỉnh viền #005BAA + 54 phường/xã/đặc khu viền xanh lam, màu nền pastel — rê chuột xem tên, bấm vào vùng để lọc điểm bán.</span>";
 let chMapObj = null, chMapLayer = null, chMapCache = [], chMapUnits = [], chMapShowNames = false;
-let chMapBounds = null, chMapProvLayer = null, chMapBoundsOn = true;
+let chMapProvLayer = null, chMapBoundsOn = true;
 let chMapStats = {}, chMapMonth = "", chMapMonthLabel = "", chMapHasCare = false;
-// Ranh gioi hanh chinh Quang Ninh sau sap nhap 2025: 1 da giac tinh + 54
-// phuong/xa/dac khu (file quangninh-bounds.geojson, goc: du lieu mo
-// vietnamese-provinces-database v4.0.0 + Free-GIS-Data, tong hop o earth-map).
-async function loadChMapBounds() {
-  if (chMapBounds) return chMapBounds;
-  const r = await fetch("quangninh-bounds.geojson");
-  if (!r.ok) throw new Error("Không tải được ranh giới");
-  const gj = await r.json();
-  const feats = gj.features || [];
-  chMapProvLayer = L.geoJSON({ type: "FeatureCollection", features: feats.filter((f) => f.properties && f.properties.level === "province") }, { style: { color: "#1d4ed8", weight: 3, fill: false } });
-  const wardLayer = L.geoJSON({ type: "FeatureCollection", features: feats.filter((f) => f.properties && f.properties.level !== "province") }, {
-    style: { color: "#64748b", weight: 1, fillColor: "#3b82f6", fillOpacity: 0.04 },
-    onEachFeature: (f, layer) => { if (f.properties && f.properties.label) layer.bindTooltip(f.properties.label, { sticky: true, direction: "top", className: "pos-label" }); },
-  });
-  chMapBounds = L.layerGroup([chMapProvLayer, wardLayer]);
-  return chMapBounds;
+// Ranh gioi hanh chinh Quang Ninh sau sap nhap 2025: 1 tinh + 54
+// phuong/xa/dac khu. Nguon GeoVN (truongdinh018/GeoVN, du lieu goc
+// vietnamese-provinces-database, giay phep MIT cua upstream). File luu tai
+// cho: quang_ninh_boundary.geojson + quang_ninh_wards.geojson (xem
+// geovn-source.json). Ten hanh chinh theo nguon la Tinh Quang Ninh.
+// Kiem chung 07/12/2026: du 54 don vi (30 phuong, 22 xa, 2 dac khu),
+// khong trung ma, khong thieu hinh hoc, khong chong lan giua cac xa.
+// Luu y: ran gioi tinh va ran gioi xa/phuong lech nhau ~6% dien tich hop
+// cac xa nam ngoai duong bien tinh (vung bien dao va bien gioi). Giu nguyen
+// toa do goc, khong tu chinh. Dinh vi diem ban lay lop xa/phuong lam chuan.
+let chMapWards = null, chMapProvFeat = null, chMapWardLayer = null, chMapLabelLayer = null, chMapFocusLayer = null;
+let chMapFillColor = {};
+let chMapWardSel = "", chMapWardOf = {};
+const CHMAP_PASTEL = ["#fda4af", "#fcd34d", "#86efac", "#93c5fd", "#c4b5fd", "#f9a8d4", "#fdba74", "#6ee7b7", "#a5b4fc", "#fca5a5", "#fde68a", "#67e8f9"];
+const CHMAP_LAYERS_KEY = "chMapLayersV1";
+let chMapLayers = { prov: true, ward: true, fill: true, labels: true, focus: false, duq: true, dbl: true, other: true, fillOpacity: 0.12 };
+try { const chSaved = JSON.parse(sessionStorage.getItem(CHMAP_LAYERS_KEY) || "null"); if (chSaved) chMapLayers = Object.assign(chMapLayers, chSaved); } catch (e) { /* giu mac dinh */ }
+// Dinh vi diem trong da giac (Point-in-Polygon, ray casting). Dung thuat
+// toan noi bo thay vi nap them Turf.js de tranh them CDN nang va giu ban
+// do chay on dinh khi mat mang CDN.
+function chMapPipRing(lng, lat, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+    if ((yi > lat) !== (yj > lat) && lng < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
 }
-function chMapSyncBounds() {
-  if (!chMapObj || !chMapBounds) return;
-  if (chMapBoundsOn && !chMapObj.hasLayer(chMapBounds)) chMapObj.addLayer(chMapBounds);
-  if (!chMapBoundsOn && chMapObj.hasLayer(chMapBounds)) chMapObj.removeLayer(chMapBounds);
+function chMapPipPoly(lng, lat, poly) {
+  if (!chMapPipRing(lng, lat, poly[0])) return false;
+  for (let k = 1; k < poly.length; k++) if (chMapPipRing(lng, lat, poly[k])) return false;
+  return true;
+}
+function chMapPipGeom(lng, lat, geom) {
+  if (!geom) return false;
+  const polys = geom.type === "Polygon" ? [geom.coordinates] : geom.coordinates;
+  return polys.some((poly) => chMapPipPoly(lng, lat, poly));
+}
+function chMapWardAt(lat, lng) {
+  if (!chMapWards) return null;
+  for (const f of chMapWards.features) if (chMapPipGeom(lng, lat, f.geometry)) return f;
+  return null;
+}
+function chMapSegDist(lng, lat, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], len2 = dx * dx + dy * dy;
+  let t = len2 ? ((lng - a[0]) * dx + (lat - a[1]) * dy) / len2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  const px = a[0] + t * dx - lng, py = a[1] + t * dy - lat;
+  return Math.sqrt(px * px + py * py);
+}
+function chMapDistToGeom(lng, lat, geom) {
+  let best = Infinity;
+  const polys = geom.type === "Polygon" ? [geom.coordinates] : geom.coordinates;
+  for (const poly of polys) {
+    const ring = poly[0];
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const d = chMapSegDist(lng, lat, ring[j], ring[i]);
+      if (d < best) best = d;
+    }
+  }
+  return best;
+}
+function chMapNearBoundary(lat, lng, feat) {
+  // Chi canh bao khi sat BIEN CHUNG voi xa/phuong ben canh (co nguy co
+  // nham xa). Diem tren dao hep nhu Co To cach bien minh 131 m la binh
+  // thuong, khong phai sat ranh gioi can kiem tra.
+  if (chMapDistToGeom(lng, lat, feat.geometry) >= 0.0015) return false;
+  for (const f of chMapWards.features) {
+    if (f === feat) continue;
+    if (chMapDistToGeom(lng, lat, f.geometry) < 0.0015) return true;
+  }
+  return false;
+}
+function chMapWardStyle(f) {
+  const sel = f.properties.code === chMapWardSel;
+  return {
+    color: sel ? "#005BAA" : "#2563eb",
+    weight: chMapLayers.ward ? (sel ? 3 : 1.25) : 0,
+    fillColor: chMapFillColor[f.properties.code] || "#93c5fd",
+    fillOpacity: chMapLayers.fill ? chMapLayers.fillOpacity : 0,
+  };
+}
+function chMapWardStatusText(s) {
+  if (s === "outside") return "Ngoài ranh giới Quảng Ninh";
+  if (s === "nogap") return "Trong tỉnh nhưng chưa xác định được xã/phường";
+  if (s === "near") return "Sát ranh giới với xã/phường bên cạnh";
+  return "Đã xác định";
+}
+async function loadChMapBounds() {
+  if (chMapWards) return true;
+  let provFeats = [], wardFeats = [];
+  try {
+    const [rp, rw] = await Promise.all([fetch("quang_ninh_boundary.geojson"), fetch("quang_ninh_wards.geojson")]);
+    if (!rp.ok || !rw.ok) throw new Error("Không tải được ranh giới GeoVN");
+    provFeats = (await rp.json()).features || [];
+    wardFeats = (await rw.json()).features || [];
+  } catch (e) {
+    const r = await fetch("quangninh-bounds.geojson");
+    if (!r.ok) throw new Error("Không tải được ranh giới");
+    const feats = (await r.json()).features || [];
+    provFeats = feats.filter((f) => f.properties && f.properties.level === "province");
+    wardFeats = feats.filter((f) => f.properties && f.properties.level !== "province").map((f, i) => ({ type: "Feature", properties: { code: "OLD" + i, name: f.properties.name, fullName: f.properties.label || f.properties.name, typeVi: f.properties.level === "ward" ? "Phường" : f.properties.level === "commune" ? "Xã" : "Đặc khu", areaKm2: null, labelLng: null, labelLat: null }, geometry: f.geometry }));
+  }
+  if (!provFeats.length || wardFeats.length !== 54) throw new Error("Dữ liệu ranh giới thiếu (cần 1 tỉnh + 54 xã/phường/đặc khu)");
+  chMapProvFeat = provFeats[0];
+  chMapWards = { type: "FeatureCollection", features: wardFeats };
+  wardFeats.forEach((f, i) => { chMapFillColor[f.properties.code] = CHMAP_PASTEL[i % CHMAP_PASTEL.length]; });
+  chMapProvLayer = L.geoJSON({ type: "FeatureCollection", features: provFeats }, { pane: "chProvPane", style: { color: "#005BAA", weight: 3, fill: false } });
+  chMapWardLayer = L.geoJSON({ type: "FeatureCollection", features: wardFeats }, {
+    pane: "chWardPane", style: chMapWardStyle,
+    onEachFeature: (f, layer) => {
+      const p = f.properties;
+      layer.bindTooltip(esc(p.fullName) + (p.areaKm2 ? " · " + esc(String(p.areaKm2)) + " km²" : ""), { sticky: true, direction: "top", className: "pos-label" });
+      layer.on("mouseover", () => { if (p.code !== chMapWardSel) layer.setStyle({ color: "#005BAA", weight: 3 }); });
+      layer.on("mouseout", () => chMapWardLayer.resetStyle(layer));
+      layer.on("click", () => chMapSelectWard(p.code, true));
+    },
+  });
+  const labels = wardFeats.filter((f) => f.properties.labelLat != null && f.properties.labelLng != null).map((f) => L.marker([f.properties.labelLat, f.properties.labelLng], {
+    pane: "chLabelPane", interactive: false, keyboard: false,
+    icon: L.divIcon({ className: "", html: '<div class="ch-ward-label">' + esc(f.properties.fullName) + '</div>', iconSize: null }),
+  }));
+  chMapLabelLayer = L.layerGroup(labels);
+  const world = [[-180, -90], [-180, 90], [180, 90], [180, -90], [-180, -90]];
+  const holes = [];
+  provFeats.forEach((f) => {
+    const polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
+    polys.forEach((poly) => holes.push(poly[0]));
+  });
+  chMapFocusLayer = L.geoJSON({ type: "Feature", geometry: { type: "Polygon", coordinates: [world].concat(holes) } }, { pane: "chFocusPane", interactive: false, style: { color: "#000000", weight: 0, fillColor: "#0f2a44", fillOpacity: 0.22 } });
+  const sel = $("chMapWardSel");
+  if (sel) sel.innerHTML = '<option value="">Tất cả xã/phường/đặc khu</option>' +
+    wardFeats.slice().sort((a, b) => String(a.properties.fullName).localeCompare(String(b.properties.fullName), "vi")).map((f) => '<option value="' + esc(f.properties.code) + '">' + esc(f.properties.fullName) + "</option>").join("");
+  return true;
+}
+function chMapSyncLabels() {
+  if (!chMapObj || !chMapLabelLayer) return;
+  const on = chMapLayers.labels && chMapObj.getZoom() >= 11;
+  if (on && !chMapObj.hasLayer(chMapLabelLayer)) chMapObj.addLayer(chMapLabelLayer);
+  if (!on && chMapObj.hasLayer(chMapLabelLayer)) chMapObj.removeLayer(chMapLabelLayer);
+}
+function chMapSyncLayers() {
+  if (!chMapObj) return;
+  const set = (l, on) => { if (!l) return; if (on && !chMapObj.hasLayer(l)) chMapObj.addLayer(l); if (!on && chMapObj.hasLayer(l)) chMapObj.removeLayer(l); };
+  set(chMapProvLayer, chMapLayers.prov);
+  set(chMapWardLayer, chMapLayers.ward || chMapLayers.fill);
+  set(chMapFocusLayer, chMapLayers.focus);
+  chMapSyncLabels();
+  if (chMapWardLayer) chMapWardLayer.setStyle(chMapWardStyle);
+  const chk = (id, v) => { const el = $(id); if (el) el.checked = !!v; };
+  chk("chMapLayerProv", chMapLayers.prov);
+  chk("chMapLayerWard", chMapLayers.ward);
+  chk("chMapLayerFill", chMapLayers.fill);
+  chk("chMapLayerLabels", chMapLayers.labels);
+  chk("chMapFocus", chMapLayers.focus);
+  chk("chMapLayerDuq", chMapLayers.duq);
+  chk("chMapLayerDbl", chMapLayers.dbl);
+  chk("chMapLayerOther", chMapLayers.other);
+  const sl = $("chMapFillOpacity");
+  if (sl) sl.value = String(Math.round(chMapLayers.fillOpacity * 100));
+  const sv = $("chMapFillOpacityVal");
+  if (sv) sv.textContent = Math.round(chMapLayers.fillOpacity * 100) + "%";
+  const bb = $("chMapBoundsBtn");
+  if (bb) bb.textContent = (chMapLayers.prov || chMapLayers.ward || chMapLayers.fill) ? "🗺 Ẩn ranh giới" : "🗺 Hiện ranh giới";
+  try { sessionStorage.setItem(CHMAP_LAYERS_KEY, JSON.stringify(chMapLayers)); } catch (e) { /* bo qua */ }
+}
+function chMapSyncBounds() { chMapSyncLayers(); }
+function chMapAssignWards() {
+  chMapWardOf = {};
+  (chMapCache || []).forEach((p) => {
+    if (typeof p.lat !== "number" || typeof p.lng !== "number") return;
+    const wf = chMapWardAt(p.lat, p.lng);
+    const inProv = chMapProvFeat ? chMapPipGeom(p.lng, p.lat, chMapProvFeat.geometry) : !!wf;
+    let status = "ok";
+    if (!wf && !inProv) status = "outside";
+    else if (!wf) status = "nogap";
+    else if (chMapNearBoundary(p.lat, p.lng, wf)) status = "near";
+    chMapWardOf[p.id] = { code: wf ? wf.properties.code : "", name: wf ? wf.properties.fullName : "", status };
+  });
+  chMapUpdateCheckBtn();
+}
+function chMapUpdateCheckBtn() {
+  const btn = $("chMapCheckBtn");
+  if (!btn) return;
+  const bad = (chMapCache || []).filter((p) => { const w = chMapWardOf[p.id]; return w && w.status !== "ok"; });
+  btn.textContent = "⚠ Điểm cần kiểm tra tọa độ (" + bad.length + ")";
+  btn.disabled = bad.length === 0;
+}
+function chMapSelectWard(code, fit) {
+  chMapWardSel = code || "";
+  const sel = $("chMapWardSel");
+  if (sel) sel.value = chMapWardSel;
+  if (chMapWardLayer) chMapWardLayer.setStyle(chMapWardStyle);
+  renderChannelMap(false);
+  const box = $("chMapWardInfo");
+  if (!box) return;
+  if (!chMapWardSel || !chMapWards) { box.classList.add("hidden"); return; }
+  const feat = chMapWards.features.find((f) => f.properties.code === chMapWardSel);
+  if (!feat) { box.classList.add("hidden"); return; }
+  const pts = (chMapCache || []).filter((p) => (chMapWardOf[p.id] || {}).code === chMapWardSel);
+  const duq = pts.filter((p) => channelCodeOf(p) === "DUQ").length;
+  const dbl = pts.filter((p) => channelCodeOf(p) === "DBL").length;
+  let rev = 0, subs = 0;
+  pts.forEach((p) => { const st = chMapStats[p.id]; if (st) { rev += st.revenue || 0; subs += st.subs || 0; } });
+  box.classList.remove("hidden");
+  box.innerHTML = "<b>" + esc(feat.properties.fullName) + "</b> · Mã " + esc(feat.properties.code) + (feat.properties.areaKm2 ? " · " + esc(String(feat.properties.areaKm2)) + " km²" : "") +
+    "<br />Điểm bán: <b>" + pts.length + "</b> (Ủy quyền " + duq + " · Bán lẻ " + dbl + " · Khác " + (pts.length - duq - dbl) + ")" +
+    (chMapMonthLabel ? "<br />Tháng " + esc(chMapMonthLabel) + ": Doanh thu " + fmtInt(rev) + "đ · Sản lượng " + fmtInt(subs) + " TB" : "") +
+    "<br /><button class='btn gray sm' type='button' id='chMapWardClear2'>✕ Bỏ lọc xã/phường này</button>";
+  $("chMapWardClear2").addEventListener("click", () => chMapSelectWard(""));
+  if (fit && chMapObj) {
+    try {
+      const b = L.geoJSON(feat).getBounds();
+      if (b.isValid()) chMapObj.fitBounds(b, { padding: [20, 20] });
+    } catch (e) { /* giu khung hien tai */ }
+  }
 }
 function normSearch(s) {
   return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
@@ -17193,6 +17419,11 @@ function chMapFiltered() {
   return (chMapCache || []).filter((p) => {
     if (unitSet && !unitSet.has(p.don_vi_id)) return false;
     if (mgr && (p.ten_nhan_vien || "") !== mgr) return false;
+    if (chMapWardSel) { const w = chMapWardOf[p.id]; if (!w || w.code !== chMapWardSel) return false; }
+    const cc = channelCodeOf(p);
+    if (cc === "DUQ" && !chMapLayers.duq) return false;
+    if (cc === "DBL" && !chMapLayers.dbl) return false;
+    if (cc !== "DUQ" && cc !== "DBL" && !chMapLayers.other) return false;
     if (type === "__none") { if (channelCodeOf(p)) return false; }
     else if (type && channelCodeOf(p) !== type) return false;
     if (q) {
@@ -17218,6 +17449,11 @@ function renderChannelMap(fit) {
     if (p.so_vi) popup += "<br />Số Ví: " + esc(p.so_vi);
     if (p.don_vi_ten) popup += "<br />Đơn vị: " + esc(p.don_vi_ten);
     if (p.ten_nhan_vien) popup += "<br />NV quản lý: " + esc(p.ten_nhan_vien) + (p.sdt_nhan_vien ? " (" + esc(p.sdt_nhan_vien) + ")" : "");
+    const w = chMapWardOf[p.id];
+    if (w && w.name) popup += "<br />Xã/phường: " + esc(w.name);
+    if (w && w.status === "outside") popup += "<br /><span style='color:#dc2626;font-weight:700'>⚠ Ngoài ranh giới Quảng Ninh — cần kiểm tra tọa độ</span>";
+    else if (w && w.status === "nogap") popup += "<br /><span style='color:#dc2626;font-weight:700'>⚠ Trong tỉnh nhưng chưa xác định được xã/phường — cần kiểm tra tọa độ</span>";
+    else if (w && w.status === "near") popup += "<br /><span style='color:#b45309'>Sát ranh giới với xã/phường bên cạnh — nên kiểm tra lại tọa độ</span>";
     const st = chMapStats[p.id];
     if (st && chMapMonthLabel) {
       popup += "<br /><b>Tháng " + esc(chMapMonthLabel) + ":</b> Doanh thu " + fmtInt(st.revenue) + "đ · Sản lượng " + fmtInt(st.subs) + " TB";
@@ -17229,7 +17465,7 @@ function renderChannelMap(fit) {
     bounds.push([p.lat, p.lng]);
   });
   if (fit && bounds.length) chMapObj.fitBounds(bounds, { padding: [30, 30] });
-  chMapSyncBounds();
+  chMapSyncLayers();
 }
 async function loadChannelMap() {
   try { await loadLeaflet(); }
@@ -17237,11 +17473,15 @@ async function loadChannelMap() {
   if (!chMapObj) {
     chMapObj = L.map("channelMap").setView([21.0, 107.3], 10);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap contributors" }).addTo(chMapObj);
+    [["chFocusPane", 205], ["chWardPane", 220], ["chProvPane", 240], ["chLabelPane", 550]].forEach(([nm, z]) => { const pn = chMapObj.createPane(nm); pn.style.zIndex = z; });
+    chMapObj.on("zoomend", chMapSyncLabels);
+    window.chMapDebug = { map: chMapObj, wardAt: (lat, lng) => { const f = chMapWardAt(lat, lng); return f ? f.properties : null; } };
   }
   const boundsP = loadChMapBounds().catch(() => null);
   try {
     const d = await api("/api/channel-map");
     chMapCache = d.pos || [];
+    chMapAssignWards();
     chMapStats = d.stats || {};
     chMapMonth = d.thang || "";
     chMapMonthLabel = /^\d{4}-\d{2}$/.test(chMapMonth) ? chMapMonth.slice(5, 7) + "/" + chMapMonth.slice(0, 4) : "";
@@ -17273,7 +17513,9 @@ async function loadChannelMap() {
   } catch (e) { setMsg($("chMapMsg"), e.message, false); }
   const b = await boundsP;
   if (b && chMapProvLayer) {
-    chMapSyncBounds();
+    chMapAssignWards();
+    chMapSyncLayers();
+    renderChannelMap(false);
     try { const pb = chMapProvLayer.getBounds(); if (pb.isValid()) chMapObj.fitBounds(pb, { padding: [20, 20] }); } catch (e) { /* giu khung hien tai */ }
   }
   setTimeout(() => { if (chMapObj) chMapObj.invalidateSize(); }, 50);
@@ -17288,9 +17530,31 @@ $("chMapNamesBtn").addEventListener("click", () => {
   renderChannelMap(false);
 });
 $("chMapBoundsBtn").addEventListener("click", () => {
-  chMapBoundsOn = !chMapBoundsOn;
-  $("chMapBoundsBtn").textContent = chMapBoundsOn ? "🗺 Ẩn ranh giới" : "🗺 Hiện ranh giới";
-  chMapSyncBounds();
+  chMapBoundsOn = !(chMapLayers.prov || chMapLayers.ward || chMapLayers.fill);
+  chMapLayers.prov = chMapLayers.ward = chMapLayers.fill = chMapBoundsOn;
+  chMapSyncLayers();
+});
+const chLayerBind = (id, key) => { const el = $(id); if (el) el.addEventListener("change", () => { chMapLayers[key] = el.checked; chMapSyncLayers(); renderChannelMap(false); }); };
+chLayerBind("chMapLayerProv", "prov");
+chLayerBind("chMapLayerWard", "ward");
+chLayerBind("chMapLayerFill", "fill");
+chLayerBind("chMapLayerLabels", "labels");
+chLayerBind("chMapFocus", "focus");
+chLayerBind("chMapLayerDuq", "duq");
+chLayerBind("chMapLayerDbl", "dbl");
+chLayerBind("chMapLayerOther", "other");
+$("chMapFillOpacity").addEventListener("input", () => { chMapLayers.fillOpacity = Number($("chMapFillOpacity").value) / 100; chMapSyncLayers(); });
+$("chMapWardSel").addEventListener("change", () => chMapSelectWard($("chMapWardSel").value, true));
+$("chMapCheckBtn").addEventListener("click", () => {
+  const list = $("chMapCheckList");
+  if (!list) return;
+  if (!list.classList.contains("hidden")) { list.classList.add("hidden"); return; }
+  const bad = (chMapCache || []).filter((p) => { const w = chMapWardOf[p.id]; return w && w.status !== "ok"; });
+  list.classList.remove("hidden");
+  list.innerHTML = "<b>Điểm cần kiểm tra tọa độ (" + bad.length + "):</b><br />" + (bad.length ? bad.map((p) => {
+    const w = chMapWardOf[p.id];
+    return "• " + esc(p.ho_ten) + (p.ma_kenh ? " (" + esc(p.ma_kenh) + ")" : "") + " — " + esc(chMapWardStatusText(w.status)) + " (" + p.lat + ", " + p.lng + ")";
+  }).join("<br />") : "Không có điểm nào cần kiểm tra.") + "<br /><span class='desc'>Hệ thống chỉ đối chiếu, không tự sửa tọa độ hay địa chỉ đã lưu.</span>";
 });
 // Tu dien chi tieu: loc theo module de phan hien thi khong qua dai.
 $("tdFilter").addEventListener("change", () => {
