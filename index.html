@@ -2508,7 +2508,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
         <section class="panel hidden" id="panel-tudien">
           <h2>📖 Từ điển chỉ tiêu</h2>
           <p class="desc">Toàn bộ nguyên tắc map số liệu, ghi nhận sản lượng và doanh thu đang áp dụng trên các Dashboard và báo cáo. Chỉ tài khoản admin/subadmin xem được mục này. Khi có điều chỉnh chỉ tiêu hay thêm tiêu chí đánh giá mới ở module nào, Yuki cập nhật luôn tại đây.</p>
-          <p class="desc muted" id="tdUpdated">Cập nhật lần cuối: 07/12/2026 — theo worker b54375d6 (521.876 byte).</p>
+          <p class="desc muted" id="tdUpdated">Cập nhật lần cuối: 07/12/2026 — sửa công thức BG (tử số sl_tb_dang_ky_goi); worker 521.990 byte.</p>
           <div class="card" style="margin-bottom:14px">
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
               <div style="flex:1 1 260px;min-width:0"><label>Xem nguyên tắc tại module</label>
@@ -2569,7 +2569,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
               <li><b>So sánh T-1:</b> lấy cùng ngày theo ngay_mo_dv (tháng chưa kết thúc thì T-1 chỉ tính đến cùng ngày đó). Chế độ năm: năm trước lấy cùng kỳ.</li>
               <li><b>Cá nhân theo hình thức OB:</b> Gia hạn = số trước ≥ số sau HOẶC số trước = 0; Nâng gói = số trước &lt; số sau VÀ số trước ≠ 0; Bán gói = toàn bộ OBBG + OBHVC có tên chương trình "Bán gói tập không gói" (các thuê bao này đã loại khỏi Gia hạn/Nâng gói nên tổng 3 hình thức = tổng theo chương trình, không cộng trùng).</li>
               <li><b>Tên điện thoại viên:</b> lấy từ bảng CBCNV đúng tháng đó qua ma_hrm; không có tên thì hiện mã HRM; dòng OB không có ma_hrm không gắn cho ai; dòng chỉ có kế hoạch thì cột mã hiện "—".</li>
-              <li><b>Tỷ lệ gia hạn/bán gói trên TB OB thành công (từ 06/12/2026 — tính từ SỐ LƯỢNG, không đọc cột tỷ lệ lưu sẵn trong file TH):</b> CKN = sl_tb_gia_han_dk_goi ÷ sl_tb_ket_noi_tc (bảng THCKN); CKD tương tự (bảng THCKD); BG = sl_tb_gia_han_dk_goi ÷ sl_tb_ket_noi_tc (bảng THBG); HVC = tong_sl_tb_dk_gh ÷ tong_sl_tb_ket_noi_tc (bảng THHVC). Tử/mẫu cộng dồn theo tháng rồi mới chia (cả chế độ năm). Thiếu cột tử số thì tỷ lệ hiện "—". Tooltip biểu đồ + thẻ Đánh giá nhanh hiện cả tử/mẫu để đối chiếu.</li>
+              <li><b>Tỷ lệ gia hạn/bán gói trên TB OB thành công (từ 06/12/2026 — tính từ SỐ LƯỢNG, không đọc cột tỷ lệ lưu sẵn trong file TH):</b> CKN = sl_tb_gia_han_dk_goi ÷ sl_tb_ket_noi_tc (bảng THCKN); CKD tương tự (bảng THCKD); BG = sl_tb_dang_ky_goi ÷ sl_tb_ket_noi_tc (bảng THBG — bảng này không có cột sl_tb_gia_han_dk_goi nên dùng sai cột sẽ hiện "—", đã sửa 07/12/2026); HVC = tong_sl_tb_dk_gh ÷ tong_sl_tb_ket_noi_tc (bảng THHVC). Tử/mẫu cộng dồn theo tháng rồi mới chia (cả chế độ năm). Thiếu cột tử số thì tỷ lệ hiện "—". Tooltip biểu đồ + thẻ Đánh giá nhanh hiện cả tử/mẫu để đối chiếu.</li>
               <li><b>Thẻ Đánh giá nhanh (5 tiêu chí):</b> (1) Hoàn thành kế hoạch — từng chương trình + tổng, % KH, so với T-1/cùng kỳ, tốt nhất/thấp nhất; (2) Tỷ lệ OB thành công; (3) Tỷ lệ gia hạn/bán gói thành công; (4) Bình quân số lần gọi/thuê bao (bảng IPCC, tách 4 chương trình); (5) Điện thoại viên dưới mức bình quân (chỉ hiện khi xem được số liệu cá nhân của mọi người).</li>
               <li><b>Biểu đồ:</b> "Cơ cấu doanh thu theo chương trình" dạng Pie 3D, quét từ 0% đến 100%; "Doanh thu theo tháng" dạng cột từ đầu năm đến tháng hiện tại.</li>
               <li><b>Chất lượng cuộc gọi OB theo ĐTV:</b> chưa có quy tắc — đang chờ anh hướng dẫn.</li>
@@ -6718,7 +6718,7 @@ function normKbKey(s) {
         const MOB_SRC = {
           CKN: { ob: &quot;OBCKN&quot;, rev: &quot;doanh_thu_dk_gh&quot;, th: &quot;THCKN&quot;, called: &quot;sl_tb_da_thuc_hien_ob&quot;, total: &quot;sl_tb_dua_vao_ob&quot;, conn: &quot;sl_tb_ket_noi_tc&quot;, num: &quot;sl_tb_gia_han_dk_goi&quot; },
           CKD: { ob: &quot;OBCKD&quot;, rev: &quot;doanh_thu_dk_gh&quot;, th: &quot;THCKD&quot;, called: &quot;sl_tb_da_thuc_hien_ob&quot;, total: &quot;sl_tb_dua_vao_ob&quot;, conn: &quot;sl_tb_ket_noi_tc&quot;, num: &quot;sl_tb_gia_han_dk_goi&quot; },
-          BG: { ob: &quot;OBBG&quot;, rev: &quot;doanh_thu_dang_ky&quot;, th: &quot;THBG&quot;, called: &quot;sl_tb_da_thuc_hien_ob&quot;, total: &quot;sl_tb_dua_vao_ob&quot;, conn: &quot;sl_tb_ket_noi_tc&quot;, num: &quot;sl_tb_gia_han_dk_goi&quot; },
+          BG: { ob: &quot;OBBG&quot;, rev: &quot;doanh_thu_dang_ky&quot;, th: &quot;THBG&quot;, called: &quot;sl_tb_da_thuc_hien_ob&quot;, total: &quot;sl_tb_dua_vao_ob&quot;, conn: &quot;sl_tb_ket_noi_tc&quot;, num: &quot;sl_tb_dang_ky_goi&quot; },
           HVC: { ob: &quot;OBHVC&quot;, rev: &quot;doanh_thu_dk_gh&quot;, th: &quot;THHVC&quot;, called: &quot;tong_tb_da_goi&quot;, total: &quot;tong_tb_dua_vao_ob_hvc&quot;, conn: &quot;tong_sl_tb_ket_noi_tc&quot;, num: &quot;tong_sl_tb_dk_gh&quot; },
         };
         const tableExists = async (name) =&gt; !!(await env.DB.prepare(&quot;SELECT name FROM sqlite_master WHERE type=&#x27;table&#x27; AND name = ?&quot;).bind(name).first());
@@ -6891,10 +6891,11 @@ function normKbKey(s) {
           obCalled += called; obTotal += total; connTotal += conn;
           obSuccess[p.code] = called &gt; 0 ? Math.round((conn / called) * 1000) / 10 : null;
           // Ty le gia han/ban goi (06/12/2026): tu so/mau so cong don theo thang
-          // roi moi chia — CKN/CKD/BG: sl_tb_gia_han_dk_goi / sl_tb_ket_noi_tc
-          // (bang TH tung chuong trinh); HVC: tong_sl_tb_dk_gh /
-          // tong_sl_tb_ket_noi_tc (bang THHVC). Ky nam cung cong don nhu vay,
-          // khong binh quan cac ty le thang.
+          // roi moi chia — CKN/CKD: sl_tb_gia_han_dk_goi / sl_tb_ket_noi_tc;
+          // BG: sl_tb_dang_ky_goi / sl_tb_ket_noi_tc (bang THBG khong co cot
+          // sl_tb_gia_han_dk_goi — sua 07/12/2026, truoc do cot BG hien &quot;—&quot;);
+          // HVC: tong_sl_tb_dk_gh / tong_sl_tb_ket_noi_tc (bang THHVC).
+          // Ky nam cung cong don nhu vay, khong binh quan cac ty le thang.
           convRate[p.code] = hasNum &amp;&amp; conn &gt; 0 ? pct(num, conn) : null;
           convDetail[p.code] = hasNum &amp;&amp; conn &gt; 0 ? { num, den: conn } : null;
         }

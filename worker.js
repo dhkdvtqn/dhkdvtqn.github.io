@@ -3833,7 +3833,7 @@ function normKbKey(s) {
         const MOB_SRC = {
           CKN: { ob: "OBCKN", rev: "doanh_thu_dk_gh", th: "THCKN", called: "sl_tb_da_thuc_hien_ob", total: "sl_tb_dua_vao_ob", conn: "sl_tb_ket_noi_tc", num: "sl_tb_gia_han_dk_goi" },
           CKD: { ob: "OBCKD", rev: "doanh_thu_dk_gh", th: "THCKD", called: "sl_tb_da_thuc_hien_ob", total: "sl_tb_dua_vao_ob", conn: "sl_tb_ket_noi_tc", num: "sl_tb_gia_han_dk_goi" },
-          BG: { ob: "OBBG", rev: "doanh_thu_dang_ky", th: "THBG", called: "sl_tb_da_thuc_hien_ob", total: "sl_tb_dua_vao_ob", conn: "sl_tb_ket_noi_tc", num: "sl_tb_gia_han_dk_goi" },
+          BG: { ob: "OBBG", rev: "doanh_thu_dang_ky", th: "THBG", called: "sl_tb_da_thuc_hien_ob", total: "sl_tb_dua_vao_ob", conn: "sl_tb_ket_noi_tc", num: "sl_tb_dang_ky_goi" },
           HVC: { ob: "OBHVC", rev: "doanh_thu_dk_gh", th: "THHVC", called: "tong_tb_da_goi", total: "tong_tb_dua_vao_ob_hvc", conn: "tong_sl_tb_ket_noi_tc", num: "tong_sl_tb_dk_gh" },
         };
         const tableExists = async (name) => !!(await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name = ?").bind(name).first());
@@ -4006,10 +4006,11 @@ function normKbKey(s) {
           obCalled += called; obTotal += total; connTotal += conn;
           obSuccess[p.code] = called > 0 ? Math.round((conn / called) * 1000) / 10 : null;
           // Ty le gia han/ban goi (06/12/2026): tu so/mau so cong don theo thang
-          // roi moi chia — CKN/CKD/BG: sl_tb_gia_han_dk_goi / sl_tb_ket_noi_tc
-          // (bang TH tung chuong trinh); HVC: tong_sl_tb_dk_gh /
-          // tong_sl_tb_ket_noi_tc (bang THHVC). Ky nam cung cong don nhu vay,
-          // khong binh quan cac ty le thang.
+          // roi moi chia — CKN/CKD: sl_tb_gia_han_dk_goi / sl_tb_ket_noi_tc;
+          // BG: sl_tb_dang_ky_goi / sl_tb_ket_noi_tc (bang THBG khong co cot
+          // sl_tb_gia_han_dk_goi — sua 07/12/2026, truoc do cot BG hien "—");
+          // HVC: tong_sl_tb_dk_gh / tong_sl_tb_ket_noi_tc (bang THHVC).
+          // Ky nam cung cong don nhu vay, khong binh quan cac ty le thang.
           convRate[p.code] = hasNum && conn > 0 ? pct(num, conn) : null;
           convDetail[p.code] = hasNum && conn > 0 ? { num, den: conn } : null;
         }
