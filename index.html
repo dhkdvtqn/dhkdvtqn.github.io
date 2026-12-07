@@ -17563,7 +17563,10 @@ $("tdFilter").addEventListener("change", () => {
   let shown = 0;
   document.querySelectorAll(".td-sec").forEach((s) => {
     const on = v === "all" || s.dataset.td === v;
-    s.hidden = !on;
+    // Dung class .hidden (display:none !important), KHONG dung thuoc tinh
+    // hidden: CSS nen cua trang chu dat .card{display:flex} nen thuoc
+    // tinh hidden (display:none cua trinh duyet) bi thua va nhom van hien.
+    s.classList.toggle("hidden", !on);
     if (on) shown++;
   });
   $("tdCount").textContent = v === "all" ? "Đang xem tất cả " + shown + " nhóm chỉ tiêu." : "Đang xem nhóm: " + $("tdFilter").options[$("tdFilter").selectedIndex].text + ".";
