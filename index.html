@@ -2522,7 +2522,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
         <section class="panel hidden" id="panel-tudien">
           <h2>📖 Từ điển chỉ tiêu</h2>
           <p class="desc">Toàn bộ nguyên tắc map số liệu, ghi nhận sản lượng và doanh thu đang áp dụng trên các Dashboard và báo cáo. Chỉ tài khoản admin/subadmin xem được mục này. Khi có điều chỉnh chỉ tiêu hay thêm tiêu chí đánh giá mới ở module nào, Yuki cập nhật luôn tại đây.</p>
-          <p class="desc muted" id="tdUpdated">Cập nhật lần cuối: 07/12/2026 — sửa công thức BG (tử số sl_tb_dang_ky_goi); worker 521.990 byte.</p>
+          <p class="desc muted" id="tdUpdated">Cập nhật lần cuối: 07/12/2026 — sửa công thức BG (tử số sl_tb_dang_ky_goi); bỏ viền tỉnh trên bản đồ kênh bán (chỉ còn ranh giới 54 xã/phường); worker 521.990 byte.</p>
           <div class="card" style="margin-bottom:14px">
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
               <div style="flex:1 1 260px;min-width:0"><label>Xem nguyên tắc tại module</label>
@@ -2665,7 +2665,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
           <div class="card td-sec" data-td="channelmap">
             <h3>Bản đồ kênh bán</h3>
             <ul class="eval-list">
-              <li><b>Ranh giới (GeoVN, từ 07/12/2026):</b> viền tỉnh Quảng Ninh #005BAA dày 3px + 54 phường/xã/đặc khu sau sáp nhập 2025 (30 phường, 22 xã, 2 đặc khu Vân Đồn + Cô Tô) viền xanh lam 1,25px, màu nền pastel 12% (chỉnh được 0–30%); file tĩnh quang_ninh_boundary.geojson + quang_ninh_wards.geojson lưu tại chỗ (xem geovn-source.json); mở bản đồ tự ôm khung toàn tỉnh; rê chuột vào vùng hiện tên; nhãn tên xã/phường chỉ hiện khi phóng to (zoom ≥ 11) để khỏi chồng lấn.</li>
+              <li><b>Ranh giới (GeoVN, từ 07/12/2026):</b> chỉ vẽ ranh giới 54 phường/xã/đặc khu sau sáp nhập 2025 (30 phường, 22 xã, 2 đặc khu Vân Đồn + Cô Tô) viền xanh lam 1,25px, màu nền pastel 12% (chỉnh được 0–30%); file tĩnh quang_ninh_boundary.geojson + quang_ninh_wards.geojson lưu tại chỗ (xem geovn-source.json); mở bản đồ tự ôm khung toàn tỉnh; rê chuột vào vùng hiện tên; nhãn tên xã/phường chỉ hiện khi phóng to (zoom ≥ 11) để khỏi chồng lấn. Đường viền tỉnh đã bỏ từ 07/12/2026 vì trùng gần hết với viền ngoài của các xã biên, chỗ nào 2 nguồn GeoVN lệch nhau thì hiện thành 2 đường song song gây rối — hình học tỉnh vẫn tải về để dùng cho chế độ tập trung (mờ ngoài tỉnh) và kiểm tra điểm trong/ngoài tỉnh.</li>
               <li><b>Xác định xã/phường bằng tọa độ:</b> thuật toán Point-in-Polygon (ray casting) trên lớp 54 xã/phường, lấy lớp xã/phường làm chuẩn; điểm trong tỉnh nhưng ngoài 54 xã, ngoài tỉnh, hoặc sát ranh giới (&lt; ~165 m) vào danh sách "Điểm cần kiểm tra tọa độ" — chỉ đối chiếu, không tự sửa tọa độ hay địa chỉ đã lưu. Bấm vào một xã/phường (hoặc chọn ở ô lọc) sẽ phóng bản đồ tới vùng đó, lọc điểm bán trong vùng và hiện thống kê: tổng điểm, ủy quyền, bán lẻ, doanh thu + sản lượng tháng hiện tại.</li>
               <li><b>Bộ điều khiển lớp:</b> bật/tắt độc lập ranh giới tỉnh, ranh giới xã, màu nền xã, tên xã, điểm ủy quyền, điểm bán lẻ, các loại khác, chế độ tập trung (mờ ngoài tỉnh); trạng thái lưu ở sessionStorage nên tải lại trang vẫn giữ.</li>
               <li><b>8 địa bàn VNPT:</b> không làm theo quyết định của anh ngày 07/12/2026.</li>
@@ -10415,7 +10415,6 @@ function normKbKey(s) {
             <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap"><button class="btn gray" type="button" id="chMapNamesBtn">👁 Hiện tên điểm bán</button><button class="btn gray" type="button" id="chMapBoundsBtn">🗺 Ẩn ranh giới</button><span id="chMapCount" class="desc" style="margin:0"></span></div>
             <div class="ch-layerbox" id="chMapLayerBox">
               <b>Lớp bản đồ</b>
-              <label class="checkline"><input type="checkbox" id="chMapLayerProv" checked /> <span>Ranh giới Quảng Ninh</span></label>
               <label class="checkline"><input type="checkbox" id="chMapLayerWard" checked /> <span>Ranh giới xã/phường/đặc khu</span></label>
               <label class="checkline"><input type="checkbox" id="chMapLayerFill" checked /> <span>Màu nền phân vùng xã</span></label>
               <label class="checkline"><input type="checkbox" id="chMapLayerLabels" checked /> <span>Tên xã/phường/đặc khu (hiện khi phóng to)</span></label>
@@ -17185,9 +17184,9 @@ const legPin = (t) => "<span class='pos-pin' style='background:" + t.color + ";w
 $("chMapLegend").innerHTML = "<b>Chú thích loại điểm bán:</b>" +
   Object.values(CHANNEL_TYPES).map((t) => "<span>" + legPin(t) + esc(t.label) + "</span>").join("") +
   "<span>" + legPin(CHANNEL_UNKNOWN) + esc(CHANNEL_UNKNOWN.label) + "</span>" +
-  "<span>🗺 Ranh giới GeoVN: tỉnh viền #005BAA + 54 phường/xã/đặc khu viền xanh lam, màu nền pastel — rê chuột xem tên, bấm vào vùng để lọc điểm bán.</span>";
+  "<span>🗺 Ranh giới GeoVN: 54 phường/xã/đặc khu viền xanh lam, màu nền pastel — rê chuột xem tên, bấm vào vùng để lọc điểm bán.</span>";
 let chMapObj = null, chMapLayer = null, chMapCache = [], chMapUnits = [], chMapShowNames = false;
-let chMapProvLayer = null, chMapBoundsOn = true;
+let chMapBoundsOn = true;
 let chMapStats = {}, chMapMonth = "", chMapMonthLabel = "", chMapHasCare = false;
 // Ranh gioi hanh chinh Quang Ninh sau sap nhap 2025: 1 tinh + 54
 // phuong/xa/dac khu. Nguon GeoVN (truongdinh018/GeoVN, du lieu goc
@@ -17204,7 +17203,7 @@ let chMapFillColor = {};
 let chMapWardSel = "", chMapWardOf = {};
 const CHMAP_PASTEL = ["#fda4af", "#fcd34d", "#86efac", "#93c5fd", "#c4b5fd", "#f9a8d4", "#fdba74", "#6ee7b7", "#a5b4fc", "#fca5a5", "#fde68a", "#67e8f9"];
 const CHMAP_LAYERS_KEY = "chMapLayersV1";
-let chMapLayers = { prov: true, ward: true, fill: true, labels: true, focus: false, duq: true, dbl: true, other: true, fillOpacity: 0.12 };
+let chMapLayers = { ward: true, fill: true, labels: true, focus: false, duq: true, dbl: true, other: true, fillOpacity: 0.12 };
 try { const chSaved = JSON.parse(sessionStorage.getItem(CHMAP_LAYERS_KEY) || "null"); if (chSaved) chMapLayers = Object.assign(chMapLayers, chSaved); } catch (e) { /* giu mac dinh */ }
 // Dinh vi diem trong da giac (Point-in-Polygon, ray casting). Dung thuat
 // toan noi bo thay vi nap them Turf.js de tranh them CDN nang va giu ban
@@ -17289,9 +17288,13 @@ async function loadChMapBounds() {
   const wardFeats = (await rw.json()).features || [];
   if (!provFeats.length || wardFeats.length !== 54) throw new Error("Dữ liệu ranh giới thiếu (cần 1 tỉnh + 54 xã/phường/đặc khu)");
   chMapProvFeat = provFeats[0];
+  // Chi ve ranh gioi 54 xa/phuong/dac khu. Duong vien tinh KHONG ve nua
+  // (bo 07/12/2026 theo y anh): no trung gan het voi vien ngoai cua cac
+  // xa bien, cho nao 2 nguon GeoVN lech nhau thi hien thanh 2 duong song
+  // song gay roi. Hinh hoc tinh van tai ve de dung cho che do tap trung
+  // (mo ngoai tinh) va kiem tra diem trong/ngoai tinh.
   chMapWards = { type: "FeatureCollection", features: wardFeats };
   wardFeats.forEach((f, i) => { chMapFillColor[f.properties.code] = CHMAP_PASTEL[i % CHMAP_PASTEL.length]; });
-  chMapProvLayer = L.geoJSON({ type: "FeatureCollection", features: provFeats }, { pane: "chProvPane", style: { color: "#005BAA", weight: 3, fill: false } });
   chMapWardLayer = L.geoJSON({ type: "FeatureCollection", features: wardFeats }, {
     pane: "chWardPane", style: chMapWardStyle,
     onEachFeature: (f, layer) => {
@@ -17328,13 +17331,11 @@ function chMapSyncLabels() {
 function chMapSyncLayers() {
   if (!chMapObj) return;
   const set = (l, on) => { if (!l) return; if (on && !chMapObj.hasLayer(l)) chMapObj.addLayer(l); if (!on && chMapObj.hasLayer(l)) chMapObj.removeLayer(l); };
-  set(chMapProvLayer, chMapLayers.prov);
   set(chMapWardLayer, chMapLayers.ward || chMapLayers.fill);
   set(chMapFocusLayer, chMapLayers.focus);
   chMapSyncLabels();
   if (chMapWardLayer) chMapWardLayer.setStyle(chMapWardStyle);
   const chk = (id, v) => { const el = $(id); if (el) el.checked = !!v; };
-  chk("chMapLayerProv", chMapLayers.prov);
   chk("chMapLayerWard", chMapLayers.ward);
   chk("chMapLayerFill", chMapLayers.fill);
   chk("chMapLayerLabels", chMapLayers.labels);
@@ -17474,7 +17475,7 @@ async function loadChannelMap() {
   if (!chMapObj) {
     chMapObj = L.map("channelMap").setView([21.0, 107.3], 10);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap contributors" }).addTo(chMapObj);
-    [["chFocusPane", 205], ["chWardPane", 220], ["chProvPane", 240], ["chLabelPane", 550]].forEach(([nm, z]) => { const pn = chMapObj.createPane(nm); pn.style.zIndex = z; });
+    [["chFocusPane", 205], ["chWardPane", 220], ["chLabelPane", 550]].forEach(([nm, z]) => { const pn = chMapObj.createPane(nm); pn.style.zIndex = z; });
     chMapObj.on("zoomend", chMapSyncLabels);
     window.chMapDebug = { map: chMapObj, wardAt: (lat, lng) => { const f = chMapWardAt(lat, lng); return f ? f.properties : null; } };
   }
@@ -17513,11 +17514,11 @@ async function loadChannelMap() {
     renderChannelMap(true);
   } catch (e) { setMsg($("chMapMsg"), e.message, false); }
   const b = await boundsP;
-  if (b && chMapProvLayer) {
+  if (b && chMapWardLayer) {
     chMapAssignWards();
     chMapSyncLayers();
     renderChannelMap(false);
-    try { const pb = chMapProvLayer.getBounds(); if (pb.isValid()) chMapObj.fitBounds(pb, { padding: [20, 20] }); } catch (e) { /* giu khung hien tai */ }
+    try { const pb = chMapWardLayer.getBounds(); if (pb.isValid()) chMapObj.fitBounds(pb, { padding: [20, 20] }); } catch (e) { /* giu khung hien tai */ }
   }
   setTimeout(() => { if (chMapObj) chMapObj.invalidateSize(); }, 50);
 }
@@ -17531,12 +17532,11 @@ $("chMapNamesBtn").addEventListener("click", () => {
   renderChannelMap(false);
 });
 $("chMapBoundsBtn").addEventListener("click", () => {
-  chMapBoundsOn = !(chMapLayers.prov || chMapLayers.ward || chMapLayers.fill);
-  chMapLayers.prov = chMapLayers.ward = chMapLayers.fill = chMapBoundsOn;
+  chMapBoundsOn = !(chMapLayers.ward || chMapLayers.fill);
+  chMapLayers.ward = chMapLayers.fill = chMapBoundsOn;
   chMapSyncLayers();
 });
 const chLayerBind = (id, key) => { const el = $(id); if (el) el.addEventListener("change", () => { chMapLayers[key] = el.checked; chMapSyncLayers(); renderChannelMap(false); }); };
-chLayerBind("chMapLayerProv", "prov");
 chLayerBind("chMapLayerWard", "ward");
 chLayerBind("chMapLayerFill", "fill");
 chLayerBind("chMapLayerLabels", "labels");
