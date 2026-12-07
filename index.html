@@ -641,6 +641,12 @@
 #appRoot .ch-opacity {display:flex;align-items:center;gap:8px}
 #appRoot .ch-opacity input[type=range] {width:140px}
 #appRoot .ch-ward-label {background:rgba(255,255,255,.88);border:1px solid #93c5fd;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700;color:#1e3a5f;white-space:nowrap;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+#appRoot /* Leaflet dat tabindex=0 cho lop tuong tac (duong ranh gioi, #appRoot pin diem) nen
+   trinh duyet ve vien focus mac dinh quanh HINH CHU NHAT BAO cua lop do
+   khi bam vao — nhin nhu o vuong/chu nhat den tren ban do. Tat vien nay:
+   vung da chon van noi bat bang vien xanh dam (weight 3), #appRoot pin da bam van
+   mo popup, #appRoot nen khong mat phan hoi thi giac. */
+#channelMap .leaflet-interactive:focus, #appRoot #channelMap .leaflet-marker-icon:focus, #appRoot #careMap .leaflet-interactive:focus, #appRoot #careMap .leaflet-marker-icon:focus {outline:none}
 #appRoot .ch-wardinfo {background:#f6fafd;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13px;line-height:1.7}
 #appRoot /* Ban do kenh ban rong hon 30%: khi mo panel ban do, #appRoot khung app mo rong tu 1180px len 1431px
    (ban do tu ~836px len ~1087px, #appRoot +30%); man hinh hep hon thi lay het phan con trong, #appRoot khong tran */
