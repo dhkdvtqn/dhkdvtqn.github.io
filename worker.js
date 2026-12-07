@@ -495,6 +495,80 @@ async function buildPosCodeMap(env, posByEload, normE, monthKey) {
   }
   return byCode;
 }
+// Tong hop doanh thu + san luong theo diem ban cho 1 thang — CUNG QUY TAC nhu
+// /api/sales-overview (Eload truoc, fallback ma kenh qua bang kenh_ban thang
+// do; san luong chi tu loai san_luong co loai_don du + Vai tro DUQ; doanh thu
+// gia_tien_vnd / 1,1 lam tron tung giao dich; dong "Dang ky khong thanh cong"
+// bi loai), phuc vu popup Ban do kenh ban. Tra ve Map: eload chuan hoa ->
+// { subs, revenue }.
+async function monthPosSales(env, mk) {
+  const out = new Map();
+  const types = await getDataTypes(env);
+  const stypes = types.filter((x) => {
+    if (x.sales_kind === "san_luong") return x.sales_unit_col && x.sales_eload_col;
+    return (x.sales_kind === "doanh_thu" || !x.sales_kind) && x.sales_unit_col && x.sales_eload_col && x.sales_price_col;
+  });
+  if (!stypes.length) return out;
+  const normE = (s) => String(s == null ? "" : s).trim().toUpperCase().replace(/\s+/g, "");
+  const posRows = (await env.DB.prepare("SELECT u.id, u.so_eload FROM nguoi_dung u WHERE u.role = 'user' AND u.so_eload IS NOT NULL AND TRIM(u.so_eload) != ''").all()).results || [];
+  const posByEload = {};
+  for (const pr of posRows) { const e = normE(pr.so_eload); if (e && !posByEload[e]) posByEload[e] = pr; }
+  const posByCode = await buildPosCodeMap(env, posByEload, normE, mk);
+  for (const t of stypes) {
+    const needPrice = t.sales_kind !== "san_luong";
+    const isSubsSrc = t.sales_kind === "san_luong";
+    const isRevSrc = !isSubsSrc;
+    const isSubsRevSrc = isSubsSrc && !!t.sales_price_col;
+    const needCols = [t.sales_unit_col, t.sales_eload_col];
+    if (t.sales_price_col && needPrice) needCols.push(t.sales_price_col);
+    if (t.sales_qty_col) needCols.push(t.sales_qty_col);
+    if (t.sales_result_col) needCols.push(t.sales_result_col);
+    const tables = await listMonthlyTables(env, t.prefix);
+    for (const tbl of tables) {
+      if (tableMonthKey(tbl) !== mk) continue;
+      const cols = (await env.DB.prepare("PRAGMA table_info(" + tbl + ")").all()).results || [];
+      const cn = new Set(cols.map((c) => c.name));
+      if (!needCols.every((c) => cn.has(c))) continue;
+      let loaiDonCol = null, vaiTroCol = null;
+      if (isSubsSrc) {
+        for (const c of cn) {
+          const cl = String(c).toLowerCase();
+          if (cl === "loai_don") loaiDonCol = c;
+          else if (cl === "vai_tro" || cl === "vaitro") vaiTroCol = c;
+        }
+      }
+      const rows = (await env.DB.prepare("SELECT * FROM " + tbl).all()).results || [];
+      for (const r of rows) {
+        let e = normE(r[t.sales_eload_col]);
+        let pos = posByEload[e];
+        if (!pos && t.sales_kenh_col && cn.has(t.sales_kenh_col)) {
+          const code = normE(r[t.sales_kenh_col]);
+          if (code) { pos = posByCode[code]; if (pos) e = normE(pos.so_eload); }
+        }
+        if (!pos) continue;
+        const kq = t.sales_result_col ? String(r[t.sales_result_col] == null ? "" : r[t.sales_result_col]).trim() : "";
+        if (kq && kq.toLowerCase() === "đăng ký không thành công") continue;
+        if (isSubsSrc && loaiDonCol) {
+          const ld = r[loaiDonCol];
+          if (ld == null || String(ld).trim() === "") continue;
+        }
+        let isDuqRow = true;
+        if (isSubsSrc && vaiTroCol) isDuqRow = normLoaiKenh(r[vaiTroCol]) === "DUQ";
+        const price = toNumber(r[t.sales_price_col]);
+        let qty = t.sales_qty_col ? toNumber(r[t.sales_qty_col]) : 0;
+        if (!qty || qty <= 0) qty = 1;
+        const subAdd = isSubsSrc && isDuqRow ? qty : 0;
+        const hasPriceCol = t.sales_price_col && cn.has(t.sales_price_col);
+        const revAdd = ((isRevSrc && needPrice) || (isSubsRevSrc && isDuqRow && hasPriceCol)) ? Math.round(price / 1.1 * qty) : 0;
+        if (!subAdd && !revAdd) continue;
+        const a = out.get(e) || { subs: 0, revenue: 0 };
+        a.subs += subAdd; a.revenue += revAdd;
+        out.set(e, a);
+      }
+    }
+  }
+  return out;
+}
 // Bang kenh_ban/cbcnv cua thang chua bang du lieu (table: HHBG_102026...).
 // Tra ve { kbTable, cbTable } (ten bang hoac null neu thang do chua import).
 async function mapTablesFor(env, table) {
@@ -5387,7 +5461,41 @@ function normKbKey(s) {
         const res = await env.DB.prepare(
           "SELECT u.id, u.ho_ten, u.ma_kenh, u.so_eload, u.so_vi, u.ten_nhan_vien, u.sdt_nhan_vien, u.ma_hrm, u.don_vi_id, d.ten_don_vi AS don_vi_ten, u.loai_kenh, u.lat, u.lng FROM nguoi_dung u LEFT JOIN don_vi d ON d.id = u.don_vi_id WHERE u.role = 'user' AND u.active = 1 AND u.lat IS NOT NULL AND u.lng IS NOT NULL ORDER BY u.ho_ten"
         ).all();
-        return json({ ok: true, pos: res.results || [] });
+        const pos = res.results || [];
+        // So lieu thang hien tai cho tung diem (popup): doanh thu + san luong
+        // (monthPosSales, cung quy tac sales-overview) + so ngay cham soc cua
+        // NVQL (file CSKBH, dem ngay khac nhau) + so luot cham soc cua lanh
+        // dao (bang cham_soc, dem dong). Khong tinh duoc thi van tra danh
+        // sach diem de ban do khong vo.
+        const thang = saigonNow().slice(0, 7);
+        const normE = (s) => String(s == null ? "" : s).trim().toUpperCase().replace(/\s+/g, "");
+        let stats = {}, hasCareTable = false;
+        try {
+          const sales = await monthPosSales(env, thang);
+          const careNv = new Map();
+          try {
+            const rc = await buildCareNvkd(env, [thang], null);
+            hasCareTable = (rc.tables || []).length > 0;
+            for (const p of (rc.posMap ? [...rc.posMap.values()] : [])) {
+              const days = p.days && p.days[thang] ? p.days[thang].size : 0;
+              if (p.code) careNv.set("mk:" + p.code, days);
+              if (p.eload) careNv.set("el:" + p.eload, days);
+            }
+          } catch (e) { /* chua co du lieu CSKBH thang nay */ }
+          const careLd = new Map();
+          try {
+            const ldRows = (await env.DB.prepare("SELECT pos_user_id AS pid, COUNT(*) AS n FROM cham_soc WHERE substr(thoi_gian, 1, 7) = ? GROUP BY pos_user_id").bind(thang).all()).results || [];
+            for (const r of ldRows) careLd.set(r.pid, r.n);
+          } catch (e) { /* chua co bang cham_soc */ }
+          for (const p of pos) {
+            const e = normE(p.so_eload);
+            const s = sales.get(e) || { subs: 0, revenue: 0 };
+            const mkCode = normE(p.ma_kenh);
+            const nv = (mkCode && careNv.has("mk:" + mkCode)) ? careNv.get("mk:" + mkCode) : (careNv.get("el:" + e) || 0);
+            stats[p.id] = { subs: s.subs, revenue: Math.round(s.revenue), care_nv: nv, care_ld: careLd.get(p.id) || 0 };
+          }
+        } catch (e) { stats = {}; }
+        return json({ ok: true, pos, thang, has_care_table: hasCareTable, stats });
       }
       if (path === "/api/care/batches" && method === "GET") {
         if (!canUseCare(me)) return err("Chi Lanh dao don vi moi co quyen su dung module Cham soc diem ban", 403);

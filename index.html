@@ -3217,6 +3217,80 @@ async function buildPosCodeMap(env, posByEload, normE, monthKey) {
   }
   return byCode;
 }
+// Tong hop doanh thu + san luong theo diem ban cho 1 thang — CUNG QUY TAC nhu
+// /api/sales-overview (Eload truoc, fallback ma kenh qua bang kenh_ban thang
+// do; san luong chi tu loai san_luong co loai_don du + Vai tro DUQ; doanh thu
+// gia_tien_vnd / 1,1 lam tron tung giao dich; dong &quot;Dang ky khong thanh cong&quot;
+// bi loai), phuc vu popup Ban do kenh ban. Tra ve Map: eload chuan hoa -&gt;
+// { subs, revenue }.
+async function monthPosSales(env, mk) {
+  const out = new Map();
+  const types = await getDataTypes(env);
+  const stypes = types.filter((x) =&gt; {
+    if (x.sales_kind === &quot;san_luong&quot;) return x.sales_unit_col &amp;&amp; x.sales_eload_col;
+    return (x.sales_kind === &quot;doanh_thu&quot; || !x.sales_kind) &amp;&amp; x.sales_unit_col &amp;&amp; x.sales_eload_col &amp;&amp; x.sales_price_col;
+  });
+  if (!stypes.length) return out;
+  const normE = (s) =&gt; String(s == null ? &quot;&quot; : s).trim().toUpperCase().replace(/\s+/g, &quot;&quot;);
+  const posRows = (await env.DB.prepare(&quot;SELECT u.id, u.so_eload FROM nguoi_dung u WHERE u.role = &#x27;user&#x27; AND u.so_eload IS NOT NULL AND TRIM(u.so_eload) != &#x27;&#x27;&quot;).all()).results || [];
+  const posByEload = {};
+  for (const pr of posRows) { const e = normE(pr.so_eload); if (e &amp;&amp; !posByEload[e]) posByEload[e] = pr; }
+  const posByCode = await buildPosCodeMap(env, posByEload, normE, mk);
+  for (const t of stypes) {
+    const needPrice = t.sales_kind !== &quot;san_luong&quot;;
+    const isSubsSrc = t.sales_kind === &quot;san_luong&quot;;
+    const isRevSrc = !isSubsSrc;
+    const isSubsRevSrc = isSubsSrc &amp;&amp; !!t.sales_price_col;
+    const needCols = [t.sales_unit_col, t.sales_eload_col];
+    if (t.sales_price_col &amp;&amp; needPrice) needCols.push(t.sales_price_col);
+    if (t.sales_qty_col) needCols.push(t.sales_qty_col);
+    if (t.sales_result_col) needCols.push(t.sales_result_col);
+    const tables = await listMonthlyTables(env, t.prefix);
+    for (const tbl of tables) {
+      if (tableMonthKey(tbl) !== mk) continue;
+      const cols = (await env.DB.prepare(&quot;PRAGMA table_info(&quot; + tbl + &quot;)&quot;).all()).results || [];
+      const cn = new Set(cols.map((c) =&gt; c.name));
+      if (!needCols.every((c) =&gt; cn.has(c))) continue;
+      let loaiDonCol = null, vaiTroCol = null;
+      if (isSubsSrc) {
+        for (const c of cn) {
+          const cl = String(c).toLowerCase();
+          if (cl === &quot;loai_don&quot;) loaiDonCol = c;
+          else if (cl === &quot;vai_tro&quot; || cl === &quot;vaitro&quot;) vaiTroCol = c;
+        }
+      }
+      const rows = (await env.DB.prepare(&quot;SELECT * FROM &quot; + tbl).all()).results || [];
+      for (const r of rows) {
+        let e = normE(r[t.sales_eload_col]);
+        let pos = posByEload[e];
+        if (!pos &amp;&amp; t.sales_kenh_col &amp;&amp; cn.has(t.sales_kenh_col)) {
+          const code = normE(r[t.sales_kenh_col]);
+          if (code) { pos = posByCode[code]; if (pos) e = normE(pos.so_eload); }
+        }
+        if (!pos) continue;
+        const kq = t.sales_result_col ? String(r[t.sales_result_col] == null ? &quot;&quot; : r[t.sales_result_col]).trim() : &quot;&quot;;
+        if (kq &amp;&amp; kq.toLowerCase() === &quot;đăng ký không thành công&quot;) continue;
+        if (isSubsSrc &amp;&amp; loaiDonCol) {
+          const ld = r[loaiDonCol];
+          if (ld == null || String(ld).trim() === &quot;&quot;) continue;
+        }
+        let isDuqRow = true;
+        if (isSubsSrc &amp;&amp; vaiTroCol) isDuqRow = normLoaiKenh(r[vaiTroCol]) === &quot;DUQ&quot;;
+        const price = toNumber(r[t.sales_price_col]);
+        let qty = t.sales_qty_col ? toNumber(r[t.sales_qty_col]) : 0;
+        if (!qty || qty &lt;= 0) qty = 1;
+        const subAdd = isSubsSrc &amp;&amp; isDuqRow ? qty : 0;
+        const hasPriceCol = t.sales_price_col &amp;&amp; cn.has(t.sales_price_col);
+        const revAdd = ((isRevSrc &amp;&amp; needPrice) || (isSubsRevSrc &amp;&amp; isDuqRow &amp;&amp; hasPriceCol)) ? Math.round(price / 1.1 * qty) : 0;
+        if (!subAdd &amp;&amp; !revAdd) continue;
+        const a = out.get(e) || { subs: 0, revenue: 0 };
+        a.subs += subAdd; a.revenue += revAdd;
+        out.set(e, a);
+      }
+    }
+  }
+  return out;
+}
 // Bang kenh_ban/cbcnv cua thang chua bang du lieu (table: HHBG_102026...).
 // Tra ve { kbTable, cbTable } (ten bang hoac null neu thang do chua import).
 async function mapTablesFor(env, table) {
@@ -8109,7 +8183,41 @@ function normKbKey(s) {
         const res = await env.DB.prepare(
           &quot;SELECT u.id, u.ho_ten, u.ma_kenh, u.so_eload, u.so_vi, u.ten_nhan_vien, u.sdt_nhan_vien, u.ma_hrm, u.don_vi_id, d.ten_don_vi AS don_vi_ten, u.loai_kenh, u.lat, u.lng FROM nguoi_dung u LEFT JOIN don_vi d ON d.id = u.don_vi_id WHERE u.role = &#x27;user&#x27; AND u.active = 1 AND u.lat IS NOT NULL AND u.lng IS NOT NULL ORDER BY u.ho_ten&quot;
         ).all();
-        return json({ ok: true, pos: res.results || [] });
+        const pos = res.results || [];
+        // So lieu thang hien tai cho tung diem (popup): doanh thu + san luong
+        // (monthPosSales, cung quy tac sales-overview) + so ngay cham soc cua
+        // NVQL (file CSKBH, dem ngay khac nhau) + so luot cham soc cua lanh
+        // dao (bang cham_soc, dem dong). Khong tinh duoc thi van tra danh
+        // sach diem de ban do khong vo.
+        const thang = saigonNow().slice(0, 7);
+        const normE = (s) =&gt; String(s == null ? &quot;&quot; : s).trim().toUpperCase().replace(/\s+/g, &quot;&quot;);
+        let stats = {}, hasCareTable = false;
+        try {
+          const sales = await monthPosSales(env, thang);
+          const careNv = new Map();
+          try {
+            const rc = await buildCareNvkd(env, [thang], null);
+            hasCareTable = (rc.tables || []).length &gt; 0;
+            for (const p of (rc.posMap ? [...rc.posMap.values()] : [])) {
+              const days = p.days &amp;&amp; p.days[thang] ? p.days[thang].size : 0;
+              if (p.code) careNv.set(&quot;mk:&quot; + p.code, days);
+              if (p.eload) careNv.set(&quot;el:&quot; + p.eload, days);
+            }
+          } catch (e) { /* chua co du lieu CSKBH thang nay */ }
+          const careLd = new Map();
+          try {
+            const ldRows = (await env.DB.prepare(&quot;SELECT pos_user_id AS pid, COUNT(*) AS n FROM cham_soc WHERE substr(thoi_gian, 1, 7) = ? GROUP BY pos_user_id&quot;).bind(thang).all()).results || [];
+            for (const r of ldRows) careLd.set(r.pid, r.n);
+          } catch (e) { /* chua co bang cham_soc */ }
+          for (const p of pos) {
+            const e = normE(p.so_eload);
+            const s = sales.get(e) || { subs: 0, revenue: 0 };
+            const mkCode = normE(p.ma_kenh);
+            const nv = (mkCode &amp;&amp; careNv.has(&quot;mk:&quot; + mkCode)) ? careNv.get(&quot;mk:&quot; + mkCode) : (careNv.get(&quot;el:&quot; + e) || 0);
+            stats[p.id] = { subs: s.subs, revenue: Math.round(s.revenue), care_nv: nv, care_ld: careLd.get(p.id) || 0 };
+          }
+        } catch (e) { stats = {}; }
+        return json({ ok: true, pos, thang, has_care_table: hasCareTable, stats });
       }
       if (path === &quot;/api/care/batches&quot; &amp;&amp; method === &quot;GET&quot;) {
         if (!canUseCare(me)) return err(&quot;Chi Lanh dao don vi moi co quyen su dung module Cham soc diem ban&quot;, 403);
@@ -10116,13 +10224,13 @@ function normKbKey(s) {
 
         <section class="panel hidden" id="panel-channelmap">
           <h2>Bản đồ kênh bán</h2>
-          <p class="desc">Bản đồ tất cả điểm bán có tọa độ trên hệ thống. Mọi người dùng có quyền module này đều xem được toàn bộ điểm bán, không giới hạn theo nhân sự quản lý hay lãnh đạo phụ trách chăm sóc. Bấm vào pin để xem thông tin và dẫn đường bằng Google Maps.</p>
+          <p class="desc">Bản đồ tất cả điểm bán có tọa độ trên hệ thống. Mọi người dùng có quyền module này đều xem được toàn bộ điểm bán, không giới hạn theo nhân sự quản lý hay lãnh đạo phụ trách chăm sóc. Ranh giới tỉnh Quảng Ninh và 54 phường/xã/đặc khu (sau sáp nhập 2025) hiện sẵn trên bản đồ. Bấm vào pin để xem thông tin, doanh thu, sản lượng và số lần chăm sóc của tháng hiện tại, và dẫn đường bằng Google Maps.</p>
           <div class="form-grid" style="margin-bottom:12px">
             <div><label>Lọc theo đơn vị (chọn đơn vị cha sẽ hiện cả các đơn vị con)</label><select id="chMapUnit"><option value="">Tất cả đơn vị</option></select></div>
             <div><label>Lọc theo nhân viên quản lý</label><select id="chMapManager"><option value="">Tất cả nhân viên</option></select></div>
             <div><label>Lọc theo loại điểm bán</label><select id="chMapType"><option value="">Tất cả loại điểm bán</option></select></div>
             <div><label>Tìm kiếm điểm bán (tên, mã kênh, số Eload, số Ví, nhân viên)</label><input id="chMapSearch" placeholder="Nhập từ khóa…" /></div>
-            <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap"><button class="btn gray" type="button" id="chMapNamesBtn">👁 Hiện tên điểm bán</button><span id="chMapCount" class="desc" style="margin:0"></span></div>
+            <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap"><button class="btn gray" type="button" id="chMapNamesBtn">👁 Hiện tên điểm bán</button><button class="btn gray" type="button" id="chMapBoundsBtn">🗺 Ẩn ranh giới</button><span id="chMapCount" class="desc" style="margin:0"></span></div>
           </div>
           <div id="chMapMsg"></div>
           <div id="channelMap" style="height:520px;border-radius:12px;border:1px solid var(--line);z-index:0"></div>
@@ -16873,8 +16981,33 @@ $("chMapType").innerHTML = '<option value="">Tất cả loại điểm bán</opt
 const legPin = (t) => "<span class='pos-pin' style='background:" + t.color + ";width:24px;height:24px;font-size:14px;border-radius:7px;margin-right:7px;vertical-align:-4px'>" + t.icon + "</span>";
 $("chMapLegend").innerHTML = "<b>Chú thích loại điểm bán:</b>" +
   Object.values(CHANNEL_TYPES).map((t) => "<span>" + legPin(t) + esc(t.label) + "</span>").join("") +
-  "<span>" + legPin(CHANNEL_UNKNOWN) + esc(CHANNEL_UNKNOWN.label) + "</span>";
+  "<span>" + legPin(CHANNEL_UNKNOWN) + esc(CHANNEL_UNKNOWN.label) + "</span>" +
+  "<span>🗺 Ranh giới tỉnh (viền xanh đậm) + 54 phường/xã/đặc khu (viền xám, sau sáp nhập 2025) — rê chuột vào vùng để xem tên.</span>";
 let chMapObj = null, chMapLayer = null, chMapCache = [], chMapUnits = [], chMapShowNames = false;
+let chMapBounds = null, chMapProvLayer = null, chMapBoundsOn = true;
+let chMapStats = {}, chMapMonth = "", chMapMonthLabel = "", chMapHasCare = false;
+// Ranh gioi hanh chinh Quang Ninh sau sap nhap 2025: 1 da giac tinh + 54
+// phuong/xa/dac khu (file quangninh-bounds.geojson, goc: du lieu mo
+// vietnamese-provinces-database v4.0.0 + Free-GIS-Data, tong hop o earth-map).
+async function loadChMapBounds() {
+  if (chMapBounds) return chMapBounds;
+  const r = await fetch("quangninh-bounds.geojson");
+  if (!r.ok) throw new Error("Không tải được ranh giới");
+  const gj = await r.json();
+  const feats = gj.features || [];
+  chMapProvLayer = L.geoJSON({ type: "FeatureCollection", features: feats.filter((f) => f.properties && f.properties.level === "province") }, { style: { color: "#1d4ed8", weight: 3, fill: false } });
+  const wardLayer = L.geoJSON({ type: "FeatureCollection", features: feats.filter((f) => f.properties && f.properties.level !== "province") }, {
+    style: { color: "#64748b", weight: 1, fillColor: "#3b82f6", fillOpacity: 0.04 },
+    onEachFeature: (f, layer) => { if (f.properties && f.properties.label) layer.bindTooltip(f.properties.label, { sticky: true, direction: "top", className: "pos-label" }); },
+  });
+  chMapBounds = L.layerGroup([chMapProvLayer, wardLayer]);
+  return chMapBounds;
+}
+function chMapSyncBounds() {
+  if (!chMapObj || !chMapBounds) return;
+  if (chMapBoundsOn && !chMapObj.hasLayer(chMapBounds)) chMapObj.addLayer(chMapBounds);
+  if (!chMapBoundsOn && chMapObj.hasLayer(chMapBounds)) chMapObj.removeLayer(chMapBounds);
+}
 function normSearch(s) {
   return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
 }
@@ -16919,12 +17052,18 @@ function renderChannelMap(fit) {
     if (p.so_vi) popup += "<br />Số Ví: " + esc(p.so_vi);
     if (p.don_vi_ten) popup += "<br />Đơn vị: " + esc(p.don_vi_ten);
     if (p.ten_nhan_vien) popup += "<br />NV quản lý: " + esc(p.ten_nhan_vien) + (p.sdt_nhan_vien ? " (" + esc(p.sdt_nhan_vien) + ")" : "");
+    const st = chMapStats[p.id];
+    if (st && chMapMonthLabel) {
+      popup += "<br /><b>Tháng " + esc(chMapMonthLabel) + ":</b> Doanh thu " + fmtInt(st.revenue) + "đ · Sản lượng " + fmtInt(st.subs) + " TB";
+      popup += "<br />Chăm sóc NVQL: " + (chMapHasCare ? fmtInt(st.care_nv) + " ngày" : "chưa có dữ liệu CSKBH") + " · Chăm sóc LĐ: " + fmtInt(st.care_ld) + " lần";
+    }
     popup += "<br /><a class='btn sm blue' style='display:inline-block;margin-top:8px;text-decoration:none' target='_blank' rel='noopener' href='https://www.google.com/maps/dir/?api=1&destination=" + p.lat + "," + p.lng + "'>🧭 Dẫn đường</a>";
     m.bindPopup(popup);
     if (chMapShowNames) m.bindTooltip(esc(p.ho_ten), { permanent: true, direction: "top", offset: [0, -26], className: "pos-label" });
     bounds.push([p.lat, p.lng]);
   });
   if (fit && bounds.length) chMapObj.fitBounds(bounds, { padding: [30, 30] });
+  chMapSyncBounds();
 }
 async function loadChannelMap() {
   try { await loadLeaflet(); }
@@ -16933,9 +17072,14 @@ async function loadChannelMap() {
     chMapObj = L.map("channelMap").setView([21.0, 107.3], 10);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap contributors" }).addTo(chMapObj);
   }
+  const boundsP = loadChMapBounds().catch(() => null);
   try {
     const d = await api("/api/channel-map");
     chMapCache = d.pos || [];
+    chMapStats = d.stats || {};
+    chMapMonth = d.thang || "";
+    chMapMonthLabel = /^\d{4}-\d{2}$/.test(chMapMonth) ? chMapMonth.slice(5, 7) + "/" + chMapMonth.slice(0, 4) : "";
+    chMapHasCare = !!d.has_care_table;
     try {
       const u = await api("/api/units");
       chMapUnits = u.units || [];
@@ -16961,6 +17105,11 @@ async function loadChannelMap() {
     setMsg($("chMapMsg"), "");
     renderChannelMap(true);
   } catch (e) { setMsg($("chMapMsg"), e.message, false); }
+  const b = await boundsP;
+  if (b && chMapProvLayer) {
+    chMapSyncBounds();
+    try { const pb = chMapProvLayer.getBounds(); if (pb.isValid()) chMapObj.fitBounds(pb, { padding: [20, 20] }); } catch (e) { /* giu khung hien tai */ }
+  }
   setTimeout(() => { if (chMapObj) chMapObj.invalidateSize(); }, 50);
 }
 $("chMapUnit").addEventListener("change", () => renderChannelMap(false));
@@ -16971,6 +17120,11 @@ $("chMapNamesBtn").addEventListener("click", () => {
   chMapShowNames = !chMapShowNames;
   $("chMapNamesBtn").textContent = chMapShowNames ? "🙈 Ẩn tên điểm bán" : "👁 Hiện tên điểm bán";
   renderChannelMap(false);
+});
+$("chMapBoundsBtn").addEventListener("click", () => {
+  chMapBoundsOn = !chMapBoundsOn;
+  $("chMapBoundsBtn").textContent = chMapBoundsOn ? "🗺 Ẩn ranh giới" : "🗺 Hiện ranh giới";
+  chMapSyncBounds();
 });
 
 /* ---------------- Quan ly ho so KH - thay SIM ---------------- */
