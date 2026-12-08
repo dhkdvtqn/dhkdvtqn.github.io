@@ -2533,7 +2533,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
         <section class="panel hidden" id="panel-tudien">
           <h2>📖 Từ điển chỉ tiêu</h2>
           <p class="desc">Toàn bộ nguyên tắc map số liệu, ghi nhận sản lượng và doanh thu đang áp dụng trên các Dashboard và báo cáo. Chỉ tài khoản admin/subadmin xem được mục này. Khi có điều chỉnh chỉ tiêu hay thêm tiêu chí đánh giá mới ở module nào, Yuki cập nhật luôn tại đây.</p>
-          <p class="desc muted" id="tdUpdated">Cập nhật lần cuối: 08/12/2026 — thêm module trạm BTS: import 5.13 danh sách trạm + 5.14 lưu lượng 3G/4G/5G, lớp trạm BTS trên bản đồ kênh bán (icon 📡 xanh/đỏ/xám), tham số + đánh giá trạm lưu lượng thấp (ngưỡng mặc định 100 GB/tháng, kiểu 1/3/6/12 tháng) + xuất Excel trạm thấp; tăng độ đậm màu nền xã lên 100% + hộp công cụ BTS báo rõ khi chưa có dữ liệu hoặc worker cũ (08/12/2026); worker 565.871 byte. Trước đó: thêm mục Hồ sơ đề nghị gán WL MyVNPT + đóng dấu ngày giờ cho toàn bộ ảnh hồ sơ KH (trừ ảnh truyền thông gói cước, không đóng dấu theo quyết định 08/12/2026); sửa công thức BG (tử số sl_tb_dang_ky_goi); bỏ viền tỉnh trên bản đồ kênh bán (chỉ còn ranh giới 54 xã/phường); thêm bộ lọc VNPT Khu vực theo bảng gán phường/xã + bấm lại vùng đã chọn để bỏ lọc.</p>
+          <p class="desc muted" id="tdUpdated">Cập nhật lần cuối: 08/12/2026 — đổi form Hồ sơ đề nghị gán WL MyVNPT (bỏ SĐT đơn lẻ/họ tên TB/CCCD/ngày hòa mạng + ảnh CCBS; thêm họ tên + mã HRM NVKD đề nghị, danh sách số cách nhau bằng dấu phẩy, nội dung cam kết mới); sửa lỗi lọc đơn vị làm trạm BTS không hiện (gọi chMapUnitSet() không truyền id); thêm module trạm BTS: import 5.13 danh sách trạm + 5.14 lưu lượng 3G/4G/5G, lớp trạm BTS trên bản đồ kênh bán (icon 📡 xanh/đỏ/xám), tham số + đánh giá trạm lưu lượng thấp (ngưỡng mặc định 100 GB/tháng, kiểu 1/3/6/12 tháng) + xuất Excel trạm thấp; tăng độ đậm màu nền xã lên 100% + hộp công cụ BTS báo rõ khi chưa có dữ liệu hoặc worker cũ (08/12/2026). Trước đó: thêm mục Hồ sơ đề nghị gán WL MyVNPT + đóng dấu ngày giờ cho toàn bộ ảnh hồ sơ KH (trừ ảnh truyền thông gói cước, không đóng dấu theo quyết định 08/12/2026); sửa công thức BG (tử số sl_tb_dang_ky_goi); bỏ viền tỉnh trên bản đồ kênh bán (chỉ còn ranh giới 54 xã/phường); thêm bộ lọc VNPT Khu vực theo bảng gán phường/xã + bấm lại vùng đã chọn để bỏ lọc.</p>
           <div class="card" style="margin-bottom:14px">
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
               <div style="flex:1 1 260px;min-width:0"><label>Xem nguyên tắc tại module</label>
@@ -2569,7 +2569,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
               <li><b>Thứ tự đơn vị cố định:</b> Hạ Long, Uông Bí, Cẩm Phả, Tiên Yên, Móng Cái, Bãi Cháy, Đông Triều, Vân Đồn - Cô Tô, "Chưa xác định".</li>
               <li><b>Kế hoạch (bảng ke_hoach):</b> don_vi_id = 0 là kế hoạch toàn tỉnh. 3 loại: pssl (số điểm có PSSL), subs (sản lượng thuê bao), revenue (doanh thu).</li>
               <li><b>Kỳ xem:</b> chế độ tháng xem 1 tháng, so sánh với tháng trước (T-1) và cùng kỳ năm trước; chế độ năm xem cả năm, so sánh với năm trước. Cửa sổ tính nội bộ: 14 tháng (chế độ tháng), 24 tháng (chế độ năm).</li>
-              <li><b>Hồ sơ đề nghị gán WL MyVNPT (từ 08/12/2026):</b> 7 mục bắt buộc — số thuê bao đề nghị gán WL (10 số, bắt đầu bằng 0), họ và tên thuê bao, số CCCD/CC, ngày hòa mạng, ảnh màn hình TTTB trên CCBS, ảnh phiếu đề nghị (có mẫu phiếu tải về, chỉ admin upload mẫu), tích cam kết chịu trách nhiệm mới được gửi. Quy trình duyệt như thay SIM/cấp lại số: người duyệt yêu cầu cập nhật lại (ghi chú bắt buộc) hoặc xử lý phiếu (kết quả bắt buộc); chỉ người gửi hoặc admin mới được sửa khi bị yêu cầu cập nhật lại.</li>
+              <li><b>Hồ sơ đề nghị gán WL MyVNPT (từ 08/12/2026, đổi form 08/12/2026):</b> 5 mục bắt buộc — họ tên NVKD đề nghị, mã HRM NVKD đề nghị, danh sách số thuê bao đề nghị gán WL (mỗi số cách nhau bằng 1 dấu phẩy (,), mỗi số đủ 10 chữ số bắt đầu bằng 0), ảnh phiếu đề nghị (có mẫu phiếu tải về, chỉ admin upload mẫu), tích cam kết chịu trách nhiệm mới được gửi (nội dung cam kết về khiếu nại/tranh chấp số thuê bao, bồi thường thiệt hại và trách nhiệm trước pháp luật). Đã bỏ: số thuê bao đơn lẻ, họ và tên thuê bao, số CCCD/CC, ngày hòa mạng, ảnh màn hình TTTB trên CCBS (hồ sơ cũ vẫn xem được các mục này trong chi tiết, mục "(hồ sơ cũ)"). Quy trình duyệt như thay SIM/cấp lại số: người duyệt yêu cầu cập nhật lại (ghi chú bắt buộc) hoặc xử lý phiếu (kết quả bắt buộc); chỉ người gửi hoặc admin mới được sửa khi bị yêu cầu cập nhật lại.</li>
               <li><b>Đóng dấu ảnh (từ 08/12/2026):</b> mọi ảnh trong Quản lý hồ sơ KH (thay SIM, cấp lại số, cập nhật TTTB, đăng ký gói, hủy Home Combo, gán WL MyVNPT — kể cả ảnh phiếu, ảnh phôi SIM và ảnh lỗi hệ thống) đều đóng dấu ngày giờ chụp, KHÔNG đóng dấu tọa độ. Riêng ảnh truyền thông trong Danh mục gói cước KHÔNG đóng dấu (quyết định của anh 08/12/2026). Riêng ảnh chăm sóc điểm bán vẫn đóng dấu tọa độ + giờ (phục vụ kiểm tra bán kính 20 m).</li>
             </ul>
           </div>
@@ -4120,9 +4120,23 @@ async function putKhHuyComboFile(env, slot, file) {
 
 // Ho so de nghi gan WL MyVNPT (08/12/2026): luu tru + tra cuu + duyet
 // (yeu cau cap nhat lai / xu ly). Anh luu R2 prefix kh-wl/.
+// Danh sach so thue bao WL: cac so cach nhau bang dau phay; moi so phai
+// du 10 chu so, bat dau bang 0. Tra { nums: [...da chuan hoa], bad: [...] }.
+// (Doi form 08/12/2026: bo o SDT don le, thay bang danh sach so.)
+function kwParseDsSdt(raw) {
+  const nums = [], bad = [];
+  String(raw || &quot;&quot;).split(&quot;,&quot;).forEach((p) =&gt; {
+    const t = p.trim();
+    if (!t) return;
+    const s = t.replace(/\D/g, &quot;&quot;);
+    if (/^0\d{9}$/.test(s)) nums.push(s);
+    else bad.push(t);
+  });
+  return { nums, bad };
+}
 async function ensureKhWlTable(env) {
   await env.DB.prepare(
-    &quot;CREATE TABLE IF NOT EXISTS kh_wl_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, so_thue_bao TEXT NOT NULL, ten_thue_bao TEXT NOT NULL, so_giay_to TEXT NOT NULL, ngay_hoa_mang TEXT NOT NULL, ghi_chu TEXT, ccbs_key TEXT, phieu_key TEXT, cam_ket INTEGER NOT NULL DEFAULT 0, needs_update INTEGER NOT NULL DEFAULT 0, trang_thai TEXT NOT NULL DEFAULT &#x27;CHO_XU_LY&#x27;, ket_qua_xu_ly TEXT, yeu_cau_ghi_chu TEXT, created_by INTEGER, created_by_ten TEXT, ma_hrm TEXT, don_vi_id INTEGER, don_vi_ten TEXT, created_at TEXT, updated_at TEXT)&quot;
+    &quot;CREATE TABLE IF NOT EXISTS kh_wl_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, so_thue_bao TEXT, ten_thue_bao TEXT, so_giay_to TEXT, ngay_hoa_mang TEXT, ho_ten_nvkd TEXT, ma_hrm_nvkd TEXT, ds_so_thue_bao TEXT, ghi_chu TEXT, ccbs_key TEXT, phieu_key TEXT, cam_ket INTEGER NOT NULL DEFAULT 0, needs_update INTEGER NOT NULL DEFAULT 0, trang_thai TEXT NOT NULL DEFAULT &#x27;CHO_XU_LY&#x27;, ket_qua_xu_ly TEXT, yeu_cau_ghi_chu TEXT, created_by INTEGER, created_by_ten TEXT, ma_hrm TEXT, don_vi_id INTEGER, don_vi_ten TEXT, created_at TEXT, updated_at TEXT)&quot;
   ).run();
   const cols = await env.DB.prepare(&quot;PRAGMA table_info(kh_wl_requests)&quot;).all();
   const names = new Set((cols.results || []).map((c) =&gt; c.name));
@@ -4130,6 +4144,9 @@ async function ensureKhWlTable(env) {
   if (!names.has(&quot;needs_update&quot;)) await env.DB.prepare(&quot;ALTER TABLE kh_wl_requests ADD COLUMN needs_update INTEGER NOT NULL DEFAULT 0&quot;).run();
   if (!names.has(&quot;yeu_cau_ghi_chu&quot;)) await env.DB.prepare(&quot;ALTER TABLE kh_wl_requests ADD COLUMN yeu_cau_ghi_chu TEXT&quot;).run();
   if (!names.has(&quot;ket_qua_xu_ly&quot;)) await env.DB.prepare(&quot;ALTER TABLE kh_wl_requests ADD COLUMN ket_qua_xu_ly TEXT&quot;).run();
+  if (!names.has(&quot;ho_ten_nvkd&quot;)) await env.DB.prepare(&quot;ALTER TABLE kh_wl_requests ADD COLUMN ho_ten_nvkd TEXT&quot;).run();
+  if (!names.has(&quot;ma_hrm_nvkd&quot;)) await env.DB.prepare(&quot;ALTER TABLE kh_wl_requests ADD COLUMN ma_hrm_nvkd TEXT&quot;).run();
+  if (!names.has(&quot;ds_so_thue_bao&quot;)) await env.DB.prepare(&quot;ALTER TABLE kh_wl_requests ADD COLUMN ds_so_thue_bao TEXT&quot;).run();
 }
 async function putKhWlFile(env, slot, file) {
   if (!env.ANH) throw new Error(&quot;Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker)&quot;);
@@ -10426,7 +10443,7 @@ function normKbKey(s) {
       const kwReqMatch = path.match(/^\/api\/kh-wl\/(\d+)\/yeu-cau-cap-nhat$/);
       const kwXuLyMatch = path.match(/^\/api\/kh-wl\/(\d+)\/xu-ly$/);
       const kwMauMatch = path.match(/^\/api\/kh-wl\/mau\/([a-z]+)$/);
-      const KW_SELECT = &quot;SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.so_giay_to, k.ngay_hoa_mang, k.ghi_chu, k.ccbs_key, k.phieu_key, k.cam_ket, k.needs_update, k.trang_thai, k.ket_qua_xu_ly, k.yeu_cau_ghi_chu, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at FROM kh_wl_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)&quot;;
+      const KW_SELECT = &quot;SELECT k.id, k.ho_ten_nvkd, k.ma_hrm_nvkd, k.ds_so_thue_bao, k.so_thue_bao, k.ten_thue_bao, k.so_giay_to, k.ngay_hoa_mang, k.ghi_chu, k.ccbs_key, k.phieu_key, k.cam_ket, k.needs_update, k.trang_thai, k.ket_qua_xu_ly, k.yeu_cau_ghi_chu, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at FROM kh_wl_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)&quot;;
       // Pham vi xem ho so WL (giong thay SIM / cap lai so / TTTB / goi cuoc /
       // huy Home Combo): admin/subadmin xem het; lanh dao xem cay don vi
       // minh (ke ca ho so admin tao, don_vi NULL); nhan su khac chi xem
@@ -10446,36 +10463,35 @@ function normKbKey(s) {
         const ct = request.headers.get(&quot;content-type&quot;) || &quot;&quot;;
         if (!ct.includes(&quot;multipart/form-data&quot;)) return err(&quot;Du lieu gui len phai la multipart&quot;, 422);
         const fd = await request.formData();
-        const soThueBao = toText(fd.get(&quot;so_thue_bao&quot;)).replace(/\D/g, &quot;&quot;);
-        const tenThueBao = toText(fd.get(&quot;ten_thue_bao&quot;));
-        const soGiayTo = toText(fd.get(&quot;so_giay_to&quot;));
-        const ngayHoaMang = toText(fd.get(&quot;ngay_hoa_mang&quot;));
-        const ghiChu = toText(fd.get(&quot;ghi_chu&quot;));
+        // Doi form 08/12/2026: bo SDT don le / ho ten TB / CCCD / ngay hoa
+        // mang / anh CCBS; them ho ten + ma HRM NVKD de nghi + danh sach so
+        // (cac so cach nhau bang dau phay). Cac cot cu giu lai (rong) de
+        // ho so cu van doc duoc; bang cu co NOT NULL o cot cu nen INSERT
+        // van truyen &quot;&quot; cho 4 cot do.
+        const hoTenNvkd = toText(fd.get(&quot;ho_ten_nvkd&quot;));
+        const maHrmNvkd = toText(fd.get(&quot;ma_hrm_nvkd&quot;));
+        const ds = kwParseDsSdt(fd.get(&quot;ds_so_thue_bao&quot;));
         const camKet = fd.get(&quot;cam_ket&quot;) === &quot;1&quot;;
-        if (!/^0\d{9}$/.test(soThueBao)) return err(&quot;So thue bao de nghi gan WL phai la so di dong 10 chu so, bat dau bang 0&quot;, 422);
-        if (!tenThueBao) return err(&quot;Thieu ho va ten thue bao&quot;, 422);
-        if (!soGiayTo) return err(&quot;Thieu so CCCD/CC&quot;, 422);
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(ngayHoaMang) || isNaN(Date.parse(ngayHoaMang))) return err(&quot;Ngay hoa mang khong hop le&quot;, 422);
+        if (!hoTenNvkd) return err(&quot;Thieu ho ten NVKD de nghi&quot;, 422);
+        if (!maHrmNvkd) return err(&quot;Thieu ma HRM NVKD de nghi&quot;, 422);
+        if (!ds.nums.length) return err(&quot;Chua nhap danh sach so thue bao de nghi gan WL&quot;, 422);
+        if (ds.bad.length) return err(&quot;So thue bao khong hop le (phai du 10 chu so, bat dau bang 0): &quot; + ds.bad.slice(0, 5).join(&quot;, &quot;), 422);
         if (!camKet) return err(&quot;Chua tich cam ket chiu trach nhiem ve ho so&quot;, 422);
-        const fCcbs = fd.get(&quot;ccbs&quot;);
         const fPhieu = fd.get(&quot;phieu&quot;);
-        if (!fCcbs || !fCcbs.size) return err(&quot;Chua co anh man hinh TTTB tren CCBS&quot;, 422);
         if (!fPhieu || !fPhieu.size) return err(&quot;Chua co anh phieu de nghi&quot;, 422);
-        const fe1 = khSimFileError(&quot;anh man hinh TTTB tren CCBS&quot;, fCcbs, false);
-        if (fe1) return err(fe1, 422);
         const fe2 = khSimFileError(&quot;anh phieu de nghi&quot;, fPhieu, false);
         if (fe2) return err(fe2, 422);
-        const ccbsKey = await putKhWlFile(env, &quot;ccbs&quot;, fCcbs);
         const phieuKey = await putKhWlFile(env, &quot;phieu&quot;, fPhieu);
         let donViTen = &quot;&quot;;
         if (me.don_vi_id) {
           const dv = await env.DB.prepare(&quot;SELECT ten_don_vi FROM don_vi WHERE id = ?&quot;).bind(me.don_vi_id).first();
           if (dv) donViTen = dv.ten_don_vi || &quot;&quot;;
         }
+        const dsStr = ds.nums.join(&quot;, &quot;);
         const r = await env.DB.prepare(
-          &quot;INSERT INTO kh_wl_requests (so_thue_bao, ten_thue_bao, so_giay_to, ngay_hoa_mang, ghi_chu, ccbs_key, phieu_key, cam_ket, trang_thai, created_by, created_by_ten, ma_hrm, don_vi_id, don_vi_ten, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)&quot;
-        ).bind(soThueBao, tenThueBao, soGiayTo, ngayHoaMang, ghiChu, ccbsKey, phieuKey, 1, &quot;CHO_XU_LY&quot;, me.id, me.ho_ten, (me.ma_hrm || me.ma_nhan_vien || &quot;&quot;), me.don_vi_id || null, donViTen, saigonNow(), saigonNow()).run();
-        notifyKhNew(env, ctx, { title: &quot;📁 Hồ sơ KH mới: gán WL MyVNPT&quot;, body: (me.ho_ten || &quot;NVKD&quot;) + &quot; vừa gửi hồ sơ đề nghị gán WL MyVNPT — &quot; + soThueBao, url: &quot;/?panel=panel-kh-wl&quot;, creatorId: me.id });
+          &quot;INSERT INTO kh_wl_requests (ho_ten_nvkd, ma_hrm_nvkd, ds_so_thue_bao, so_thue_bao, ten_thue_bao, so_giay_to, ngay_hoa_mang, ghi_chu, ccbs_key, phieu_key, cam_ket, trang_thai, created_by, created_by_ten, ma_hrm, don_vi_id, don_vi_ten, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)&quot;
+        ).bind(hoTenNvkd, maHrmNvkd, dsStr, &quot;&quot;, &quot;&quot;, &quot;&quot;, &quot;&quot;, &quot;&quot;, null, phieuKey, 1, &quot;CHO_XU_LY&quot;, me.id, me.ho_ten, (me.ma_hrm || me.ma_nhan_vien || &quot;&quot;), me.don_vi_id || null, donViTen, saigonNow(), saigonNow()).run();
+        notifyKhNew(env, ctx, { title: &quot;📁 Hồ sơ KH mới: gán WL MyVNPT&quot;, body: (hoTenNvkd || me.ho_ten || &quot;NVKD&quot;) + &quot; vừa gửi hồ sơ đề nghị gán WL MyVNPT — &quot; + ds.nums.length + &quot; số thuê bao&quot;, url: &quot;/?panel=panel-kh-wl&quot;, creatorId: me.id });
         return json({ ok: true, id: r.meta.last_row_id });
       }
       if (path === &quot;/api/kh-wl&quot; &amp;&amp; method === &quot;GET&quot;) {
@@ -10484,7 +10500,7 @@ function normKbKey(s) {
         const thang = url.searchParams.get(&quot;thang&quot;) || saigonNow().slice(0, 7);
         if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(thang)) return err(&quot;Thang khong hop le (YYYY-MM)&quot;, 422);
         const limit = Math.min(200, Number(url.searchParams.get(&quot;limit&quot;)) || 100);
-        let sql = &quot;SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.so_giay_to, k.ngay_hoa_mang, k.needs_update, k.trang_thai, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at FROM kh_wl_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)&quot;;
+        let sql = &quot;SELECT k.id, k.ho_ten_nvkd, k.ma_hrm_nvkd, k.ds_so_thue_bao, k.so_thue_bao, k.needs_update, k.trang_thai, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at FROM kh_wl_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)&quot;;
         const where = [&quot;substr(k.created_at, 1, 7) = ?&quot;];
         let binds = [thang];
         if (!isPrivileged &amp;&amp; !isLeaderLike) {
@@ -10566,42 +10582,30 @@ function normKbKey(s) {
         const ct2 = request.headers.get(&quot;content-type&quot;) || &quot;&quot;;
         if (!ct2.includes(&quot;multipart/form-data&quot;)) return err(&quot;Du lieu gui len phai la multipart&quot;, 422);
         const fd = await request.formData();
-        const soThueBao = toText(fd.get(&quot;so_thue_bao&quot;)).replace(/\D/g, &quot;&quot;);
-        const tenThueBao = toText(fd.get(&quot;ten_thue_bao&quot;));
-        const soGiayTo = toText(fd.get(&quot;so_giay_to&quot;));
-        const ngayHoaMang = toText(fd.get(&quot;ngay_hoa_mang&quot;));
-        const ghiChu = toText(fd.get(&quot;ghi_chu&quot;));
+        const hoTenNvkd = toText(fd.get(&quot;ho_ten_nvkd&quot;));
+        const maHrmNvkd = toText(fd.get(&quot;ma_hrm_nvkd&quot;));
+        const ds = kwParseDsSdt(fd.get(&quot;ds_so_thue_bao&quot;));
         const camKet = fd.get(&quot;cam_ket&quot;) === &quot;1&quot;;
-        if (!/^0\d{9}$/.test(soThueBao)) return err(&quot;So thue bao de nghi gan WL phai la so di dong 10 chu so, bat dau bang 0&quot;, 422);
-        if (!tenThueBao) return err(&quot;Thieu ho va ten thue bao&quot;, 422);
-        if (!soGiayTo) return err(&quot;Thieu so CCCD/CC&quot;, 422);
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(ngayHoaMang) || isNaN(Date.parse(ngayHoaMang))) return err(&quot;Ngay hoa mang khong hop le&quot;, 422);
+        if (!hoTenNvkd) return err(&quot;Thieu ho ten NVKD de nghi&quot;, 422);
+        if (!maHrmNvkd) return err(&quot;Thieu ma HRM NVKD de nghi&quot;, 422);
+        if (!ds.nums.length) return err(&quot;Chua nhap danh sach so thue bao de nghi gan WL&quot;, 422);
+        if (ds.bad.length) return err(&quot;So thue bao khong hop le (phai du 10 chu so, bat dau bang 0): &quot; + ds.bad.slice(0, 5).join(&quot;, &quot;), 422);
         if (!camKet) return err(&quot;Chua tich cam ket chiu trach nhiem ve ho so&quot;, 422);
-        const fCcbs = fd.get(&quot;ccbs&quot;);
         const fPhieu = fd.get(&quot;phieu&quot;);
         const hasNew = (f) =&gt; !!(f &amp;&amp; f.size);
-        if (!hasNew(fCcbs) &amp;&amp; !rec.ccbs_key) return err(&quot;Chua co anh man hinh TTTB tren CCBS&quot;, 422);
         if (!hasNew(fPhieu) &amp;&amp; !rec.phieu_key) return err(&quot;Chua co anh phieu de nghi&quot;, 422);
-        if (hasNew(fCcbs)) {
-          const fe = khSimFileError(&quot;anh man hinh TTTB tren CCBS&quot;, fCcbs, false);
-          if (fe) return err(fe, 422);
-        }
         if (hasNew(fPhieu)) {
           const fe = khSimFileError(&quot;anh phieu de nghi&quot;, fPhieu, false);
           if (fe) return err(fe, 422);
         }
-        let ccbsKey = rec.ccbs_key, phieuKey = rec.phieu_key;
-        if (hasNew(fCcbs)) {
-          ccbsKey = await putKhWlFile(env, &quot;ccbs&quot;, fCcbs);
-          if (rec.ccbs_key &amp;&amp; env.ANH) { try { await env.ANH.delete(rec.ccbs_key); } catch (e) { /* bo qua */ } }
-        }
+        let phieuKey = rec.phieu_key;
         if (hasNew(fPhieu)) {
           phieuKey = await putKhWlFile(env, &quot;phieu&quot;, fPhieu);
           if (rec.phieu_key &amp;&amp; env.ANH) { try { await env.ANH.delete(rec.phieu_key); } catch (e) { /* bo qua */ } }
         }
         await env.DB.prepare(
-          &quot;UPDATE kh_wl_requests SET so_thue_bao = ?, ten_thue_bao = ?, so_giay_to = ?, ngay_hoa_mang = ?, ghi_chu = ?, ccbs_key = ?, phieu_key = ?, cam_ket = 1, needs_update = 0, yeu_cau_ghi_chu = NULL, updated_at = ? WHERE id = ?&quot;
-        ).bind(soThueBao, tenThueBao, soGiayTo, ngayHoaMang, ghiChu, ccbsKey, phieuKey, saigonNow(), rec.id).run();
+          &quot;UPDATE kh_wl_requests SET ho_ten_nvkd = ?, ma_hrm_nvkd = ?, ds_so_thue_bao = ?, phieu_key = ?, cam_ket = 1, needs_update = 0, yeu_cau_ghi_chu = NULL, updated_at = ? WHERE id = ?&quot;
+        ).bind(hoTenNvkd, maHrmNvkd, ds.nums.join(&quot;, &quot;), phieuKey, saigonNow(), rec.id).run();
         return json({ ok: true, id: rec.id });
       }
       if (kwMauMatch &amp;&amp; method === &quot;POST&quot;) {
@@ -11323,14 +11327,11 @@ function normKbKey(s) {
           <div class="panel-head"><h2>🔖 Hồ sơ đề nghị gán WL MyVNPT</h2><button class="btn blue" type="button" id="kwCreateBtn">＋ Tạo mới</button></div>
           <div class="modal-back hidden" id="kwFormBack"><div class="modal wide" role="dialog"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px"><h3 id="kwFormTitle" style="margin:0">Gửi hồ sơ đề nghị gán WL MyVNPT</h3><button class="btn gray" type="button" id="kwFormClose">✕ Đóng</button></div>
           <form id="kwForm" class="form-grid" onsubmit="return false;">
-            <div><label>Số thuê bao đề nghị gán WL (*)</label><input id="kwPhone" inputmode="tel" placeholder="Nhập đủ 10 chữ số, bắt đầu bằng 0 — VD: 0912345678" required /></div>
-            <div><label>Họ và tên thuê bao (*)</label><input id="kwName" placeholder="Nhập họ và tên thuê bao" required /></div>
-            <div><label>Số CCCD/CC (*)</label><input id="kwDocNo" inputmode="numeric" placeholder="Nhập số CCCD/CC" required /></div>
-            <div><label>Ngày hòa mạng (*)</label><input type="date" id="kwNgayHoaMang" required /></div>
-            <div><label>Ảnh màn hình TTTB trên CCBS (*)</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gray sm" type="button" data-kh-pick="kwCcbs" data-kh-src="camera">📷 Chụp ảnh</button><button class="btn gray sm" type="button" data-kh-pick="kwCcbs" data-kh-src="library">🖼️ Thư viện ảnh</button></div><input type="file" id="kwCcbs" accept="image/*" class="hidden" required /><div class="desc" id="kwCcbsInfo">Chưa chọn ảnh.</div></div>
+            <div><label>Họ tên NVKD đề nghị (*)</label><input id="kwNvkdName" placeholder="Nhập họ và tên NVKD đề nghị gán WL" required /></div>
+            <div><label>Mã HRM NVKD đề nghị (*)</label><input id="kwNvkdHrm" placeholder="Nhập mã HRM của NVKD đề nghị" required /></div>
+            <div style="grid-column:1/-1"><label>Danh sách số thuê bao đề nghị gán WL (*)</label><textarea id="kwDsSdt" rows="3" placeholder="Nhập mỗi số thuê bao cách nhau bằng 1 dấu phẩy (,) — VD: 0912345678, 0987654321" required></textarea><div class="desc">Mỗi số thuê bao cách nhau bằng 1 dấu phẩy (,). Mỗi số phải đủ 10 chữ số, bắt đầu bằng 0.</div></div>
             <div><label>Ảnh phiếu đề nghị (*)</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gray sm" type="button" data-kh-pick="kwPhieu" data-kh-src="camera">📷 Chụp ảnh</button><button class="btn gray sm" type="button" data-kh-pick="kwPhieu" data-kh-src="library">🖼️ Thư viện ảnh</button></div><input type="file" id="kwPhieu" accept="image/*" class="hidden" required /><div class="desc" id="kwPhieuInfo">Chưa chọn ảnh.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="kwMauPhieuBtn">📥 Tải mẫu phiếu</button><span class="desc" id="kwMauPhieuInfo">Chưa có mẫu phiếu.</span><span id="kwMauPhieuUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="kwMauPhieuInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="kwMauPhieuUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
-            <div style="grid-column:1/-1"><label>Ghi chú</label><textarea id="kwNote" rows="2" placeholder="Nhập ghi chú (không bắt buộc)…"></textarea></div>
-            <div style="grid-column:1/-1"><label class="checkline" style="align-items:flex-start"><input type="checkbox" id="kwConfirm" /> <span style="flex:1;min-width:0">Tôi cam kết chịu trách nhiệm về hồ sơ này. (*)</span></label></div>
+            <div style="grid-column:1/-1"><label class="checkline" style="align-items:flex-start"><input type="checkbox" id="kwConfirm" /> <span style="flex:1;min-width:0">Tôi xin cam kết hoàn toàn chịu trách nhiệm trước Viễn thông Quảng Ninh nếu có phát sinh các khiếu nại liên quan đến tranh chấp số thuê bao hoặc các phát sinh khiếu nại khác của khách hàng. Chịu trách nhiệm bồi thường toàn bộ các thiệt hại (nếu có) và đồng thời cam kết hoàn toàn chịu trách nhiệm trước pháp luật nếu các số thuê bao dưới đây thực hiện các hành vi vi phạm pháp luật.</span></label></div>
             <div style="grid-column:1/-1">
               <div id="kwMissing" class="desc" style="margin-top:8px"></div>
               <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
@@ -11344,10 +11345,10 @@ function normKbKey(s) {
           <h3 style="margin:20px 0 8px;color:var(--blue-dark)">Hồ sơ đã gửi</h3>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
             <span class="mp-wrap" style="max-width:180px"><input type="text" class="mpick" id="kwMonth" inputmode="numeric" placeholder="mm/yyyy" autocomplete="off" /><button type="button" class="mpick-btn" data-for="kwMonth" tabindex="-1" aria-label="Chọn tháng">📅</button></span>
-            <input id="kwSearch" placeholder="Tìm theo SĐT, họ tên, số giấy tờ, mã HRM…" style="flex:1;min-width:200px" />
+            <input id="kwSearch" placeholder="Tìm theo SĐT, họ tên NVKD, mã HRM…" style="flex:1;min-width:200px" />
           </div>
           <div class="desc" id="kwListCount" style="margin-bottom:8px"></div>
-          <div class="tbl-wrap"><table class="data"><thead><tr><th data-sort="so_thue_bao">Số thuê bao</th><th data-sort="ten_thue_bao">Họ và tên thuê bao</th><th data-sort="so_giay_to">Số CCCD/CC</th><th data-sort="ngay_hoa_mang">Ngày hòa mạng</th><th data-sort="created_by_ten">Người gửi</th><th data-sort="don_vi_ten">Đơn vị</th><th data-sort="ma_hrm">Mã HRM</th><th data-sort="ngay_gui">Ngày gửi</th><th data-sort="trang_thai">Trạng thái</th><th>Xem/Sửa</th></tr></thead><tbody id="kwListBody"><tr><td colspan="10">Chưa có hồ sơ.</td></tr></tbody></table></div><div class="pager" id="kwPager"></div>
+          <div class="tbl-wrap"><table class="data"><thead><tr><th data-sort="ho_ten_nvkd">Họ tên NVKD đề nghị</th><th data-sort="ma_hrm_nvkd">Mã HRM NVKD</th><th data-sort="ds_so_thue_bao">Danh sách số thuê bao</th><th data-sort="created_by_ten">Người gửi</th><th data-sort="don_vi_ten">Đơn vị</th><th data-sort="ngay_gui">Ngày gửi</th><th data-sort="trang_thai">Trạng thái</th><th>Xem/Sửa</th></tr></thead><tbody id="kwListBody"><tr><td colspan="8">Chưa có hồ sơ.</td></tr></tbody></table></div><div class="pager" id="kwPager"></div>
         </section>
 
         <section class="panel hidden" id="panel-thuvien-didong">
@@ -20856,18 +20857,28 @@ function kwStatusPill(r) {
   if (r.trang_thai === "DA_XU_LY") return "<span class='pill ok'>✓ Đã xử lý</span>";
   return "<span class='pill'>Chờ xử lý</span>";
 }
-let kwCcbs = null, kwPhieu = null, kwRows = [], kwSort = { key: null, dir: 1 }, kwPage = 1;
+let kwPhieu = null, kwRows = [], kwSort = { key: null, dir: 1 }, kwPage = 1;
 let kwEditId = null, kwEditKeys = null;
-function kwHasCcbs() { return !!kwCcbs || !!(kwEditKeys && kwEditKeys.ccbs); }
 function kwHasPhieu() { return !!kwPhieu || !!(kwEditKeys && kwEditKeys.phieu); }
-function kwPhoneOk() { return /^0\d{9}$/.test(($("kwPhone").value || "").replace(/\D/g, "")); }
+// Danh sach so: cac so cach nhau bang dau phay; moi so du 10 chu so,
+// bat dau bang 0 (giong ham kwParseDsSdt phia may chu).
+function kwDsParse() {
+  const nums = [], bad = [];
+  ($("kwDsSdt").value || "").split(",").forEach((p) => {
+    const t = p.trim();
+    if (!t) return;
+    const s = t.replace(/\D/g, "");
+    if (/^0\d{9}$/.test(s)) nums.push(s); else bad.push(t);
+  });
+  return { nums, bad };
+}
 function kwMissingItems() {
   const items = [];
-  if (!kwPhoneOk()) items.push("Số thuê bao đề nghị gán WL (10 số, bắt đầu bằng 0)");
-  if (!$("kwName").value.trim()) items.push("Họ và tên thuê bao");
-  if (!$("kwDocNo").value.trim()) items.push("Số CCCD/CC");
-  if (!$("kwNgayHoaMang").value) items.push("Ngày hòa mạng");
-  if (!kwHasCcbs()) items.push("Ảnh màn hình TTTB trên CCBS");
+  if (!$("kwNvkdName").value.trim()) items.push("Họ tên NVKD đề nghị");
+  if (!$("kwNvkdHrm").value.trim()) items.push("Mã HRM NVKD đề nghị");
+  const ds = kwDsParse();
+  if (!ds.nums.length) items.push("Danh sách số thuê bao đề nghị gán WL");
+  else if (ds.bad.length) items.push("Danh sách số thuê bao (số không hợp lệ: " + ds.bad.slice(0, 3).join(", ") + ")");
   if (!kwHasPhieu()) items.push("Ảnh phiếu đề nghị");
   if (!$("kwConfirm").checked) items.push("Tích cam kết chịu trách nhiệm");
   return items;
@@ -20882,43 +20893,35 @@ function kwUpdateMissing() {
   box.innerHTML = "Còn thiếu <b style='color:var(--bad)'>" + items.length + " mục bắt buộc</b>: " + esc(items.join(", ")) + ".";
 }
 function kwResetForm() {
-  ["kwPhone", "kwName", "kwDocNo", "kwNgayHoaMang", "kwNote"].forEach((id) => { $(id).value = ""; });
-  $("kwCcbs").value = ""; $("kwPhieu").value = "";
-  $("kwCcbsInfo").textContent = "Chưa chọn ảnh.";
+  ["kwNvkdName", "kwNvkdHrm", "kwDsSdt"].forEach((id) => { $(id).value = ""; });
+  $("kwPhieu").value = "";
   $("kwPhieuInfo").textContent = "Chưa chọn ảnh.";
   $("kwConfirm").checked = false;
-  kwCcbs = null; kwPhieu = null; kwEditId = null; kwEditKeys = null;
+  kwPhieu = null; kwEditId = null; kwEditKeys = null;
   $("kwSubmitBtn").textContent = "📤 Gửi hồ sơ";
   $("kwCancelEdit").classList.add("hidden");
   kwUpdateMissing();
   closeKwForm();
 }
-$("kwCcbs").addEventListener("change", async () => { kwCcbs = await khPickStamped($("kwCcbs"), $("kwCcbsInfo")); kwUpdateMissing(); });
 $("kwPhieu").addEventListener("change", async () => { kwPhieu = await khPickStamped($("kwPhieu"), $("kwPhieuInfo")); kwUpdateMissing(); });
 $("kwConfirm").addEventListener("change", () => kwUpdateMissing());
 $("kwSubmitBtn").addEventListener("click", async () => {
-  const phone = $("kwPhone").value.replace(/\D/g, "");
-  const name = $("kwName").value.trim();
-  const docNo = $("kwDocNo").value.trim();
-  const ngayHoaMang = $("kwNgayHoaMang").value;
-  const note = $("kwNote").value.trim();
-  if (!/^0\d{9}$/.test(phone)) { setMsg($("kwFormMsg"), "Số thuê bao đề nghị gán WL phải là số di động 10 chữ số, bắt đầu bằng 0.", false); return; }
-  if (!name) { setMsg($("kwFormMsg"), "Hãy nhập họ và tên thuê bao.", false); return; }
-  if (!docNo) { setMsg($("kwFormMsg"), "Hãy nhập số CCCD/CC.", false); return; }
-  if (!ngayHoaMang) { setMsg($("kwFormMsg"), "Hãy chọn ngày hòa mạng.", false); return; }
-  if (!kwHasCcbs()) { setMsg($("kwFormMsg"), "Hãy tải ảnh màn hình TTTB trên CCBS.", false); return; }
+  const nvkdName = $("kwNvkdName").value.trim();
+  const nvkdHrm = $("kwNvkdHrm").value.trim();
+  const ds = kwDsParse();
+  if (!nvkdName) { setMsg($("kwFormMsg"), "Hãy nhập họ tên NVKD đề nghị.", false); return; }
+  if (!nvkdHrm) { setMsg($("kwFormMsg"), "Hãy nhập mã HRM NVKD đề nghị.", false); return; }
+  if (!ds.nums.length) { setMsg($("kwFormMsg"), "Hãy nhập danh sách số thuê bao đề nghị gán WL (mỗi số cách nhau bằng 1 dấu phẩy).", false); return; }
+  if (ds.bad.length) { setMsg($("kwFormMsg"), "Số thuê bao không hợp lệ (phải đủ 10 chữ số, bắt đầu bằng 0): " + ds.bad.slice(0, 5).join(", ") + ".", false); return; }
   if (!kwHasPhieu()) { setMsg($("kwFormMsg"), "Hãy tải ảnh phiếu đề nghị.", false); return; }
   if (!$("kwConfirm").checked) { setMsg($("kwFormMsg"), "Hãy tích cam kết chịu trách nhiệm về hồ sơ này trước khi gửi.", false); return; }
   $("kwSubmitBtn").disabled = true;
   try {
     const fd = new FormData();
-    fd.append("so_thue_bao", phone);
-    fd.append("ten_thue_bao", name);
-    fd.append("so_giay_to", docNo);
-    fd.append("ngay_hoa_mang", ngayHoaMang);
-    fd.append("ghi_chu", note);
+    fd.append("ho_ten_nvkd", nvkdName);
+    fd.append("ma_hrm_nvkd", nvkdHrm);
+    fd.append("ds_so_thue_bao", ds.nums.join(", "));
     fd.append("cam_ket", "1");
-    if (kwCcbs) fd.append("ccbs", kwCcbs.blob, "ccbs.jpg");
     if (kwPhieu) fd.append("phieu", kwPhieu.blob, "phieu.jpg");
     const isEdit = !!kwEditId;
     const url = isEdit ? ("/api/kh-wl/" + kwEditId) : "/api/kh-wl";
@@ -20926,7 +20929,7 @@ $("kwSubmitBtn").addEventListener("click", async () => {
     let data = {};
     try { data = await res.json(); } catch (e) { /* bo qua */ }
     if (!res.ok) throw new Error((data && data.error) || ((isEdit ? "Lưu thay đổi" : "Gửi hồ sơ") + " thất bại (" + res.status + ")"));
-    setMsg($("kwMsg"), isEdit ? ("Đã lưu thay đổi hồ sơ #" + kwEditId + " — hồ sơ trở về trạng thái chờ xử lý.") : ("Đã gửi hồ sơ đề nghị gán WL MyVNPT cho thuê bao " + phone + " (mã hồ sơ #" + data.id + ")."), true);
+    setMsg($("kwMsg"), isEdit ? ("Đã lưu thay đổi hồ sơ #" + kwEditId + " — hồ sơ trở về trạng thái chờ xử lý.") : ("Đã gửi hồ sơ đề nghị gán WL MyVNPT cho " + ds.nums.length + " số thuê bao (mã hồ sơ #" + data.id + ")."), true);
     kwResetForm();
     loadKwList();
   } catch (e) { setMsg($("kwFormMsg"), e.message, false); }
@@ -20947,21 +20950,30 @@ async function loadKwList() {
 }
 function kwSortVal(r, k) {
   switch (k) {
-    case "so_thue_bao": return r.so_thue_bao || "";
-    case "ten_thue_bao": return r.ten_thue_bao || "";
-    case "so_giay_to": return r.so_giay_to || "";
-    case "ngay_hoa_mang": return r.ngay_hoa_mang || "";
+    case "ho_ten_nvkd": return r.ho_ten_nvkd || r.created_by_ten || "";
+    case "ma_hrm_nvkd": return r.ma_hrm_nvkd || r.ma_hrm || "";
+    case "ds_so_thue_bao": return r.ds_so_thue_bao || r.so_thue_bao || "";
     case "created_by_ten": return r.created_by_ten || "";
     case "don_vi_ten": return r.don_vi_ten || "";
-    case "ma_hrm": return r.ma_hrm || "";
     case "ngay_gui": return r.updated_at || r.created_at || "";
     case "trang_thai": return r.needs_update ? "Cần cập nhật" : (r.trang_thai === "DA_XU_LY" ? "Đã xử lý" : "Chờ xử lý");
     default: return "";
   }
 }
+// Danh sach so rut gon trong bang: hien 2 so dau, con lai gom thanh "+N so".
+// Ho so cu (chua co danh sach) thi hien so don le cu.
+function kwDsShort(r) {
+  const raw = (r.ds_so_thue_bao || "").trim();
+  if (raw) {
+    const nums = raw.split(",").map((s) => s.trim()).filter(Boolean);
+    if (!nums.length) return "—";
+    return esc(nums.slice(0, 2).join(", ") + (nums.length > 2 ? " … (+" + (nums.length - 2) + " số)" : ""));
+  }
+  return r.so_thue_bao ? "<b>" + esc(r.so_thue_bao) + "</b> <span class='desc'>(hồ sơ cũ)</span>" : "—";
+}
 function kwRenderList() {
   const q = khNormSearch(($("kwSearch").value || "").trim());
-  let rows = kwRows.filter((r) => !q || khNormSearch((r.so_thue_bao || "") + " " + (r.ten_thue_bao || "") + " " + (r.so_giay_to || "") + " " + (r.ma_hrm || "") + " " + (r.created_by_ten || "")).includes(q));
+  let rows = kwRows.filter((r) => !q || khNormSearch((r.ds_so_thue_bao || "") + " " + (r.so_thue_bao || "") + " " + (r.ho_ten_nvkd || "") + " " + (r.ma_hrm_nvkd || "") + " " + (r.ma_hrm || "") + " " + (r.created_by_ten || "")).includes(q));
   rows = khSortRows(rows, kwSort.key, kwSort.dir, kwSortVal);
   const pages = khPageCount(rows.length);
   if (kwPage > pages) kwPage = pages;
@@ -20969,8 +20981,8 @@ function kwRenderList() {
   const pg = pages > 1 ? " (trang " + kwPage + "/" + pages + ")" : "";
   $("kwListCount").textContent = "Hiển thị " + khRangeText(kwPage, shown.length, rows.length) + " / " + rows.length + " hồ sơ trong tháng " + ($("kwMonth").value || kwCurrentMonth()) + pg + ".";
   $("kwListBody").innerHTML = shown.map((r) =>
-    "<tr><td class='cell-sdt'><b>" + esc(r.so_thue_bao || "") + "</b></td><td>" + esc(r.ten_thue_bao || "") + "</td><td class='cell-code'>" + esc(r.so_giay_to || "") + "</td><td>" + esc(kcFmtDate(r.ngay_hoa_mang)) + "</td><td>" + esc(r.created_by_ten || "") + "</td><td>" + esc(r.don_vi_ten || "—") + "</td><td class='cell-code'>" + esc(r.ma_hrm || "—") + "</td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td>" + kwStatusPill(r) + "</td><td><button class='btn sm blue' data-kw-view='" + r.id + "'>Xem</button>" + ((r.needs_update && (r.created_by === me.id || khIsAdminLike())) ? " <button class='btn sm blue' data-kw-edit='" + r.id + "'>Sửa</button>" : "") + "</td></tr>").join("") ||
-    "<tr><td colspan='10'>Chưa có hồ sơ trong tháng này.</td></tr>";
+    "<tr><td><b>" + esc(r.ho_ten_nvkd || r.created_by_ten || "") + "</b></td><td class='cell-code'>" + esc(r.ma_hrm_nvkd || r.ma_hrm || "—") + "</td><td>" + kwDsShort(r) + "</td><td>" + esc(r.created_by_ten || "") + "</td><td>" + esc(r.don_vi_ten || "—") + "</td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td>" + kwStatusPill(r) + "</td><td><button class='btn sm blue' data-kw-view='" + r.id + "'>Xem</button>" + ((r.needs_update && (r.created_by === me.id || khIsAdminLike())) ? " <button class='btn sm blue' data-kw-edit='" + r.id + "'>Sửa</button>" : "") + "</td></tr>").join("") ||
+    "<tr><td colspan='8'>Chưa có hồ sơ trong tháng này.</td></tr>";
   $("kwListBody").querySelectorAll("[data-kw-view]").forEach((b) => b.addEventListener("click", () => kwOpenDetail(Number(b.dataset.kwView))));
   $("kwListBody").querySelectorAll("[data-kw-edit]").forEach((b) => b.addEventListener("click", () => kwOpenEdit(Number(b.dataset.kwEdit))));
   khRefreshSortUI($("kwListBody").closest("table"), kwSort);
@@ -20980,22 +20992,29 @@ async function kwOpenDetail(id) {
   try {
     const d = await api("/api/kh-wl/" + id);
     const r = d.row;
-    $("kwDetailSub").textContent = "Thuê bao " + r.so_thue_bao + " — " + (r.ten_thue_bao || "") + " — gửi " + (r.updated_at || r.created_at || "") + " bởi " + (r.created_by_ten || "");
+    const nvkd = r.ho_ten_nvkd || r.created_by_ten || "";
+    $("kwDetailSub").textContent = "Hồ sơ #" + r.id + " — " + nvkd + " — gửi " + (r.updated_at || r.created_at || "") + " bởi " + (r.created_by_ten || "");
+    // Ho so cu (truoc 08/12/2026) chua co truong moi thi hien them khoi
+    // "(ho so cu)" de nguoi duyet van thay du thong tin da gui.
+    const legacyRows =
+      (!r.ds_so_thue_bao && r.so_thue_bao ? "<tr><td><b>Số thuê bao (hồ sơ cũ)</b></td><td>" + esc(r.so_thue_bao || "") + "</td></tr>" : "") +
+      (r.ten_thue_bao ? "<tr><td><b>Họ và tên thuê bao (hồ sơ cũ)</b></td><td>" + esc(r.ten_thue_bao || "") + "</td></tr>" : "") +
+      (r.so_giay_to ? "<tr><td><b>Số CCCD/CC (hồ sơ cũ)</b></td><td>" + esc(r.so_giay_to || "") + "</td></tr>" : "") +
+      (r.ngay_hoa_mang ? "<tr><td><b>Ngày hòa mạng (hồ sơ cũ)</b></td><td>" + esc(kcFmtDate(r.ngay_hoa_mang)) + "</td></tr>" : "");
     $("kwDetailBody").innerHTML =
       "<table class='data'><tbody>" +
-      "<tr><td><b>Số thuê bao đề nghị gán WL</b></td><td>" + esc(r.so_thue_bao || "") + "</td></tr>" +
-      "<tr><td><b>Họ và tên thuê bao</b></td><td>" + esc(r.ten_thue_bao || "") + "</td></tr>" +
-      "<tr><td><b>Số CCCD/CC</b></td><td>" + esc(r.so_giay_to || "") + "</td></tr>" +
-      "<tr><td><b>Ngày hòa mạng</b></td><td>" + esc(kcFmtDate(r.ngay_hoa_mang)) + "</td></tr>" +
-      (r.ghi_chu ? "<tr><td><b>Ghi chú</b></td><td>" + esc(r.ghi_chu) + "</td></tr>" : "") +
+      "<tr><td><b>Họ tên NVKD đề nghị</b></td><td>" + esc(nvkd) + "</td></tr>" +
+      "<tr><td><b>Mã HRM NVKD đề nghị</b></td><td>" + esc(r.ma_hrm_nvkd || r.ma_hrm || "—") + "</td></tr>" +
+      "<tr><td><b>Danh sách số thuê bao đề nghị gán WL</b></td><td>" + esc(r.ds_so_thue_bao || r.so_thue_bao || "—") + "</td></tr>" +
+      legacyRows +
       "<tr><td><b>Cam kết</b></td><td>" + (r.cam_ket ? "✓ Đã cam kết chịu trách nhiệm" : "—") + "</td></tr>" +
       "<tr><td><b>Đơn vị</b></td><td>" + esc(r.don_vi_ten || "—") + "</td></tr>" +
-      "<tr><td><b>Mã HRM NV</b></td><td>" + esc(r.ma_hrm || "—") + "</td></tr>" +
-      "<tr><td><b>Tên NV</b></td><td>" + esc(r.created_by_ten || "") + "</td></tr>" +
+      "<tr><td><b>Mã HRM NV gửi</b></td><td>" + esc(r.ma_hrm || "—") + "</td></tr>" +
+      "<tr><td><b>Tên NV gửi</b></td><td>" + esc(r.created_by_ten || "") + "</td></tr>" +
       "<tr><td><b>Trạng thái xử lý</b></td><td>" + kwStatusPill(r) + "</td></tr>" +
       (r.yeu_cau_ghi_chu ? "<tr><td><b>Yêu cầu cập nhật lại</b></td><td>" + esc(r.yeu_cau_ghi_chu) + "</td></tr>" : "") +
       (r.ket_qua_xu_ly ? "<tr><td><b>Kết quả xử lý</b></td><td>" + esc(r.ket_qua_xu_ly) + "</td></tr>" : "") +
-      "<tr><td><b>Ảnh màn hình TTTB trên CCBS</b></td><td>" + (r.ccbs_key ? "<button class='btn sm blue' type='button' data-kwfile='ccbs'>Xem ảnh</button>" : "—") + "</td></tr>" +
+      (r.ccbs_key ? "<tr><td><b>Ảnh màn hình TTTB trên CCBS (hồ sơ cũ)</b></td><td><button class='btn sm blue' type='button' data-kwfile='ccbs'>Xem ảnh</button></td></tr>" : "") +
       "<tr><td><b>Ảnh phiếu đề nghị</b></td><td>" + (r.phieu_key ? "<button class='btn sm blue' type='button' data-kwfile='phieu'>Xem ảnh</button>" : "—") + "</td></tr>" +
       "</tbody></table>" +
       "<div id='kwDetailFileBox' style='margin-top:10px'></div>";
@@ -21105,13 +21124,11 @@ async function kwOpenEdit(id) {
     const r = d.row;
     kwResetForm();
     kwEditId = r.id;
-    kwEditKeys = { ccbs: r.ccbs_key || null, phieu: r.phieu_key || null };
-    $("kwPhone").value = r.so_thue_bao || "";
-    $("kwName").value = r.ten_thue_bao || "";
-    $("kwDocNo").value = r.so_giay_to || "";
-    $("kwNgayHoaMang").value = (r.ngay_hoa_mang || "").slice(0, 10);
-    $("kwNote").value = r.ghi_chu || "";
-    $("kwCcbsInfo").textContent = kwEditKeys.ccbs ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh.";
+    kwEditKeys = { phieu: r.phieu_key || null };
+    // Ho so cu chua co truong moi thi dien san tu truong cu tuong ung.
+    $("kwNvkdName").value = r.ho_ten_nvkd || r.created_by_ten || "";
+    $("kwNvkdHrm").value = r.ma_hrm_nvkd || r.ma_hrm || "";
+    $("kwDsSdt").value = r.ds_so_thue_bao || r.so_thue_bao || "";
     $("kwPhieuInfo").textContent = kwEditKeys.phieu ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh.";
     $("kwSubmitBtn").textContent = "💾 Lưu thay đổi";
     $("kwCancelEdit").classList.remove("hidden");
