@@ -2685,7 +2685,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
               <li><b>Lệch nguồn GeoVN:</b> ranh giới tỉnh và ranh giới xã/phường lệch nhau ~6% diện tích hợp các xã nằm ngoài đường biên tỉnh (vùng biển đảo và biên giới) và 3,1% diện tích tỉnh không thuộc xã nào — giữ nguyên tọa độ gốc, không tự chỉnh.</li>
               <li><b>Popup điểm bán — số liệu tháng hiện tại (tháng Saigon):</b> Doanh thu + Sản lượng theo đúng nguyên tắc Dashboard KBH (gắn giao dịch theo Eload trước, mã kênh sau; TNTTTB chỉ dòng hợp lệ loai_don đủ + Vai trò DUQ); Chăm sóc NVQL = số NGÀY khác nhau trong tháng từ file CSKBH (chưa có bảng CSKBH tháng đó thì ghi "chưa có dữ liệu CSKBH"); Chăm sóc LĐ = số LẦN thăm ghi trong app (bảng cham_soc).</li>
               <li><b>Icon điểm bán</b> theo loại kênh: DUQ / DBL / GARA / DDV / Chuỗi / ĐGD / Chưa phân loại.</li>
-              <li><b>Lớp trạm BTS (từ 08/12/2026):</b> nút "Trạm BTS" trong hộp lớp + hộp công cụ BTS (ô trống bên trái hộp lớp); mặc định TẮT, trạng thái lưu sessionStorage; bật lên mới tải dữ liệu (lần đầu gọi /api/bts-map, đổi tháng thì tải lại). Tháng hiển thị mặc định = tháng mới nhất có bảng BTS (tự đồng bộ: import xong bảng BTS tháng mới là bản đồ tự hiện tháng đó, không cần đồng bộ tay). Icon 📡 trong ô vuông bo góc: xanh VNPT #005BAA = bình thường, đỏ #dc2626 = lưu lượng thấp, xám = chưa có dữ liệu lưu lượng. Popup trạm: Mã CSHT, tên trạm, địa chỉ, đơn vị (DIA_BAN), phường/xã, tọa độ + 4 dòng lưu lượng 3G/4G/5G/Tổng (thiếu thì "— (chưa có dữ liệu)"). Lưu lượng theo tháng: 3G = SUM(PS_Total Traffic [GB]) từ BTS_LL3G, 4G = SUM(4G PS_Total Traffic [GB]) từ BTS_LL4G, 5G = SUM(Traffic Volume (GB)) từ BTS_LL5G, Tổng = cộng các thành phần có số; thiếu bảng hoặc trạm không có dòng thì thành phần đó = null, cả 3 đều null thì Tổng = null (chưa có dữ liệu). Lọc: lọc Đơn vị + lọc VNPT Khu vực so theo DIA_BAN của trạm; lọc xã/phường so theo tên phuong_xa; ô tìm kiếm khớp cả Mã CSHT/Tên trạm. Lọc NV quản lý và Loại điểm bán KHÔNG áp cho trạm BTS (BTS chỉ có mã STAFF_CODE, không có tên NV; loại điểm bán là của điểm bán lẻ). Bật mà không thấy trạm: hộp công cụ báo rõ nguyên nhân — chưa có dữ liệu BTS (import ở mục 5.13) hoặc worker cũ thiếu endpoint (dán worker mới).</li>
+              <li><b>Lớp trạm BTS (từ 08/12/2026):</b> nút "Trạm BTS" trong hộp lớp + hộp công cụ BTS (ô trống bên trái hộp lớp); mặc định TẮT, trạng thái lưu sessionStorage; bật lên mới tải dữ liệu (lần đầu gọi /api/bts-map, đổi tháng thì tải lại). Tháng hiển thị mặc định = tháng mới nhất có bảng BTS (tự đồng bộ: import xong bảng BTS tháng mới là bản đồ tự hiện tháng đó, không cần đồng bộ tay). Icon 📡 trong ô vuông bo góc: xanh VNPT #005BAA = bình thường, đỏ #dc2626 = lưu lượng thấp, xám = chưa có dữ liệu lưu lượng. Popup trạm: Mã CSHT, tên trạm, địa chỉ, đơn vị (DIA_BAN), phường/xã, tọa độ + 4 dòng lưu lượng 3G/4G/5G/Tổng (thiếu thì "— (chưa có dữ liệu)"). Lưu lượng theo tháng: 3G = SUM(PS_Total Traffic [GB]) từ BTS_LL3G, 4G = SUM(4G PS_Total Traffic [GB]) từ BTS_LL4G, 5G = SUM(Traffic Volume (GB)) từ BTS_LL5G, Tổng = cộng các thành phần có số; thiếu bảng hoặc trạm không có dòng thì thành phần đó = null, cả 3 đều null thì Tổng = null (chưa có dữ liệu). Lọc: lọc Đơn vị so tên DIA_BAN của trạm với tên đơn vị được chọn (chuẩn hóa, không phân biệt có tiền tố "VNPT " hay không — chỉ khớp khi đơn vị được chọn là VNPT Khu vực; chọn đơn vị con khác thì không có trạm nào khớp) + lọc VNPT Khu vực so theo DIA_BAN của trạm; lọc xã/phường so theo tên phuong_xa; ô tìm kiếm khớp cả Mã CSHT/Tên trạm. Lỗi 08/12/2026 đã sửa: trước đây lọc đơn vị luôn bật (gọi chMapUnitSet() không truyền id) nên không hiện trạm nào dù đã import đủ dữ liệu. Lọc NV quản lý và Loại điểm bán KHÔNG áp cho trạm BTS (BTS chỉ có mã STAFF_CODE, không có tên NV; loại điểm bán là của điểm bán lẻ). Bật mà không thấy trạm: hộp công cụ báo rõ nguyên nhân — chưa có dữ liệu BTS (import ở mục 5.13) hoặc worker cũ thiếu endpoint (dán worker mới).</li>
               <li><b>Trạm BTS lưu lượng thấp (từ 08/12/2026):</b> tham số lưu D1 app_config (key bts_low_traffic: {threshold_gb, mode, months}); chỉ admin đổi được (người khác xem chỉ đọc + ghi chú "Chỉ admin mới đổi được tham số"), bấm OK là tô đỏ lại ngay không cần tải lại trang. Mặc định: ngưỡng 100 GB/tháng, kiểu 1 tháng, tháng = tháng BTS mới nhất. Kiểu đánh giá: 1 tháng / trung bình 3 tháng / 6 tháng / 12 tháng; các tháng đánh giá mặc định là N tháng kết thúc ở tháng đang xem. Quy tắc tính: với mỗi tháng đánh giá, lưu lượng trạm = Tổng GB tháng đó (3G+4G+5G); tháng nào CÓ ít nhất 1 trong 3 bảng lưu lượng mà trạm không có dòng nào thì tháng đó = 0 GB; tháng nào KHÔNG có bảng lưu lượng nào thì BỎ QUA tháng đó với trạm đó; giá trị đánh giá = trung bình các tháng có giá trị (0 vẫn tính, tháng bỏ qua không tính). Trạm thấp iff giá trị đánh giá &lt; ngưỡng VÀ có ít nhất 1 tháng có giá trị; trạm không có dữ liệu ở tháng nào cũng không tính là thấp (icon xám, không vào danh sách xuất). Dòng đếm: "Có X trạm lưu lượng thấp / tổng Y trạm (đánh giá: …)". Xuất Excel (SheetJS, phía trình duyệt): file Tram_BTS_luu_luong_thap_&lt;các tháng&gt;.xlsx, đúng 6 cột Mã CSHT, Địa chỉ, Lưu lượng sử dụng (GB, 2 số lẻ), Long, Lat, Đơn vị — chỉ các trạm đang đỏ theo đúng quy tắc trên.</li>
             </ul>
           </div>
@@ -18586,20 +18586,28 @@ function btsStatusOf(st) {
   if (!st.traffic) return "nodata";
   return "normal";
 }
+// Ten KV cua tram (DIA_BAN, vd "VNPT Hạ Long") so voi ten don vi trong cay don vi
+// (co the la "VNPT Hạ Long" hoac "Hạ Long"): chuan hoa roi bo tien to "vnpt " o ca 2 phia.
+function btsKvKey(s) { return normSearch(s || "").replace(/^vnpt\s+/, ""); }
 function btsFiltered() {
   if (!btsCache || !Array.isArray(btsCache.stations)) return [];
   const q = normSearch($("chMapSearch").value || "");
   const vnpt = chMapVnptSel || "";
-  const unitsSet = chMapUnitSet();
+  // LOI CU (08/12/2026): goi chMapUnitSet() khong truyen id -> Number(undefined)=NaN,
+  // tap hop {NaN} co size=1 nen loc don vi luc nao cung bat; lai so String(u.id)
+  // voi tap so nen khong don vi nao khop -> unitNames rong -> LOC HET tram.
+  // Sua: chi loc khi co chon don vi, so id dang so, so ten theo khoa KV.
+  const unitVal = $("chMapUnit").value || "";
+  const unitsSet = unitVal ? chMapUnitSet(unitVal) : null;
   const unitNames = new Set();
-  (chMapUnits || []).forEach((u) => { if (unitsSet.has(String(u.id))) unitNames.add(normSearch(u.ten_don_vi || "")); });
+  if (unitsSet) (chMapUnits || []).forEach((u) => { if (unitsSet.has(u.id)) unitNames.add(btsKvKey(u.ten_don_vi || "")); });
   let wardName = "";
   if (chMapWardSel) {
     const f = chMapWards.find((x) => x.code === chMapWardSel);
     if (f) wardName = normSearch(f.fullName || f.name || "");
   }
   return btsCache.stations.filter((st) => {
-    if (unitsSet.size && chMapUnits.length && !unitNames.has(normSearch(st.dia_ban || ""))) return false;
+    if (unitsSet && unitsSet.size && !unitNames.has(btsKvKey(st.dia_ban || ""))) return false;
     if (vnpt && st.dia_ban !== vnpt) return false;
     if (wardName && normSearch(st.phuong_xa || "") !== wardName) return false;
     if (q) {
