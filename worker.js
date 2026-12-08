@@ -2254,6 +2254,16 @@ export default {
             out.push({ table: name, code, rows: c ? c.n : 0, locked: await isTableLocked(env, name), last_import_at: await lastImportAt(env, name) });
           }
         }
+        // Bang tram BTS (5.13) + luu luong tram BTS (5.14). Luu y:
+        // listMonthlyTables("BTS") khop ca BTS_LL* (LIKE "BTS_%") nen
+        // loc rieng bang regex cho tung loai.
+        for (const [pfx, code, re] of [["BTS", "BTS", /^BTS_\d{6}$/], ["BTS_LL3G", "BTS_LL3G", /^BTS_LL3G_\d{6}$/], ["BTS_LL4G", "BTS_LL4G", /^BTS_LL4G_\d{6}$/], ["BTS_LL5G", "BTS_LL5G", /^BTS_LL5G_\d{6}$/]]) {
+          const tables = (await listMonthlyTables(env, pfx)).filter((n) => re.test(n));
+          for (const name of tables) {
+            const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM "' + name + '"').first();
+            out.push({ table: name, code, rows: c ? c.n : 0, locked: await isTableLocked(env, name), last_import_at: await lastImportAt(env, name) });
+          }
+        }
         return json({ ok: true, tables: out });
       }
       // ---- Xoa bang du lieu da import ----
@@ -2264,7 +2274,7 @@ export default {
         const name = tblMatch[1];
         const types = await getDataTypes(env);
         const okName = types.some((t) => new RegExp("^" + t.prefix + "_\\d{4,6}$").test(name)) ||
-          /^(kenh_ban|cbcnv)_\d{6}$/.test(name);
+          /^(kenh_ban|cbcnv)_\d{6}$/.test(name) || /^BTS(_LL[345]G)?_\d{6}$/.test(name);
         if (!okName) return err("Ten bang khong hop le", 422);
         await env.DB.prepare('DROP TABLE IF EXISTS "' + name + '"').run();
         return json({ ok: true, table: name });
@@ -2766,6 +2776,343 @@ export default {
           inserted += batch.length;
         }
         return json({ ok: true, table, type: t.code, inserted, skipped_empty_phone: skippedEmptyPhone, mode, mapped_cols: mappedCols, total_cols: colNames.length, skipped_headers: skippedHeaders.slice(0, 10), dup_headers: dupHeaders.slice(0, 10) });
+      }
+
+      // ---- Tram BTS (module 5.13/5.14 + ban do kenh ban, 08/12/2026) ----
+      // 5.13: moi thang 1 bang BTS_MMYYYY (16 cot). 1 dong = 1 NE/cell;
+      // 1 MA_CSHT = 1 tram vat ly (nhieu dong NE). 5.14: luu luong theo
+      // thang, moi loai 1 bang BTS_LL3G/4G/5G_MMYYYY. Map cot THEO TEN
+      // (chuan hoa bo dau + bo phan trong ()/[]). Dong thieu MA_CSHT bi bo
+      // qua + dem. 3 che do nhu BRIS/CSKBH (Tao moi/Cap nhat/Thay the),
+      // khoa bang thang truoc nhu cac bang thang khac. Ban do lay thang
+      // BTS MOI NHAT lam mac dinh (tu dong dong bo khi import thang moi).
+      const BTS_PREFIX = "BTS";
+      const BTS_COLUMNS = [
+        ["huyen_thi", "TEXT", "HUYEN_THI"], ["dia_ban", "TEXT", "DIA_BAN"], ["ma_csht", "TEXT", "MA_CSHT"],
+        ["site_name", "TEXT", "SITE_NAME"], ["phuong_xa", "TEXT", "54 Phường xã"], ["long", "REAL", "Long"],
+        ["lat", "REAL", "Lat"], ["bts_id", "TEXT", "BTS_ID"], ["province_name", "TEXT", "PROVINCE_NAME"],
+        ["district_name", "TEXT", "DISTRICT_NAME"], ["precinct_name", "TEXT", "PRECINCT_NAME"],
+        ["address", "TEXT", "ADDRESS"], ["lac", "TEXT", "LAC"], ["bts_name", "TEXT", "BTS_NAME"],
+        ["ne_type", "TEXT", "NE_TYPE"], ["staff_code", "TEXT", "STAFF_CODE"],
+      ];
+      // trafficCol = cot luu luong dung de tinh tong GB cua tram (map vao ban do + danh gia LL thap).
+      const BTS_LL_TYPES = [
+        { code: "BTS_LL3G", name: "Lưu lượng 3G", prefix: "BTS_LL3G", trafficCol: "ps_total_gb", columns: [
+          ["thoi_gian", "TEXT", "Thời gian"], ["node_b", "TEXT", "Node B"], ["hang", "TEXT", "Hãng"], ["nhom_tram", "TEXT", "Nhóm trạm"], ["rnc", "TEXT", "RNC"],
+          ["cs_total_erl", "REAL", "CS_Total Traffic [Erl]"], ["ps_total_gb", "REAL", "PS_Total Traffic [GB]"], ["ma_csht", "TEXT", "Mã CSHT"], ["longtitude", "REAL", "Longtitude"], ["latitude", "REAL", "Latitude"],
+        ] },
+        { code: "BTS_LL4G", name: "Lưu lượng 4G", prefix: "BTS_LL4G", trafficCol: "ps_total_gb", columns: [
+          ["thoi_gian", "TEXT", "Thời gian"], ["enodeb_name", "TEXT", "ENODEB_NAME"], ["hang", "TEXT", "Hãng"], ["nhom_tram", "TEXT", "Nhóm trạm"], ["rnc", "TEXT", "RNC"],
+          ["ps_total_gb", "REAL", "4G PS_Total Traffic [GB]"], ["volte_traffic_erl", "REAL", "VOLTE_TRAFFIC_ERL"], ["ma_csht", "TEXT", "Mã CSHT"], ["longtitude", "REAL", "Longtitude"], ["latitude", "REAL", "Latitude"],
+        ] },
+        { code: "BTS_LL5G", name: "Lưu lượng 5G", prefix: "BTS_LL5G", trafficCol: "traffic_volume_gb", columns: [
+          ["thoi_gian", "TEXT", "Thời gian"], ["gnodeb_name", "TEXT", "GNODEB_NAME"], ["hang", "TEXT", "Hãng"], ["nhom_tram", "TEXT", "Nhóm trạm"], ["rnc", "TEXT", "RNC"],
+          ["ul_traffic_gb", "REAL", "UL Traffic Volume (GB)"], ["dl_traffic_gb", "REAL", "DL Traffic Volume (GB)"], ["traffic_volume_gb", "REAL", "Traffic Volume (GB)"], ["ma_csht", "TEXT", "Mã CSHT"], ["longtitude", "REAL", "Longtitude"], ["latitude", "REAL", "Latitude"],
+        ] },
+      ];
+      const btsLlTypeOf = (code) => BTS_LL_TYPES.find((t) => t.code === code) || null;
+      const normBtsHdr = (x) => String(x == null ? "" : x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().replace(/\([^)]*\)/g, "").replace(/[^a-z0-9]/g, "");
+      // Parse so luu luong: o so Excel truyen thang; o text co the la "62.35"
+      // (dau . la thap phan) hoac "150.000" (dau . la hang nghin, dinh dang VN)
+      // hoac "1.234,56". Dung chung logic toNumberTtcskh, KHONG dung toNumber
+      // (toNumber luon hieu dau . la hang nghin nen bien "62.35" thanh 6235).
+      const toNumberBts = (v) => {
+        if (v === null || v === undefined || v === "") return 0;
+        if (typeof v === "number") return Number.isNaN(v) ? 0 : v;
+        let str = String(v).trim().replace(/%/g, "").replace(/\s+/g, "");
+        if (!str) return 0;
+        if (str.includes(",")) return toNumber(str);
+        if (/^-?\d{1,3}(\.\d{3})+$/.test(str)) return toNumber(str);
+        const n = parseFloat(str.replace(/[^0-9.\-]/g, ""));
+        return Number.isNaN(n) ? 0 : n;
+      };
+      const btsTableExists = async (env, name) => !!(await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name = ?").bind(name).first());
+      const btsMonths = async (env) => {
+        const names = (await listMonthlyTables(env, BTS_PREFIX)).filter((n) => /^BTS_\d{6}$/.test(n));
+        return names.map((n) => tableMonthKey(n)).filter(Boolean).sort();
+      };
+      const btsLatestMonth = async (env) => { const ms = await btsMonths(env); return ms.length ? ms[ms.length - 1] : ""; };
+      // D1 tra toi da 1000 dong/lan truy van: doc phan trang theo OFFSET.
+      async function btsPagedAll(env, sql, binds) {
+        const out = [];
+        let off = 0;
+        for (;;) {
+          const r = await env.DB.prepare(sql + " LIMIT 1000 OFFSET ?").bind(...binds, off).all();
+          const rows = r.results || [];
+          out.push(...rows);
+          if (rows.length < 1000) break;
+          off += 1000;
+        }
+        return out;
+      }
+      // Ghi cac dong da map cot vao bang thang (khoa/replace/create giong BRIS).
+      async function btsDoImport(env, me, isAdmin, columns, table, mode, rows, colIndex, numericCols, numFn) {
+        if (mode === "replace" && !isAdmin) {
+          const locked = await isTableLocked(env, table);
+          if (locked) return { error: "Bang du lieu " + table + " dang bi khoa thay the. Chi admin moi duoc thay the du lieu cua bang nay. Lien he admin de mo khoa neu can.", status: 403 };
+        }
+        if (mode === "create") {
+          const ex = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name = ?").bind(table).first();
+          if (ex) return { error: "Bang du lieu " + table + " da ton tai. Hay dung che do 'Cap nhat' de nap them du lieu, hoac 'Thay the' de xoa du lieu cu va nap lai tu dau.", status: 409 };
+        }
+        if (mode === "replace") {
+          await env.DB.prepare('DROP TABLE IF EXISTS "' + table + '"').run();
+        }
+        await env.DB.prepare(createTableSQL(table, columns)).run();
+        await ensureListColumns(env, table, columns);
+        const colNames = columns.map(([n]) => n);
+        const sql = 'INSERT INTO "' + table + '" (' + colNames.map((n) => '"' + n + '"').join(", ") + ", imported_by) VALUES (" + colNames.map(() => "?").join(", ") + ", ?)";
+        let inserted = 0;
+        const CHUNK = 100;
+        for (let i = 0; i < rows.length; i += CHUNK) {
+          const batch = rows.slice(i, i + CHUNK).map((row) => {
+            const vals = colNames.map((n, idx) => {
+              const v = colIndex[idx] >= 0 ? row[colIndex[idx]] : undefined;
+              return numericCols.has(n) ? numFn(v) : toText(v);
+            });
+            vals.push(me.username);
+            return env.DB.prepare(sql).bind(...vals);
+          });
+          await env.DB.batch(batch);
+          inserted += batch.length;
+        }
+        return { inserted };
+      }
+      // Map tieu de file -> vi tri cot DB theo ten chuan hoa (cot trung: lay cot dau).
+      const btsMapColumns = (columns, fileHeaders) => {
+        const labelToIdx = new Map();
+        columns.forEach(([, , label], idx) => { const nk = normBtsHdr(label); if (!labelToIdx.has(nk)) labelToIdx.set(nk, idx); });
+        const colIndex = columns.map(() => -1);
+        const skippedHeaders = [];
+        (fileHeaders || []).forEach((h, i) => {
+          const ci = labelToIdx.get(normBtsHdr(h));
+          if (ci === undefined) { if (String(h).trim() !== "") skippedHeaders.push(h); return; }
+          if (colIndex[ci] === -1) colIndex[ci] = i;
+        });
+        return { colIndex, mappedCols: colIndex.filter((i) => i >= 0).length, skippedHeaders };
+      };
+      const btsRequireImport = () => {
+        if (!isAdminLike && !me.can_import && !hasModuleExplicit(me, "import")) return err("Tai khoan khong co quyen import du lieu", 403);
+        if (!hasModule(me, "import")) return err("Tai khoan khong co quyen su dung module Quan ly du lieu dau vao", 403);
+        return null;
+      };
+      if (path === "/api/bts/tables" && method === "GET") {
+        const e0 = btsRequireImport(); if (e0) return e0;
+        const out = [];
+        for (const name of (await listMonthlyTables(env, BTS_PREFIX)).filter((n) => /^BTS_\d{6}$/.test(n))) {
+          const c = await env.DB.prepare('SELECT COUNT(*) n FROM "' + name + '"').first();
+          out.push({ table: name, code: BTS_PREFIX, name: "Danh sách trạm BTS", rows: c ? c.n : 0, locked: await isTableLocked(env, name), last_import_at: await lastImportAt(env, name) });
+        }
+        out.sort((a, b) => a.table.localeCompare(b.table));
+        return json({ ok: true, tables: out });
+      }
+      if (path === "/api/bts/tables" && method === "DELETE") {
+        if (!isAdmin) return err("Chi admin moi duoc xoa bang du lieu tram BTS", 403);
+        const name = String(url.searchParams.get("name") || "").trim();
+        if (!/^BTS_\d{6}$/.test(name)) return err("Ten bang khong hop le", 422);
+        await env.DB.prepare('DROP TABLE IF EXISTS "' + name + '"').run();
+        return json({ ok: true, table: name });
+      }
+      if (path === "/api/bts/import" && method === "POST") {
+        const e0 = btsRequireImport(); if (e0) return e0;
+        const b = await readBody(request);
+        const mode = b.mode === "replace" ? "replace" : b.mode === "create" ? "create" : "update";
+        const thang = Number(b.thang);
+        const nam = Number(b.nam);
+        if (!thang || thang < 1 || thang > 12 || !nam || nam < 2000 || nam > 2100) return err("Thang/nam import khong hop le", 422);
+        const columns = BTS_COLUMNS.map(([n, t]) => [n, t]);
+        const colNames = columns.map(([n]) => n);
+        const fileHeaders = Array.isArray(b.headers) ? b.headers.map((h) => String(h == null ? "" : h)) : [];
+        const { colIndex, mappedCols, skippedHeaders } = btsMapColumns(BTS_COLUMNS, fileHeaders);
+        if (!mappedCols) return err("Khong co cot nao trong file khop voi dinh nghia bang tram BTS. Hay kiem tra lai hang tieu de cua file.", 422);
+        const maIdx = colNames.indexOf("ma_csht");
+        if (colIndex[maIdx] < 0) return err("File thieu cot bat buoc 'MA_CSHT'. Hay kiem tra lai hang tieu de cua file.", 422);
+        const rawRows = Array.isArray(b.rows) ? b.rows : [];
+        const rows = [];
+        let skippedEmptyMa = 0;
+        for (const row of rawRows) {
+          if (!Array.isArray(row) || !row.some((v) => v !== null && v !== undefined && String(v).trim() !== "")) continue;
+          if (!String(row[colIndex[maIdx]] ?? "").trim()) { skippedEmptyMa++; continue; }
+          rows.push(row);
+        }
+        if (!rows.length) return err("Khong co dong du lieu nao de import (cac dong deu thieu MA_CSHT).", 422);
+        const table = monthTableName(BTS_PREFIX, nam + "-" + String(thang).padStart(2, "0"));
+        const numericCols = new Set(columns.filter(([, t]) => t === "REAL").map(([n]) => n));
+        const res = await btsDoImport(env, me, isAdmin, columns, table, mode, rows, colIndex, numericCols, toNumberBts);
+        if (res.error) return err(res.error, res.status);
+        return json({ ok: true, table, type: BTS_PREFIX, inserted: res.inserted, skipped_empty_ma: skippedEmptyMa, mode, mapped_cols: mappedCols, total_cols: colNames.length, skipped_headers: skippedHeaders.slice(0, 10) });
+      }
+      if (path === "/api/bts-ll/tables" && method === "GET") {
+        const e0 = btsRequireImport(); if (e0) return e0;
+        const out = [];
+        for (const t of BTS_LL_TYPES) {
+          for (const name of await listMonthlyTables(env, t.prefix)) {
+            const c = await env.DB.prepare('SELECT COUNT(*) n FROM "' + name + '"').first();
+            out.push({ table: name, code: t.code, name: t.name, rows: c ? c.n : 0, locked: await isTableLocked(env, name), last_import_at: await lastImportAt(env, name) });
+          }
+        }
+        out.sort((a, b) => a.table.localeCompare(b.table));
+        return json({ ok: true, tables: out });
+      }
+      if (path === "/api/bts-ll/tables" && method === "DELETE") {
+        if (!isAdmin) return err("Chi admin moi duoc xoa bang du lieu luu luong tram BTS", 403);
+        const name = String(url.searchParams.get("name") || "").trim();
+        if (!/^BTS_LL[345]G_\d{6}$/.test(name)) return err("Ten bang khong hop le", 422);
+        await env.DB.prepare('DROP TABLE IF EXISTS "' + name + '"').run();
+        return json({ ok: true, table: name });
+      }
+      if (path === "/api/bts-ll/import" && method === "POST") {
+        const e0 = btsRequireImport(); if (e0) return e0;
+        const b = await readBody(request);
+        const t = btsLlTypeOf(String(b.type || ""));
+        if (!t) return err("Loai luu luong khong hop le (BTS_LL3G / BTS_LL4G / BTS_LL5G)", 422);
+        const mode = b.mode === "replace" ? "replace" : b.mode === "create" ? "create" : "update";
+        const thang = Number(b.thang);
+        const nam = Number(b.nam);
+        if (!thang || thang < 1 || thang > 12 || !nam || nam < 2000 || nam > 2100) return err("Thang/nam import khong hop le", 422);
+        const columns = t.columns.map(([n, ty]) => [n, ty]);
+        const colNames = columns.map(([n]) => n);
+        const fileHeaders = Array.isArray(b.headers) ? b.headers.map((h) => String(h == null ? "" : h)) : [];
+        const { colIndex, mappedCols, skippedHeaders } = btsMapColumns(t.columns, fileHeaders);
+        if (!mappedCols) return err("Khong co cot nao trong file khop voi dinh nghia bang " + t.name + ". Hay kiem tra lai hang tieu de cua file.", 422);
+        const maIdx = colNames.indexOf("ma_csht");
+        if (colIndex[maIdx] < 0) return err("File thieu cot bat buoc 'Mã CSHT'. Hay kiem tra lai hang tieu de cua file.", 422);
+        const rawRows = Array.isArray(b.rows) ? b.rows : [];
+        const rows = [];
+        let skippedEmptyMa = 0;
+        for (const row of rawRows) {
+          if (!Array.isArray(row) || !row.some((v) => v !== null && v !== undefined && String(v).trim() !== "")) continue;
+          if (!String(row[colIndex[maIdx]] ?? "").trim()) { skippedEmptyMa++; continue; }
+          rows.push(row);
+        }
+        if (!rows.length) return err("Khong co dong du lieu nao de import (cac dong deu thieu Mã CSHT).", 422);
+        const table = monthTableName(t.prefix, nam + "-" + String(thang).padStart(2, "0"));
+        const numericCols = new Set(columns.filter(([, ty]) => ty === "REAL").map(([n]) => n));
+        const res = await btsDoImport(env, me, isAdmin, columns, table, mode, rows, colIndex, numericCols, toNumberBts);
+        if (res.error) return err(res.error, res.status);
+        return json({ ok: true, table, type: t.code, inserted: res.inserted, skipped_empty_ma: skippedEmptyMa, mode, mapped_cols: mappedCols, total_cols: colNames.length, skipped_headers: skippedHeaders.slice(0, 10) });
+      }
+      // ---- Danh sach tram BTS cho ban do (1 tram = 1 MA_CSHT) + luu luong thang ----
+      // traffic: g3 = SUM(PS_Total Traffic [GB]) tu BTS_LL3G, g4 = SUM(4G PS_Total
+      // Traffic [GB]) tu BTS_LL4G, g5 = SUM(Traffic Volume (GB)) tu BTS_LL5G.
+      // Bang luu luong thieu hoac tram khong co dong -> thanh phan do = null;
+      // total = tong cac thanh phan khong null; ca 3 null -> traffic = null.
+      if (path === "/api/bts-map" && method === "GET") {
+        if (!hasModule(me, "channelmap")) return err("Tai khoan khong co quyen xem ban do kenh ban", 403);
+        const months = await btsMonths(env);
+        let thang = String(url.searchParams.get("thang") || "");
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(thang) || !months.includes(thang)) thang = months.length ? months[months.length - 1] : "";
+        if (!thang) return json({ ok: true, thang: "", months: [], stations: [] });
+        const table = monthTableName(BTS_PREFIX, thang);
+        const rows = await btsPagedAll(env, 'SELECT ma_csht, MIN(NULLIF(site_name, \'\')) AS site_name, MIN(NULLIF(dia_ban, \'\')) AS dia_ban, MIN(NULLIF(phuong_xa, \'\')) AS phuong_xa, MIN("long") AS lng, MIN(lat) AS lat, MIN(NULLIF(address, \'\')) AS address, GROUP_CONCAT(DISTINCT ne_type) AS ne_types FROM "' + table + '" GROUP BY ma_csht ORDER BY ma_csht', []);
+        const tr = {};
+        for (const t of BTS_LL_TYPES) {
+          const tt = monthTableName(t.prefix, thang);
+          if (!(await btsTableExists(env, tt))) { tr[t.code] = null; continue; }
+          const m = new Map();
+          for (const r of await btsPagedAll(env, 'SELECT ma_csht, SUM("' + t.trafficCol + '") AS s FROM "' + tt + '" GROUP BY ma_csht', [])) {
+            m.set(String(r.ma_csht), r.s == null ? null : Number(r.s));
+          }
+          tr[t.code] = m;
+        }
+        const stations = rows.map((r) => {
+          const key = String(r.ma_csht);
+          const g3 = tr.BTS_LL3G && tr.BTS_LL3G.has(key) ? tr.BTS_LL3G.get(key) : null;
+          const g4 = tr.BTS_LL4G && tr.BTS_LL4G.has(key) ? tr.BTS_LL4G.get(key) : null;
+          const g5 = tr.BTS_LL5G && tr.BTS_LL5G.has(key) ? tr.BTS_LL5G.get(key) : null;
+          const vals = [g3, g4, g5].filter((v) => v !== null && v !== undefined);
+          const traffic = vals.length ? { g3, g4, g5, total: vals.reduce((a, b) => a + b, 0) } : null;
+          return { ma_csht: r.ma_csht, site_name: r.site_name || "", dia_ban: r.dia_ban || "", phuong_xa: r.phuong_xa || "", long: r.lng, lat: r.lat, address: r.address || "", ne_types: (r.ne_types ? String(r.ne_types).split(",") : []).filter(Boolean), traffic };
+        });
+        return json({ ok: true, thang, months, stations });
+      }
+      // ---- Tong luu luong theo tram theo thang (phuc vu danh gia LL thap) ----
+      // Moi thang: neu KHONG co bang luu luong nao (3G/4G/5G) -> thang do bi
+      // bo qua (totals[thang] = null); neu co it nhat 1 bang -> tram co tong
+      // = SUM 3 loai (bang thieu dong gop 0, tram khong co dong nao -> 0).
+      // Vu tru tram = hop cac MA_CSHT trong bang BTS + bang luu luong cua
+      // cac thang duoc chon.
+      if (path === "/api/bts-traffic" && method === "GET") {
+        if (!hasModule(me, "channelmap")) return err("Tai khoan khong co quyen xem ban do kenh ban", 403);
+        const months = [...new Set(String(url.searchParams.get("months") || "").split(",").map((s) => s.trim()).filter((s) => /^\d{4}-(0[1-9]|1[0-2])$/.test(s)))].sort().slice(0, 12);
+        if (!months.length) return err("Thieu danh sach thang (months=YYYY-MM,...)", 422);
+        const meta = new Map();
+        const monthInfo = [];
+        const totalsByMonth = {};
+        for (const m of months) {
+          const bt = monthTableName(BTS_PREFIX, m);
+          if (await btsTableExists(env, bt)) {
+            for (const r of await btsPagedAll(env, 'SELECT ma_csht, MIN(NULLIF(site_name, \'\')) AS site_name, MIN(NULLIF(dia_ban, \'\')) AS dia_ban, MIN(NULLIF(address, \'\')) AS address, MIN("long") AS lng, MIN(lat) AS lat FROM "' + bt + '" GROUP BY ma_csht', [])) {
+              const k = String(r.ma_csht);
+              if (!meta.has(k)) meta.set(k, { site_name: r.site_name || "", dia_ban: r.dia_ban || "", address: r.address || "", long: r.lng, lat: r.lat });
+            }
+          }
+          const subs = [];
+          let hasTraffic = false;
+          for (const t of BTS_LL_TYPES) {
+            const tt = monthTableName(t.prefix, m);
+            if (await btsTableExists(env, tt)) {
+              hasTraffic = true;
+              subs.push('SELECT ma_csht, SUM("' + t.trafficCol + '") AS t, MIN("longtitude") AS lng, MIN("latitude") AS lat FROM "' + tt + '" GROUP BY ma_csht');
+            }
+          }
+          monthInfo.push({ month: m, has_traffic: hasTraffic });
+          if (!hasTraffic) { totalsByMonth[m] = null; continue; }
+          const mm = new Map();
+          for (const r of await btsPagedAll(env, 'SELECT ma_csht, SUM(t) AS total, MIN(lng) AS lng, MIN(lat) AS lat FROM (' + subs.join(" UNION ALL ") + ') GROUP BY ma_csht', [])) {
+            mm.set(String(r.ma_csht), { total: r.total == null ? 0 : Number(r.total), lng: r.lng, lat: r.lat });
+          }
+          totalsByMonth[m] = mm;
+        }
+        for (const m of months) {
+          const mm = totalsByMonth[m];
+          if (!mm) continue;
+          for (const k of mm.keys()) if (!meta.has(k)) meta.set(k, { site_name: "", dia_ban: "", address: "", long: mm.get(k).lng, lat: mm.get(k).lat });
+        }
+        const stations = [...meta.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([ma_csht, mt]) => {
+          const totals = {};
+          for (const m of months) {
+            const mm = totalsByMonth[m];
+            totals[m] = mm ? (mm.has(ma_csht) ? mm.get(ma_csht).total : 0) : null;
+          }
+          return { ma_csht, site_name: mt.site_name, dia_ban: mt.dia_ban, address: mt.address, long: mt.long, lat: mt.lat, totals };
+        });
+        return json({ ok: true, months: monthInfo, stations });
+      }
+      // ---- Tham so danh gia tram BTS luu luong thap (app_config) ----
+      async function ensureAppConfig(env) {
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS app_config (key TEXT PRIMARY KEY, value TEXT)").run();
+      }
+      async function btsDefaultSettings(env) {
+        const latest = await btsLatestMonth(env);
+        return { threshold_gb: 100, mode: "1", months: latest ? [latest] : [] };
+      }
+      if (path === "/api/bts-settings" && method === "GET") {
+        if (!hasModule(me, "channelmap")) return err("Tai khoan khong co quyen xem ban do kenh ban", 403);
+        await ensureAppConfig(env);
+        const row = await env.DB.prepare("SELECT value FROM app_config WHERE key = 'bts_low_traffic'").first();
+        let settings = null;
+        try { settings = row && row.value ? JSON.parse(row.value) : null; } catch (e) { settings = null; }
+        if (!settings || typeof settings.threshold_gb !== "number" || !["1", "3", "6", "12"].includes(String(settings.mode)) || !Array.isArray(settings.months)) {
+          settings = await btsDefaultSettings(env);
+        } else {
+          settings = { threshold_gb: settings.threshold_gb, mode: String(settings.mode), months: settings.months.filter((m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m)) };
+        }
+        return json({ ok: true, settings });
+      }
+      if (path === "/api/bts-settings" && method === "POST") {
+        if (!isAdmin) return err("Chi admin moi duoc doi tham so luu luong tram BTS", 403);
+        const b = await readBody(request);
+        const threshold = Number(b.threshold_gb);
+        const mode = String(b.mode || "");
+        const months = Array.isArray(b.months) ? [...new Set(b.months.map((m) => String(m).trim()))].sort() : [];
+        if (!Number.isFinite(threshold) || threshold <= 0 || threshold > 1000000) return err("Nguong luu luong thap phai la so > 0 GB/thang", 422);
+        if (!["1", "3", "6", "12"].includes(mode)) return err("Kieu danh gia khong hop le", 422);
+        if (months.length !== Number(mode) || months.some((m) => !/^\d{4}-(0[1-9]|1[0-2])$/.test(m))) return err("Danh sach thang danh gia phai du " + mode + " thang (YYYY-MM)", 422);
+        await ensureAppConfig(env);
+        const settings = { threshold_gb: threshold, mode, months };
+        await env.DB.prepare("INSERT INTO app_config (key, value) VALUES ('bts_low_traffic', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(settings)).run();
+        return json({ ok: true, settings });
       }
       // theo NV". Nguon: bang CSKBH_MMYYYY (5.11/5.10) + tai khoan diem ban +
       // bang kenh_ban thang do (ma NV quan ly) + bang cbcnv (ten NV).
