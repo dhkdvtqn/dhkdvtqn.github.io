@@ -1550,6 +1550,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
             <button class="nav-btn nav-sub" data-panel="panel-kh-chuyenquyen">🔄 Hồ sơ KH yêu cầu chuyển quyền TB di động</button>
             <button class="nav-btn nav-sub" data-panel="panel-kh-goi">📦 Hồ sơ KH yêu cầu đăng ký gói cước/nâng gói cước</button>
             <button class="nav-btn nav-sub" data-panel="panel-kh-huycombo">🏠 Hồ sơ yêu cầu hủy Home Combo</button>
+            <button class="nav-btn nav-sub" data-panel="panel-kh-wl">🔖 Hồ sơ đề nghị gán WL MyVNPT</button>
           </div>
         </div>
         <div class="nav-group closed" data-group="thuvien">
@@ -2522,7 +2523,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
         <section class="panel hidden" id="panel-tudien">
           <h2>📖 Từ điển chỉ tiêu</h2>
           <p class="desc">Toàn bộ nguyên tắc map số liệu, ghi nhận sản lượng và doanh thu đang áp dụng trên các Dashboard và báo cáo. Chỉ tài khoản admin/subadmin xem được mục này. Khi có điều chỉnh chỉ tiêu hay thêm tiêu chí đánh giá mới ở module nào, Yuki cập nhật luôn tại đây.</p>
-          <p class="desc muted" id="tdUpdated">Cập nhật lần cuối: 07/12/2026 — sửa công thức BG (tử số sl_tb_dang_ky_goi); bỏ viền tỉnh trên bản đồ kênh bán (chỉ còn ranh giới 54 xã/phường); thêm bộ lọc VNPT Khu vực theo bảng gán phường/xã + bấm lại vùng đã chọn để bỏ lọc; worker 521.990 byte.</p>
+          <p class="desc muted" id="tdUpdated">Cập nhật lần cuối: 08/12/2026 — thêm mục Hồ sơ đề nghị gán WL MyVNPT + đóng dấu ngày giờ cho toàn bộ ảnh hồ sơ KH và ảnh gói cước; sửa công thức BG (tử số sl_tb_dang_ky_goi); bỏ viền tỉnh trên bản đồ kênh bán (chỉ còn ranh giới 54 xã/phường); thêm bộ lọc VNPT Khu vực theo bảng gán phường/xã + bấm lại vùng đã chọn để bỏ lọc; worker 521.990 byte.</p>
           <div class="card" style="margin-bottom:14px">
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
               <div style="flex:1 1 260px;min-width:0"><label>Xem nguyên tắc tại module</label>
@@ -2558,6 +2559,8 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
               <li><b>Thứ tự đơn vị cố định:</b> Hạ Long, Uông Bí, Cẩm Phả, Tiên Yên, Móng Cái, Bãi Cháy, Đông Triều, Vân Đồn - Cô Tô, "Chưa xác định".</li>
               <li><b>Kế hoạch (bảng ke_hoach):</b> don_vi_id = 0 là kế hoạch toàn tỉnh. 3 loại: pssl (số điểm có PSSL), subs (sản lượng thuê bao), revenue (doanh thu).</li>
               <li><b>Kỳ xem:</b> chế độ tháng xem 1 tháng, so sánh với tháng trước (T-1) và cùng kỳ năm trước; chế độ năm xem cả năm, so sánh với năm trước. Cửa sổ tính nội bộ: 14 tháng (chế độ tháng), 24 tháng (chế độ năm).</li>
+              <li><b>Hồ sơ đề nghị gán WL MyVNPT (từ 08/12/2026):</b> 7 mục bắt buộc — số thuê bao đề nghị gán WL (10 số, bắt đầu bằng 0), họ và tên thuê bao, số CCCD/CC, ngày hòa mạng, ảnh màn hình TTTB trên CCBS, ảnh phiếu đề nghị (có mẫu phiếu tải về, chỉ admin upload mẫu), tích cam kết chịu trách nhiệm mới được gửi. Quy trình duyệt như thay SIM/cấp lại số: người duyệt yêu cầu cập nhật lại (ghi chú bắt buộc) hoặc xử lý phiếu (kết quả bắt buộc); chỉ người gửi hoặc admin mới được sửa khi bị yêu cầu cập nhật lại.</li>
+              <li><b>Đóng dấu ảnh (từ 08/12/2026):</b> mọi ảnh trong Quản lý hồ sơ KH (thay SIM, cấp lại số, cập nhật TTTB, đăng ký gói, hủy Home Combo, gán WL MyVNPT — kể cả ảnh phiếu, ảnh phôi SIM và ảnh lỗi hệ thống) và ảnh truyền thông trong Danh mục gói cước đều đóng dấu ngày giờ chụp, KHÔNG đóng dấu tọa độ. Riêng ảnh chăm sóc điểm bán vẫn đóng dấu tọa độ + giờ (phục vụ kiểm tra bán kính 20 m).</li>
             </ul>
           </div>
           <div class="card td-sec" data-td="salesdash">
@@ -4058,6 +4061,50 @@ async function putKhHuyComboFile(env, slot, file) {
   if (!ext) throw new Error(&quot;Dinh dang file &quot; + slot + &quot; khong duoc ho tro (chi nhan jpg, png, webp, gif)&quot;);
   const key = &quot;kh-huycombo/&quot; + slot + &quot;-&quot; + Date.now() + &quot;-&quot; + Math.random().toString(36).slice(2, 8) + &quot;.&quot; + ext;
   await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime } });
+  return key;
+}
+
+// Ho so de nghi gan WL MyVNPT (08/12/2026): luu tru + tra cuu + duyet
+// (yeu cau cap nhat lai / xu ly). Anh luu R2 prefix kh-wl/.
+async function ensureKhWlTable(env) {
+  await env.DB.prepare(
+    &quot;CREATE TABLE IF NOT EXISTS kh_wl_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, so_thue_bao TEXT NOT NULL, ten_thue_bao TEXT NOT NULL, so_giay_to TEXT NOT NULL, ngay_hoa_mang TEXT NOT NULL, ghi_chu TEXT, ccbs_key TEXT, phieu_key TEXT, cam_ket INTEGER NOT NULL DEFAULT 0, needs_update INTEGER NOT NULL DEFAULT 0, trang_thai TEXT NOT NULL DEFAULT &#x27;CHO_XU_LY&#x27;, ket_qua_xu_ly TEXT, yeu_cau_ghi_chu TEXT, created_by INTEGER, created_by_ten TEXT, ma_hrm TEXT, don_vi_id INTEGER, don_vi_ten TEXT, created_at TEXT, updated_at TEXT)&quot;
+  ).run();
+  const cols = await env.DB.prepare(&quot;PRAGMA table_info(kh_wl_requests)&quot;).all();
+  const names = new Set((cols.results || []).map((c) =&gt; c.name));
+  if (!names.has(&quot;cam_ket&quot;)) await env.DB.prepare(&quot;ALTER TABLE kh_wl_requests ADD COLUMN cam_ket INTEGER NOT NULL DEFAULT 0&quot;).run();
+  if (!names.has(&quot;needs_update&quot;)) await env.DB.prepare(&quot;ALTER TABLE kh_wl_requests ADD COLUMN needs_update INTEGER NOT NULL DEFAULT 0&quot;).run();
+  if (!names.has(&quot;yeu_cau_ghi_chu&quot;)) await env.DB.prepare(&quot;ALTER TABLE kh_wl_requests ADD COLUMN yeu_cau_ghi_chu TEXT&quot;).run();
+  if (!names.has(&quot;ket_qua_xu_ly&quot;)) await env.DB.prepare(&quot;ALTER TABLE kh_wl_requests ADD COLUMN ket_qua_xu_ly TEXT&quot;).run();
+}
+async function putKhWlFile(env, slot, file) {
+  if (!env.ANH) throw new Error(&quot;Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker)&quot;);
+  const mime = file.type || &quot;&quot;;
+  const isImg = mime.startsWith(&quot;image/&quot;);
+  if (!isImg) throw new Error(&quot;File &quot; + slot + &quot; phai la anh&quot;);
+  if (file.size &gt; 5 * 1024 * 1024) throw new Error(&quot;File &quot; + slot + &quot; vuot qua 5MB&quot;);
+  const ext = mime === &quot;image/jpeg&quot; ? &quot;jpg&quot; : mime === &quot;image/png&quot; ? &quot;png&quot; : mime === &quot;image/webp&quot; ? &quot;webp&quot; : mime === &quot;image/gif&quot; ? &quot;gif&quot; : &quot;&quot;;
+  if (!ext) throw new Error(&quot;Dinh dang file &quot; + slot + &quot; khong duoc ho tro (chi nhan jpg, png, webp, gif)&quot;);
+  const key = &quot;kh-wl/&quot; + slot + &quot;-&quot; + Date.now() + &quot;-&quot; + Math.random().toString(36).slice(2, 8) + &quot;.&quot; + ext;
+  await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime } });
+  return key;
+}
+async function ensureKhWlMauTable(env) {
+  await env.DB.prepare(
+    &quot;CREATE TABLE IF NOT EXISTS kh_wl_templates (loai TEXT PRIMARY KEY, r2_key TEXT, ten_file TEXT, mime TEXT, updated_by INTEGER, updated_at TEXT)&quot;
+  ).run();
+}
+async function putKhWlMau(env, loai, file) {
+  if (!env.ANH) throw new Error(&quot;Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker)&quot;);
+  const mime = file.type || &quot;&quot;;
+  const name = file.name || &quot;&quot;;
+  const ext0 = name.split(&quot;.&quot;).pop().toLowerCase();
+  const okMime = mime === &quot;application/pdf&quot; || mime === &quot;application/vnd.openxmlformats-officedocument.wordprocessingml.document&quot; || mime === &quot;application/msword&quot; || ext0 === &quot;pdf&quot; || ext0 === &quot;docx&quot; || ext0 === &quot;doc&quot;;
+  if (!okMime) throw new Error(&quot;Mau phieu chi nhan file PDF hoac Docx&quot;);
+  if (file.size &gt; 10 * 1024 * 1024) throw new Error(&quot;File mau vuot qua 10MB&quot;);
+  const ext = (mime === &quot;application/pdf&quot; || ext0 === &quot;pdf&quot;) ? &quot;pdf&quot; : &quot;docx&quot;;
+  const key = &quot;kh-wl/mau/&quot; + loai + &quot;-&quot; + Date.now() + &quot;.&quot; + ext;
+  await env.ANH.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime || (ext === &quot;pdf&quot; ? &quot;application/pdf&quot; : &quot;application/vnd.openxmlformats-officedocument.wordprocessingml.document&quot;) } });
   return key;
 }
 
@@ -9972,6 +10019,229 @@ function normKbKey(s) {
         ).bind(account, sdtChuNhom, tenGoi, ngayKet, noiDung, phieuKey, saigonNow(), rec.id).run();
         return json({ ok: true, id: rec.id });
       }
+      // ---- Ho so de nghi gan WL MyVNPT (08/12/2026) ----
+      const kwMatch = path.match(/^\/api\/kh-wl\/(\d+)$/);
+      const kwFileMatch = path.match(/^\/api\/kh-wl\/(\d+)\/file$/);
+      const kwReqMatch = path.match(/^\/api\/kh-wl\/(\d+)\/yeu-cau-cap-nhat$/);
+      const kwXuLyMatch = path.match(/^\/api\/kh-wl\/(\d+)\/xu-ly$/);
+      const kwMauMatch = path.match(/^\/api\/kh-wl\/mau\/([a-z]+)$/);
+      const KW_SELECT = &quot;SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.so_giay_to, k.ngay_hoa_mang, k.ghi_chu, k.ccbs_key, k.phieu_key, k.cam_ket, k.needs_update, k.trang_thai, k.ket_qua_xu_ly, k.yeu_cau_ghi_chu, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at FROM kh_wl_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)&quot;;
+      // Pham vi xem ho so WL (giong thay SIM / cap lai so / TTTB / goi cuoc /
+      // huy Home Combo): admin/subadmin xem het; lanh dao xem cay don vi
+      // minh (ke ca ho so admin tao, don_vi NULL); nhan su khac chi xem
+      // ho so minh gui.
+      async function kwCanView(rec) {
+        if (isPrivileged) return true;
+        if (rec.created_by === me.id) return true;
+        if (isLeaderLike &amp;&amp; me.don_vi_id) {
+          const ok = await env.DB.prepare(unitSubtreeCTE() + &quot; SELECT 1 FROM kh_wl_requests WHERE id = ? AND (don_vi_id IS NULL OR don_vi_id IN (SELECT id FROM subtree))&quot;).bind(me.don_vi_id, rec.id).first();
+          return !!ok;
+        }
+        return false;
+      }
+      if (path === &quot;/api/kh-wl&quot; &amp;&amp; method === &quot;POST&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen dung module Quan ly ho so KH&quot;, 403);
+        await ensureKhWlTable(env);
+        const ct = request.headers.get(&quot;content-type&quot;) || &quot;&quot;;
+        if (!ct.includes(&quot;multipart/form-data&quot;)) return err(&quot;Du lieu gui len phai la multipart&quot;, 422);
+        const fd = await request.formData();
+        const soThueBao = toText(fd.get(&quot;so_thue_bao&quot;)).replace(/\D/g, &quot;&quot;);
+        const tenThueBao = toText(fd.get(&quot;ten_thue_bao&quot;));
+        const soGiayTo = toText(fd.get(&quot;so_giay_to&quot;));
+        const ngayHoaMang = toText(fd.get(&quot;ngay_hoa_mang&quot;));
+        const ghiChu = toText(fd.get(&quot;ghi_chu&quot;));
+        const camKet = fd.get(&quot;cam_ket&quot;) === &quot;1&quot;;
+        if (!/^0\d{9}$/.test(soThueBao)) return err(&quot;So thue bao de nghi gan WL phai la so di dong 10 chu so, bat dau bang 0&quot;, 422);
+        if (!tenThueBao) return err(&quot;Thieu ho va ten thue bao&quot;, 422);
+        if (!soGiayTo) return err(&quot;Thieu so CCCD/CC&quot;, 422);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(ngayHoaMang) || isNaN(Date.parse(ngayHoaMang))) return err(&quot;Ngay hoa mang khong hop le&quot;, 422);
+        if (!camKet) return err(&quot;Chua tich cam ket chiu trach nhiem ve ho so&quot;, 422);
+        const fCcbs = fd.get(&quot;ccbs&quot;);
+        const fPhieu = fd.get(&quot;phieu&quot;);
+        if (!fCcbs || !fCcbs.size) return err(&quot;Chua co anh man hinh TTTB tren CCBS&quot;, 422);
+        if (!fPhieu || !fPhieu.size) return err(&quot;Chua co anh phieu de nghi&quot;, 422);
+        const fe1 = khSimFileError(&quot;anh man hinh TTTB tren CCBS&quot;, fCcbs, false);
+        if (fe1) return err(fe1, 422);
+        const fe2 = khSimFileError(&quot;anh phieu de nghi&quot;, fPhieu, false);
+        if (fe2) return err(fe2, 422);
+        const ccbsKey = await putKhWlFile(env, &quot;ccbs&quot;, fCcbs);
+        const phieuKey = await putKhWlFile(env, &quot;phieu&quot;, fPhieu);
+        let donViTen = &quot;&quot;;
+        if (me.don_vi_id) {
+          const dv = await env.DB.prepare(&quot;SELECT ten_don_vi FROM don_vi WHERE id = ?&quot;).bind(me.don_vi_id).first();
+          if (dv) donViTen = dv.ten_don_vi || &quot;&quot;;
+        }
+        const r = await env.DB.prepare(
+          &quot;INSERT INTO kh_wl_requests (so_thue_bao, ten_thue_bao, so_giay_to, ngay_hoa_mang, ghi_chu, ccbs_key, phieu_key, cam_ket, trang_thai, created_by, created_by_ten, ma_hrm, don_vi_id, don_vi_ten, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)&quot;
+        ).bind(soThueBao, tenThueBao, soGiayTo, ngayHoaMang, ghiChu, ccbsKey, phieuKey, 1, &quot;CHO_XU_LY&quot;, me.id, me.ho_ten, (me.ma_hrm || me.ma_nhan_vien || &quot;&quot;), me.don_vi_id || null, donViTen, saigonNow(), saigonNow()).run();
+        notifyKhNew(env, ctx, { title: &quot;📁 Hồ sơ KH mới: gán WL MyVNPT&quot;, body: (me.ho_ten || &quot;NVKD&quot;) + &quot; vừa gửi hồ sơ đề nghị gán WL MyVNPT — &quot; + soThueBao, url: &quot;/?panel=panel-kh-wl&quot;, creatorId: me.id });
+        return json({ ok: true, id: r.meta.last_row_id });
+      }
+      if (path === &quot;/api/kh-wl&quot; &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        await ensureKhWlTable(env);
+        const thang = url.searchParams.get(&quot;thang&quot;) || saigonNow().slice(0, 7);
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(thang)) return err(&quot;Thang khong hop le (YYYY-MM)&quot;, 422);
+        const limit = Math.min(200, Number(url.searchParams.get(&quot;limit&quot;)) || 100);
+        let sql = &quot;SELECT k.id, k.so_thue_bao, k.ten_thue_bao, k.so_giay_to, k.ngay_hoa_mang, k.needs_update, k.trang_thai, k.created_by, k.created_by_ten, COALESCE(NULLIF(k.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_hrm, &#x27;&#x27;), NULLIF(u.ma_nhan_vien, &#x27;&#x27;), &#x27;&#x27;) AS ma_hrm, k.don_vi_id, COALESCE(NULLIF(k.don_vi_ten, &#x27;&#x27;), d.ten_don_vi, &#x27;&#x27;) AS don_vi_ten, k.created_at, k.updated_at FROM kh_wl_requests k LEFT JOIN nguoi_dung u ON u.id = k.created_by LEFT JOIN don_vi d ON d.id = COALESCE(k.don_vi_id, u.don_vi_id)&quot;;
+        const where = [&quot;substr(k.created_at, 1, 7) = ?&quot;];
+        let binds = [thang];
+        if (!isPrivileged &amp;&amp; !isLeaderLike) {
+          where.push(&quot;k.created_by = ?&quot;);
+          binds.push(me.id);
+        } else if (!isPrivileged &amp;&amp; isLeaderLike) {
+          where.push(&quot;(k.don_vi_id IS NULL OR k.don_vi_id IN (SELECT id FROM subtree))&quot;);
+          binds.unshift(me.don_vi_id);
+          sql = unitSubtreeCTE() + &quot; &quot; + sql;
+        }
+        sql += &quot; WHERE &quot; + where.join(&quot; AND &quot;) + &quot; ORDER BY k.id DESC LIMIT ?&quot;;
+        binds.push(limit);
+        const res = await env.DB.prepare(sql).bind(...binds).all();
+        return json({ ok: true, rows: res.results || [], thang });
+      }
+      if (kwMatch &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        await ensureKhWlTable(env);
+        const rec = await env.DB.prepare(KW_SELECT + &quot; WHERE k.id = ?&quot;).bind(Number(kwMatch[1])).first();
+        if (!rec) return err(&quot;Khong tim thay ho so&quot;, 404);
+        if (!(await kwCanView(rec))) return err(&quot;Ho so khong thuoc pham vi cua ban&quot;, 403);
+        return json({ ok: true, row: rec });
+      }
+      if (kwFileMatch &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        await ensureKhWlTable(env);
+        const rec = await env.DB.prepare(KW_SELECT + &quot; WHERE k.id = ?&quot;).bind(Number(kwFileMatch[1])).first();
+        if (!rec) return err(&quot;Khong tim thay ho so&quot;, 404);
+        if (!(await kwCanView(rec))) return err(&quot;Ho so khong thuoc pham vi cua ban&quot;, 403);
+        const slot = url.searchParams.get(&quot;slot&quot;) || &quot;phieu&quot;;
+        if (slot !== &quot;ccbs&quot; &amp;&amp; slot !== &quot;phieu&quot;) return err(&quot;Slot file khong hop le&quot;, 422);
+        const key = slot === &quot;ccbs&quot; ? rec.ccbs_key : rec.phieu_key;
+        if (!key) return err(&quot;Ho so chua co file dinh kem&quot;, 404);
+        const obj = await env.ANH.get(key);
+        if (!obj) return err(&quot;Khong tim thay file tren kho luu tru&quot;, 404);
+        const headers = new Headers();
+        obj.writeHttpMetadata(headers);
+        headers.set(&quot;Cache-Control&quot;, &quot;no-store&quot;);
+        headers.set(&quot;Access-Control-Allow-Origin&quot;, &quot;*&quot;);
+        return new Response(obj.body, { headers });
+      }
+      if (kwReqMatch &amp;&amp; method === &quot;POST&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen dung module Quan ly ho so KH&quot;, 403);
+        if (!isAdminLike &amp;&amp; !me.can_duyet_khoso) return err(&quot;Chi admin hoac tai khoan duoc duyet moi duoc yeu cau cap nhat ho so&quot;, 403);
+        await ensureKhWlTable(env);
+        const rec = await env.DB.prepare(KW_SELECT + &quot; WHERE k.id = ?&quot;).bind(Number(kwReqMatch[1])).first();
+        if (!rec) return err(&quot;Khong tim thay ho so&quot;, 404);
+        if (!(await kwCanView(rec))) return err(&quot;Ho so khong thuoc pham vi cua ban&quot;, 403);
+        if (rec.trang_thai === &quot;DA_XU_LY&quot;) return err(&quot;Ho so da duoc xu ly, khong the yeu cau cap nhat lai&quot;, 422);
+        let body = {};
+        try { body = await request.json(); } catch (e) { /* bo qua */ }
+        const ghiChu = toText(body.ghi_chu);
+        if (!ghiChu) return err(&quot;Bat buoc nhap noi dung yeu cau cap nhat lai ho so&quot;, 422);
+        await env.DB.prepare(&quot;UPDATE kh_wl_requests SET needs_update = 1, yeu_cau_ghi_chu = ?, updated_at = ? WHERE id = ?&quot;).bind(ghiChu, saigonNow(), rec.id).run();
+        return json({ ok: true });
+      }
+      if (kwXuLyMatch &amp;&amp; method === &quot;POST&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        if (!isAdminLike &amp;&amp; !me.can_duyet_khoso) return err(&quot;Chi admin hoac tai khoan duoc duyet moi duoc xu ly ho so&quot;, 403);
+        await ensureKhWlTable(env);
+        const rec = await env.DB.prepare(KW_SELECT + &quot; WHERE k.id = ?&quot;).bind(Number(kwXuLyMatch[1])).first();
+        if (!rec) return err(&quot;Khong tim thay ho so&quot;, 404);
+        if (!(await kwCanView(rec))) return err(&quot;Ho so khong thuoc pham vi cua ban&quot;, 403);
+        if (rec.trang_thai !== &quot;CHO_XU_LY&quot; || rec.needs_update) return err(&quot;Chi xu ly duoc ho so dang cho xu ly&quot;, 422);
+        let body = {};
+        try { body = await request.json(); } catch (e) { /* bo qua */ }
+        const ketQua = toText(body.ket_qua);
+        if (!ketQua) return err(&quot;Bat buoc nhap noi dung ket qua da xu ly&quot;, 422);
+        await env.DB.prepare(&quot;UPDATE kh_wl_requests SET trang_thai = &#x27;DA_XU_LY&#x27;, ket_qua_xu_ly = ?, updated_at = ? WHERE id = ?&quot;).bind(ketQua, saigonNow(), rec.id).run();
+        return json({ ok: true });
+      }
+      if (kwMatch &amp;&amp; method === &quot;PUT&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen dung module Quan ly ho so KH&quot;, 403);
+        await ensureKhWlTable(env);
+        const rec = await env.DB.prepare(KW_SELECT + &quot; WHERE k.id = ?&quot;).bind(Number(kwMatch[1])).first();
+        if (!rec) return err(&quot;Khong tim thay ho so&quot;, 404);
+        if (!isAdminLike &amp;&amp; rec.created_by !== me.id) return err(&quot;Chi nguoi gui phieu hoac admin moi duoc sua&quot;, 403);
+        if (!rec.needs_update) return err(&quot;Ho so chua duoc yeu cau cap nhat lai&quot;, 422);
+        const ct2 = request.headers.get(&quot;content-type&quot;) || &quot;&quot;;
+        if (!ct2.includes(&quot;multipart/form-data&quot;)) return err(&quot;Du lieu gui len phai la multipart&quot;, 422);
+        const fd = await request.formData();
+        const soThueBao = toText(fd.get(&quot;so_thue_bao&quot;)).replace(/\D/g, &quot;&quot;);
+        const tenThueBao = toText(fd.get(&quot;ten_thue_bao&quot;));
+        const soGiayTo = toText(fd.get(&quot;so_giay_to&quot;));
+        const ngayHoaMang = toText(fd.get(&quot;ngay_hoa_mang&quot;));
+        const ghiChu = toText(fd.get(&quot;ghi_chu&quot;));
+        const camKet = fd.get(&quot;cam_ket&quot;) === &quot;1&quot;;
+        if (!/^0\d{9}$/.test(soThueBao)) return err(&quot;So thue bao de nghi gan WL phai la so di dong 10 chu so, bat dau bang 0&quot;, 422);
+        if (!tenThueBao) return err(&quot;Thieu ho va ten thue bao&quot;, 422);
+        if (!soGiayTo) return err(&quot;Thieu so CCCD/CC&quot;, 422);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(ngayHoaMang) || isNaN(Date.parse(ngayHoaMang))) return err(&quot;Ngay hoa mang khong hop le&quot;, 422);
+        if (!camKet) return err(&quot;Chua tich cam ket chiu trach nhiem ve ho so&quot;, 422);
+        const fCcbs = fd.get(&quot;ccbs&quot;);
+        const fPhieu = fd.get(&quot;phieu&quot;);
+        const hasNew = (f) =&gt; !!(f &amp;&amp; f.size);
+        if (!hasNew(fCcbs) &amp;&amp; !rec.ccbs_key) return err(&quot;Chua co anh man hinh TTTB tren CCBS&quot;, 422);
+        if (!hasNew(fPhieu) &amp;&amp; !rec.phieu_key) return err(&quot;Chua co anh phieu de nghi&quot;, 422);
+        if (hasNew(fCcbs)) {
+          const fe = khSimFileError(&quot;anh man hinh TTTB tren CCBS&quot;, fCcbs, false);
+          if (fe) return err(fe, 422);
+        }
+        if (hasNew(fPhieu)) {
+          const fe = khSimFileError(&quot;anh phieu de nghi&quot;, fPhieu, false);
+          if (fe) return err(fe, 422);
+        }
+        let ccbsKey = rec.ccbs_key, phieuKey = rec.phieu_key;
+        if (hasNew(fCcbs)) {
+          ccbsKey = await putKhWlFile(env, &quot;ccbs&quot;, fCcbs);
+          if (rec.ccbs_key &amp;&amp; env.ANH) { try { await env.ANH.delete(rec.ccbs_key); } catch (e) { /* bo qua */ } }
+        }
+        if (hasNew(fPhieu)) {
+          phieuKey = await putKhWlFile(env, &quot;phieu&quot;, fPhieu);
+          if (rec.phieu_key &amp;&amp; env.ANH) { try { await env.ANH.delete(rec.phieu_key); } catch (e) { /* bo qua */ } }
+        }
+        await env.DB.prepare(
+          &quot;UPDATE kh_wl_requests SET so_thue_bao = ?, ten_thue_bao = ?, so_giay_to = ?, ngay_hoa_mang = ?, ghi_chu = ?, ccbs_key = ?, phieu_key = ?, cam_ket = 1, needs_update = 0, yeu_cau_ghi_chu = NULL, updated_at = ? WHERE id = ?&quot;
+        ).bind(soThueBao, tenThueBao, soGiayTo, ngayHoaMang, ghiChu, ccbsKey, phieuKey, saigonNow(), rec.id).run();
+        return json({ ok: true, id: rec.id });
+      }
+      if (kwMauMatch &amp;&amp; method === &quot;POST&quot;) {
+        if (!isAdminLike) return err(&quot;Chi admin moi duoc upload mau phieu&quot;, 403);
+        if (kwMauMatch[1] !== &quot;phieu&quot;) return err(&quot;Loai mau khong hop le&quot;, 422);
+        await ensureKhWlMauTable(env);
+        const ct = request.headers.get(&quot;content-type&quot;) || &quot;&quot;;
+        if (!ct.includes(&quot;multipart/form-data&quot;)) return err(&quot;Du lieu gui len phai la multipart&quot;, 422);
+        const fd = await request.formData();
+        const f = fd.get(&quot;mau&quot;);
+        if (!f || !f.size) return err(&quot;Chua chon file mau&quot;, 422);
+        const key = await putKhWlMau(env, kwMauMatch[1], f);
+        const old = await env.DB.prepare(&quot;SELECT r2_key FROM kh_wl_templates WHERE loai = ?&quot;).bind(kwMauMatch[1]).first();
+        if (old &amp;&amp; old.r2_key &amp;&amp; env.ANH) { try { await env.ANH.delete(old.r2_key); } catch (e) { /* bo qua */ } }
+        await env.DB.prepare(&quot;INSERT INTO kh_wl_templates (loai, r2_key, ten_file, mime, updated_by, updated_at) VALUES (?,?,?,?,?,?) ON CONFLICT(loai) DO UPDATE SET r2_key = excluded.r2_key, ten_file = excluded.ten_file, mime = excluded.mime, updated_by = excluded.updated_by, updated_at = excluded.updated_at&quot;).bind(kwMauMatch[1], key, f.name || &quot;&quot;, f.type || &quot;&quot;, me.id, saigonNow()).run();
+        return json({ ok: true, ten_file: f.name || &quot;&quot; });
+      }
+      if (path === &quot;/api/kh-wl/mau&quot; &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        await ensureKhWlMauTable(env);
+        const res = await env.DB.prepare(&quot;SELECT loai, ten_file, updated_at FROM kh_wl_templates&quot;).all();
+        const mau = {};
+        (res.results || []).forEach((r) =&gt; { mau[r.loai] = { ten_file: r.ten_file, updated_at: r.updated_at }; });
+        return json({ ok: true, mau });
+      }
+      if (kwMauMatch &amp;&amp; method === &quot;GET&quot;) {
+        if (!hasModule(me, &quot;khoso&quot;)) return err(&quot;Tai khoan khong co quyen xem ho so KH&quot;, 403);
+        if (kwMauMatch[1] !== &quot;phieu&quot;) return err(&quot;Loai mau khong hop le&quot;, 422);
+        await ensureKhWlMauTable(env);
+        const tpl = await env.DB.prepare(&quot;SELECT r2_key, ten_file, mime FROM kh_wl_templates WHERE loai = ?&quot;).bind(kwMauMatch[1]).first();
+        if (!tpl || !tpl.r2_key) return err(&quot;Chua co mau phieu nay&quot;, 404);
+        if (!env.ANH) return err(&quot;Chua cau hinh R2 Object Storage&quot;, 501);
+        const obj = await env.ANH.get(tpl.r2_key);
+        if (!obj) return err(&quot;Khong tim thay file mau&quot;, 404);
+        const headers = new Headers();
+        obj.writeHttpMetadata(headers);
+        headers.set(&quot;Cache-Control&quot;, &quot;no-store&quot;);
+        headers.set(&quot;Access-Control-Allow-Origin&quot;, &quot;*&quot;);
+        headers.set(&quot;Content-Disposition&quot;, &#x27;attachment; filename=&quot;&#x27; + String(tpl.ten_file || &quot;mau&quot;).replace(/&quot;/g, &quot;&quot;) + &#x27;&quot;&#x27;);
+        return new Response(obj.body, { headers });
+      }
       const TV_LOAI = [&quot;didong&quot;, &quot;brcd&quot;];
       const tvMatch = path.match(/^\/api\/thu-vien\/(\d+)$/);
       const tvFileMatch = path.match(/^\/api\/thu-vien\/(\d+)\/file$/);
@@ -10630,6 +10900,37 @@ function normKbKey(s) {
           <div class="tbl-wrap"><table class="data"><thead><tr><th data-sort="don_vi_ten">Đơn vị</th><th data-sort="ma_hrm">Mã HRM NV</th><th data-sort="created_by_ten">Tên NV</th><th data-sort="account_fibervnn">Account FiberVNN</th><th data-sort="sdt_chu_nhom">Số thuê bao chủ nhóm</th><th data-sort="ten_goi_cuoc">Tên gói cước</th><th data-sort="ngay_ket_goi">Ngày kết gói</th><th data-sort="ngay_gui">Ngày gửi</th><th data-sort="trang_thai">Trạng thái xử lý</th><th></th></tr></thead><tbody id="khhListBody"><tr><td colspan="10">Chưa có hồ sơ.</td></tr></tbody></table></div><div class="pager" id="khhPager"></div>
         </section>
 
+        <section class="panel hidden" id="panel-kh-wl">
+          <div class="panel-head"><h2>🔖 Hồ sơ đề nghị gán WL MyVNPT</h2><button class="btn blue" type="button" id="kwCreateBtn">＋ Tạo mới</button></div>
+          <div class="modal-back hidden" id="kwFormBack"><div class="modal wide" role="dialog"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px"><h3 id="kwFormTitle" style="margin:0">Gửi hồ sơ đề nghị gán WL MyVNPT</h3><button class="btn gray" type="button" id="kwFormClose">✕ Đóng</button></div>
+          <form id="kwForm" class="form-grid" onsubmit="return false;">
+            <div><label>Số thuê bao đề nghị gán WL (*)</label><input id="kwPhone" inputmode="tel" placeholder="Nhập đủ 10 chữ số, bắt đầu bằng 0 — VD: 0912345678" required /></div>
+            <div><label>Họ và tên thuê bao (*)</label><input id="kwName" placeholder="Nhập họ và tên thuê bao" required /></div>
+            <div><label>Số CCCD/CC (*)</label><input id="kwDocNo" inputmode="numeric" placeholder="Nhập số CCCD/CC" required /></div>
+            <div><label>Ngày hòa mạng (*)</label><input type="date" id="kwNgayHoaMang" required /></div>
+            <div><label>Ảnh màn hình TTTB trên CCBS (*)</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gray sm" type="button" data-kh-pick="kwCcbs" data-kh-src="camera">📷 Chụp ảnh</button><button class="btn gray sm" type="button" data-kh-pick="kwCcbs" data-kh-src="library">🖼️ Thư viện ảnh</button></div><input type="file" id="kwCcbs" accept="image/*" class="hidden" required /><div class="desc" id="kwCcbsInfo">Chưa chọn ảnh.</div></div>
+            <div><label>Ảnh phiếu đề nghị (*)</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gray sm" type="button" data-kh-pick="kwPhieu" data-kh-src="camera">📷 Chụp ảnh</button><button class="btn gray sm" type="button" data-kh-pick="kwPhieu" data-kh-src="library">🖼️ Thư viện ảnh</button></div><input type="file" id="kwPhieu" accept="image/*" class="hidden" required /><div class="desc" id="kwPhieuInfo">Chưa chọn ảnh.</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button class="btn gray sm" type="button" id="kwMauPhieuBtn">📥 Tải mẫu phiếu</button><span class="desc" id="kwMauPhieuInfo">Chưa có mẫu phiếu.</span><span id="kwMauPhieuUp" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="kwMauPhieuInput" accept=".pdf,.docx,.doc" style="max-width:220px" /><button class="btn gray sm" type="button" id="kwMauPhieuUpBtn">⬆ Upload mẫu (admin)</button></span></div></div>
+            <div style="grid-column:1/-1"><label>Ghi chú</label><textarea id="kwNote" rows="2" placeholder="Nhập ghi chú (không bắt buộc)…"></textarea></div>
+            <div style="grid-column:1/-1"><label class="checkline" style="align-items:flex-start"><input type="checkbox" id="kwConfirm" /> <span style="flex:1;min-width:0">Tôi cam kết chịu trách nhiệm về hồ sơ này. (*)</span></label></div>
+            <div style="grid-column:1/-1">
+              <div id="kwMissing" class="desc" style="margin-top:8px"></div>
+              <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+                <button class="btn blue" type="button" id="kwSubmitBtn">📤 Gửi hồ sơ</button>
+                <button class="btn gray hidden" type="button" id="kwCancelEdit">Hủy sửa</button>
+              </div>
+            </div>
+          </form>
+          <div id="kwFormMsg" style="margin-top:10px"></div></div></div>
+          <div id="kwMsg"></div>
+          <h3 style="margin:20px 0 8px;color:var(--blue-dark)">Hồ sơ đã gửi</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+            <span class="mp-wrap" style="max-width:180px"><input type="text" class="mpick" id="kwMonth" inputmode="numeric" placeholder="mm/yyyy" autocomplete="off" /><button type="button" class="mpick-btn" data-for="kwMonth" tabindex="-1" aria-label="Chọn tháng">📅</button></span>
+            <input id="kwSearch" placeholder="Tìm theo SĐT, họ tên, số giấy tờ, mã HRM…" style="flex:1;min-width:200px" />
+          </div>
+          <div class="desc" id="kwListCount" style="margin-bottom:8px"></div>
+          <div class="tbl-wrap"><table class="data"><thead><tr><th data-sort="so_thue_bao">Số thuê bao</th><th data-sort="ten_thue_bao">Họ và tên thuê bao</th><th data-sort="so_giay_to">Số CCCD/CC</th><th data-sort="ngay_hoa_mang">Ngày hòa mạng</th><th data-sort="created_by_ten">Người gửi</th><th data-sort="don_vi_ten">Đơn vị</th><th data-sort="ma_hrm">Mã HRM</th><th data-sort="ngay_gui">Ngày gửi</th><th data-sort="trang_thai">Trạng thái</th><th>Xem/Sửa</th></tr></thead><tbody id="kwListBody"><tr><td colspan="10">Chưa có hồ sơ.</td></tr></tbody></table></div><div class="pager" id="kwPager"></div>
+        </section>
+
         <section class="panel hidden" id="panel-thuvien-didong">
           <h2>📱 Thư viện mẫu biểu dịch vụ di động</h2>
           <p class="desc">Nơi lưu trữ các mẫu biểu dịch vụ di động để nhân viên tải về sử dụng. Chỉ admin mới được upload mẫu biểu mới lên hệ thống.</p>
@@ -10840,6 +11141,27 @@ function normKbKey(s) {
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn blue" type="button" id="khhXuLySaveBtn">Lưu kết quả xử lý</button><button class="btn gray" type="button" id="khhXuLyCancelBtn">Hủy</button></div>
     </div>
     <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;justify-content:flex-end"><button class="btn blue hidden" type="button" id="khhDetailEditBtn">✎ Sửa</button><button class="btn danger hidden" type="button" id="khhDetailTraLaiBtn">↩ Trả lại phiếu</button><button class="btn blue hidden" type="button" id="khhDetailXuLyBtn">✓ Xử lý phiếu</button><button class="btn gray" type="button" id="khhDetailCloseBtn">Đóng</button></div>
+  </div>
+</div>
+
+
+<div id="kwDetailBack" class="modal-back hidden">
+  <div class="modal" style="max-width:640px">
+    <h2>Hồ sơ đề nghị gán WL MyVNPT</h2>
+    <p class="sub" id="kwDetailSub"></p>
+    <div id="kwDetailBody"></div>
+    <div id="kwDetailReqMsg" style="margin-top:10px"></div>
+    <div id="kwDetailReqBox" class="hidden" style="margin-top:10px">
+      <label>Nội dung yêu cầu nhân viên tạo phiếu sửa / bổ sung (*)</label>
+      <textarea id="kwReqNote" rows="3" placeholder="VD: Bổ sung ảnh màn hình TTTB còn mờ, ghi rõ ngày hòa mạng…"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn danger" type="button" id="kwReqSendBtn">Gửi yêu cầu cập nhật lại</button><button class="btn gray" type="button" id="kwReqCancelBtn">Hủy</button></div>
+    </div>
+    <div id="kwDetailXuLyBox" class="hidden" style="margin-top:10px">
+      <label>Nội dung kết quả đã xử lý (*)</label>
+      <textarea id="kwXuLyText" rows="3" placeholder="VD: Đã gán WL MyVNPT cho thuê bao 0912345678 ngày…"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn blue" type="button" id="kwXuLySaveBtn">Lưu kết quả xử lý</button><button class="btn gray" type="button" id="kwXuLyCancelBtn">Hủy</button></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;justify-content:flex-end"><button class="btn blue hidden" type="button" id="kwDetailEditBtn">✎ Sửa</button><button class="btn danger hidden" type="button" id="kwDetailReqBtn">⚠ Yêu cầu cập nhật lại</button><button class="btn blue hidden" type="button" id="kwDetailXuLyBtn">✓ Xử lý phiếu</button><button class="btn gray" type="button" id="kwDetailCloseBtn">Đóng</button></div>
   </div>
 </div>
 
@@ -11345,7 +11667,7 @@ const PANEL_MODULES = {
   "panel-gsheet": "gsheet", "panel-tudien": "tudien",
   "panel-loginstats": "loginstats", "panel-care": "care", "panel-channelmap": "channelmap", "panel-settings": "settings",
   "panel-policy-new": "policy", "panel-policy-existing": "policy",
-  "panel-kh-sim": "khoso", "panel-kh-tttb": "khoso", "panel-kh-caplai": "khoso", "panel-kh-chuyenquyen": "khoso", "panel-kh-goi": "khoso", "panel-kh-huycombo": "khoso",
+  "panel-kh-sim": "khoso", "panel-kh-tttb": "khoso", "panel-kh-caplai": "khoso", "panel-kh-chuyenquyen": "khoso", "panel-kh-goi": "khoso", "panel-kh-huycombo": "khoso", "panel-kh-wl": "khoso",
   "panel-thuvien-didong": "thuvien", "panel-thuvien-brcd": "thuvien",
 };
 const DEFAULT_MODULES = ["dashboard", "reports", "packages", "settings", "policy", "thuvien"];
@@ -11658,6 +11980,7 @@ function openPanel(panelId, btn) {
   if (panelId === "panel-kh-tttb") { loadKtList(); loadKtMau(); }
   if (panelId === "panel-kh-goi") { loadKgList(); loadKgMau(); }
     if (panelId === "panel-kh-huycombo") { loadKhhList(); }
+    if (panelId === "panel-kh-wl") { loadKwList(); loadKwMau(); }
     if (panelId === "panel-settings") { pushRefreshState(); }
   if (panelId === "panel-thuvien-didong") tvLoad("didong");
   if (panelId === "panel-thuvien-brcd") tvLoad("brcd");
@@ -17806,7 +18129,7 @@ document.addEventListener("click", (e) => {
   else inp.removeAttribute("capture");
   inp.click();
 });
-$("khPhieu").addEventListener("change", async () => { khPhieu = await khPickPlain($("khPhieu"), $("khPhieuInfo")); khUpdateMissing(); });
+$("khPhieu").addEventListener("change", async () => { khPhieu = await khPickStamped($("khPhieu"), $("khPhieuInfo")); khUpdateMissing(); });
 $("khDocFront").addEventListener("change", async () => {
   khFront = await khPickStamped($("khDocFront"), $("khDocFrontInfo"));
   if (khFront) { khLat = khFront.lat; khLng = khFront.lng; }
@@ -17815,18 +18138,18 @@ $("khDocFront").addEventListener("change", async () => {
 $("khDocBack").addEventListener("change", async () => { khBack = await khPickStamped($("khDocBack"), $("khDocBackInfo")); khUpdateMissing(); });
 $("khPortrait").addEventListener("change", async () => { khPortrait = await khPickStamped($("khPortrait"), $("khPortraitInfo")); khUpdateMissing(); });
 $("khCommit").addEventListener("change", async () => { khCommit = await khPickStamped($("khCommit"), $("khCommitInfo")); khUpdateMissing(); });
-// Anh phoi SIM gui nguyen nhu anh phieu (khong dong dau toa do/gio).
-$("khPhoiCu").addEventListener("change", async () => { khPhoiCu = await khPickPlain($("khPhoiCu"), $("khPhoiCuInfo")); khUpdateMissing(); });
-$("khPhoiMoi").addEventListener("change", async () => { khPhoiMoi = await khPickPlain($("khPhoiMoi"), $("khPhoiMoiInfo")); khUpdateMissing(); });
+// Anh phoi SIM va anh phieu: tu 08/12/2026 dong dau ngay gio nhu cac anh ho so KH khac (chi ngay gio, khong toa do) — bo quyet dinh cu giu nguyen khong dong dau.
+$("khPhoiCu").addEventListener("change", async () => { khPhoiCu = await khPickStamped($("khPhoiCu"), $("khPhoiCuInfo")); khUpdateMissing(); });
+$("khPhoiMoi").addEventListener("change", async () => { khPhoiMoi = await khPickStamped($("khPhoiMoi"), $("khPhoiMoiInfo")); khUpdateMissing(); });
 $("khCcbs").addEventListener("change", async () => { khCcbs = await khPickStamped($("khCcbs"), $("khCcbsInfo")); khUpdateMissing(); });
 $("khEsim").addEventListener("change", () => khSyncEsim());
 $("khOther").addEventListener("change", async () => { khOther = await khPickMulti($("khOther"), $("khOtherInfo"), { stampImages: true, allowPdf: true }); });
-$("khErr").addEventListener("change", async () => { khErr = await khPickMulti($("khErr"), $("khErrInfo"), { stampImages: false, allowPdf: false, max: 5 }); khUpdateMissing(); });
+$("khErr").addEventListener("change", async () => { khErr = await khPickMulti($("khErr"), $("khErrInfo"), { stampImages: true, allowPdf: false, max: 5 }); khUpdateMissing(); });
 $("khDkkd").addEventListener("change", async () => { khDkkd = await khPickPdf($("khDkkd"), $("khDkkdInfo")); khUpdateMissing(); });
 $("khNddTruoc").addEventListener("change", async () => { khNddTruoc = await khPickStamped($("khNddTruoc"), $("khNddTruocInfo")); khUpdateMissing(); });
 $("khNddSau").addEventListener("change", async () => { khNddSau = await khPickStamped($("khNddSau"), $("khNddSauInfo")); khUpdateMissing(); });
-$("khGioiThieu").addEventListener("change", async () => { khGioiThieu = await khPickPlain($("khGioiThieu"), $("khGioiThieuInfo")); khUpdateMissing(); });
-$("khXacNhan").addEventListener("change", async () => { khXacNhan = await khPickPlain($("khXacNhan"), $("khXacNhanInfo")); khUpdateMissing(); });
+$("khGioiThieu").addEventListener("change", async () => { khGioiThieu = await khPickStamped($("khGioiThieu"), $("khGioiThieuInfo")); khUpdateMissing(); });
+$("khXacNhan").addEventListener("change", async () => { khXacNhan = await khPickStamped($("khXacNhan"), $("khXacNhanInfo")); khUpdateMissing(); });
 $("khLoaiKh").addEventListener("change", () => khSyncLoaiKh());
 function khResetForm() {
   ["khPhone", "khName", "khDocNo", "khNote", "khSeriCu", "khSeriMoi"].forEach((id) => { $(id).value = ""; });
@@ -18173,12 +18496,18 @@ $("khXuLyCancelBtn").addEventListener("click", () => {
 // Ma QR Code ESIM: chi bat buoc khi ho so danh dau "La ESIM".
 // Nguoi duyet dan (Ctrl+V) anh QR vao o tren hoac bam de chon file anh.
 let khQrFile = null, khXuLyEsim = false;
-function khSetQrFile(f) {
+async function khSetQrFile(f) {
   if (!f) return;
   if (!String(f.type || "").startsWith("image/")) { alert("Mã QR phải là file ảnh."); return; }
-  khQrFile = f;
-  const u = URL.createObjectURL(f);
-  $("khQrPreview").innerHTML = "<img src='" + u + "' style='max-width:220px;max-height:220px;border-radius:8px' alt='Mã QR Code ESIM' /><div style='font-size:12px;color:#64748b;margin-top:4px'>" + esc(f.name || "Ảnh mã QR") + " — <a href='javascript:void(0)' id='khQrClear'>Xóa</a></div>";
+  let blob = f, name = f.name || "Ảnh mã QR";
+  try {
+    const st = await khStampPhoto(f);
+    blob = st.blob;
+    name = "qr-esim.jpg";
+  } catch (e) { /* dong dau that bai thi giu anh goc */ }
+  khQrFile = blob;
+  const u = URL.createObjectURL(blob);
+  $("khQrPreview").innerHTML = "<img src='" + u + "' style='max-width:220px;max-height:220px;border-radius:8px' alt='Mã QR Code ESIM' /><div style='font-size:12px;color:#64748b;margin-top:4px'>" + esc(name) + " (đã đóng dấu ngày giờ) — <a href='javascript:void(0)' id='khQrClear'>Xóa</a></div>";
   $("khQrClear").addEventListener("click", (e) => { e.preventDefault(); khQrFile = null; $("khQrPreview").innerHTML = ""; $("khQrInput").value = ""; });
 }
 $("khQrPaste").addEventListener("paste", (e) => {
@@ -18383,12 +18712,12 @@ function kcResetForm() {
   kcUpdateMissing();
   closeKcForm();
 }
-$("kcSmcs").addEventListener("change", async () => { kcSmcs = await khPickPlain($("kcSmcs"), $("kcSmcsInfo")); kcUpdateMissing(); });
+$("kcSmcs").addEventListener("change", async () => { kcSmcs = await khPickStamped($("kcSmcs"), $("kcSmcsInfo")); kcUpdateMissing(); });
 $("kcTruoc").addEventListener("change", async () => { kcTruoc = await khPickStamped($("kcTruoc"), $("kcTruocInfo")); kcUpdateMissing(); });
 $("kcSau").addEventListener("change", async () => { kcSau = await khPickStamped($("kcSau"), $("kcSauInfo")); kcUpdateMissing(); });
-$("kcPhieu").addEventListener("change", async () => { kcPhieu = await khPickPlain($("kcPhieu"), $("kcPhieuInfo")); kcUpdateMissing(); });
+$("kcPhieu").addEventListener("change", async () => { kcPhieu = await khPickStamped($("kcPhieu"), $("kcPhieuInfo")); kcUpdateMissing(); });
 $("kcCamKet").addEventListener("change", async () => { kcCamKet = await khPickStamped($("kcCamKet"), $("kcCamKetInfo")); kcUpdateMissing(); });
-$("kcPhoiCu").addEventListener("change", async () => { kcPhoiCu = await khPickPlain($("kcPhoiCu"), $("kcPhoiCuInfo")); kcUpdateMissing(); });
+$("kcPhoiCu").addEventListener("change", async () => { kcPhoiCu = await khPickStamped($("kcPhoiCu"), $("kcPhoiCuInfo")); kcUpdateMissing(); });
 $("kcChanDung").addEventListener("change", async () => { kcChanDung = await khPickStamped($("kcChanDung"), $("kcChanDungInfo")); kcUpdateMissing(); });
 $("kcSubmitBtn").addEventListener("click", async () => {
   const phone = $("kcPhone").value.replace(/\D/g, "");
@@ -19161,7 +19490,7 @@ function kgResetForm() {
   kgSyncGiaoDich();
   closeKgForm();
 }
-$("kgPhieu").addEventListener("change", async () => { kgPhieu = await khPickPlain($("kgPhieu"), $("kgPhieuInfo")); kgUpdateMissing(); });
+$("kgPhieu").addEventListener("change", async () => { kgPhieu = await khPickStamped($("kgPhieu"), $("kgPhieuInfo")); kgUpdateMissing(); });
 $("kgGiaoDich").addEventListener("change", () => kgSyncGiaoDich());
 function openKgForm(title) { $("kgFormTitle").textContent = title; $("kgFormBack").classList.remove("hidden"); }
 function closeKgForm() { $("kgFormBack").classList.add("hidden"); }
@@ -19374,7 +19703,7 @@ function khhResetForm() {
   khhUpdateMissing();
   closeKhhForm();
 }
-$("khhPhieu").addEventListener("change", async () => { khhPhieu = await khPickPlain($("khhPhieu"), $("khhPhieuInfo")); khhUpdateMissing(); });
+$("khhPhieu").addEventListener("change", async () => { khhPhieu = await khPickStamped($("khhPhieu"), $("khhPhieuInfo")); khhUpdateMissing(); });
 $("khhSubmitBtn").addEventListener("click", async () => {
   const account = $("khhAccount").value.trim();
   const sdt = $("khhSdt").value.replace(/\D/g, "");
@@ -19604,6 +19933,331 @@ let khhSearchTimer = null;
 $("khhSearch").addEventListener("input", () => { clearTimeout(khhSearchTimer); khhSearchTimer = setTimeout(() => { khhPage = 1; khhRenderList(); }, 300); });
 khBindSort($("khhListBody").closest("table"), khhSort, khhRenderList);
 khhUpdateMissing();
+
+/* ---------------- Ho so de nghi gan WL MyVNPT ---------------- */
+function kwStatusPill(r) {
+  if (r.needs_update) return "<span class='pill bad'>⚠ Cần cập nhật</span>";
+  if (r.trang_thai === "DA_XU_LY") return "<span class='pill ok'>✓ Đã xử lý</span>";
+  return "<span class='pill'>Chờ xử lý</span>";
+}
+let kwCcbs = null, kwPhieu = null, kwRows = [], kwSort = { key: null, dir: 1 }, kwPage = 1;
+let kwEditId = null, kwEditKeys = null;
+function kwHasCcbs() { return !!kwCcbs || !!(kwEditKeys && kwEditKeys.ccbs); }
+function kwHasPhieu() { return !!kwPhieu || !!(kwEditKeys && kwEditKeys.phieu); }
+function kwPhoneOk() { return /^0\d{9}$/.test(($("kwPhone").value || "").replace(/\D/g, "")); }
+function kwMissingItems() {
+  const items = [];
+  if (!kwPhoneOk()) items.push("Số thuê bao đề nghị gán WL (10 số, bắt đầu bằng 0)");
+  if (!$("kwName").value.trim()) items.push("Họ và tên thuê bao");
+  if (!$("kwDocNo").value.trim()) items.push("Số CCCD/CC");
+  if (!$("kwNgayHoaMang").value) items.push("Ngày hòa mạng");
+  if (!kwHasCcbs()) items.push("Ảnh màn hình TTTB trên CCBS");
+  if (!kwHasPhieu()) items.push("Ảnh phiếu đề nghị");
+  if (!$("kwConfirm").checked) items.push("Tích cam kết chịu trách nhiệm");
+  return items;
+}
+function kwUpdateMissing() {
+  const box = $("kwMissing");
+  if (!box) return;
+  // Chi tich cam ket moi cho phep Gui ho so (nut mo/khoa theo o tich).
+  $("kwSubmitBtn").disabled = !$("kwConfirm").checked;
+  const items = kwMissingItems();
+  if (!items.length) { box.innerHTML = "<b style='color:var(--ok)'>✓ Đã đủ thông tin bắt buộc — có thể gửi hồ sơ.</b>"; return; }
+  box.innerHTML = "Còn thiếu <b style='color:var(--bad)'>" + items.length + " mục bắt buộc</b>: " + esc(items.join(", ")) + ".";
+}
+function kwResetForm() {
+  ["kwPhone", "kwName", "kwDocNo", "kwNgayHoaMang", "kwNote"].forEach((id) => { $(id).value = ""; });
+  $("kwCcbs").value = ""; $("kwPhieu").value = "";
+  $("kwCcbsInfo").textContent = "Chưa chọn ảnh.";
+  $("kwPhieuInfo").textContent = "Chưa chọn ảnh.";
+  $("kwConfirm").checked = false;
+  kwCcbs = null; kwPhieu = null; kwEditId = null; kwEditKeys = null;
+  $("kwSubmitBtn").textContent = "📤 Gửi hồ sơ";
+  $("kwCancelEdit").classList.add("hidden");
+  kwUpdateMissing();
+  closeKwForm();
+}
+$("kwCcbs").addEventListener("change", async () => { kwCcbs = await khPickStamped($("kwCcbs"), $("kwCcbsInfo")); kwUpdateMissing(); });
+$("kwPhieu").addEventListener("change", async () => { kwPhieu = await khPickStamped($("kwPhieu"), $("kwPhieuInfo")); kwUpdateMissing(); });
+$("kwConfirm").addEventListener("change", () => kwUpdateMissing());
+$("kwSubmitBtn").addEventListener("click", async () => {
+  const phone = $("kwPhone").value.replace(/\D/g, "");
+  const name = $("kwName").value.trim();
+  const docNo = $("kwDocNo").value.trim();
+  const ngayHoaMang = $("kwNgayHoaMang").value;
+  const note = $("kwNote").value.trim();
+  if (!/^0\d{9}$/.test(phone)) { setMsg($("kwFormMsg"), "Số thuê bao đề nghị gán WL phải là số di động 10 chữ số, bắt đầu bằng 0.", false); return; }
+  if (!name) { setMsg($("kwFormMsg"), "Hãy nhập họ và tên thuê bao.", false); return; }
+  if (!docNo) { setMsg($("kwFormMsg"), "Hãy nhập số CCCD/CC.", false); return; }
+  if (!ngayHoaMang) { setMsg($("kwFormMsg"), "Hãy chọn ngày hòa mạng.", false); return; }
+  if (!kwHasCcbs()) { setMsg($("kwFormMsg"), "Hãy tải ảnh màn hình TTTB trên CCBS.", false); return; }
+  if (!kwHasPhieu()) { setMsg($("kwFormMsg"), "Hãy tải ảnh phiếu đề nghị.", false); return; }
+  if (!$("kwConfirm").checked) { setMsg($("kwFormMsg"), "Hãy tích cam kết chịu trách nhiệm về hồ sơ này trước khi gửi.", false); return; }
+  $("kwSubmitBtn").disabled = true;
+  try {
+    const fd = new FormData();
+    fd.append("so_thue_bao", phone);
+    fd.append("ten_thue_bao", name);
+    fd.append("so_giay_to", docNo);
+    fd.append("ngay_hoa_mang", ngayHoaMang);
+    fd.append("ghi_chu", note);
+    fd.append("cam_ket", "1");
+    if (kwCcbs) fd.append("ccbs", kwCcbs.blob, "ccbs.jpg");
+    if (kwPhieu) fd.append("phieu", kwPhieu.blob, "phieu.jpg");
+    const isEdit = !!kwEditId;
+    const url = isEdit ? ("/api/kh-wl/" + kwEditId) : "/api/kh-wl";
+    const res = await fetch(apiBase + url, { method: isEdit ? "PUT" : "POST", headers: token ? { Authorization: "Bearer " + token } : {}, body: fd });
+    let data = {};
+    try { data = await res.json(); } catch (e) { /* bo qua */ }
+    if (!res.ok) throw new Error((data && data.error) || ((isEdit ? "Lưu thay đổi" : "Gửi hồ sơ") + " thất bại (" + res.status + ")"));
+    setMsg($("kwMsg"), isEdit ? ("Đã lưu thay đổi hồ sơ #" + kwEditId + " — hồ sơ trở về trạng thái chờ xử lý.") : ("Đã gửi hồ sơ đề nghị gán WL MyVNPT cho thuê bao " + phone + " (mã hồ sơ #" + data.id + ")."), true);
+    kwResetForm();
+    loadKwList();
+  } catch (e) { setMsg($("kwFormMsg"), e.message, false); }
+  kwUpdateMissing();
+});
+$("kwCancelEdit").addEventListener("click", () => { kwResetForm(); setMsg($("kwMsg"), "Đã hủy sửa — form trở về chế độ gửi phiếu mới.", true); });
+function kwCurrentMonth() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+}
+async function loadKwList() {
+  try {
+    const thang = $("kwMonth").value || kwCurrentMonth();
+    const d = await api("/api/kh-wl?thang=" + encodeURIComponent(thang) + "&limit=100");
+    kwRows = d.rows || [];
+    kwRenderList();
+  } catch (e) { setMsg($("kwMsg"), "Không tải được danh sách hồ sơ: " + e.message, false); }
+}
+function kwSortVal(r, k) {
+  switch (k) {
+    case "so_thue_bao": return r.so_thue_bao || "";
+    case "ten_thue_bao": return r.ten_thue_bao || "";
+    case "so_giay_to": return r.so_giay_to || "";
+    case "ngay_hoa_mang": return r.ngay_hoa_mang || "";
+    case "created_by_ten": return r.created_by_ten || "";
+    case "don_vi_ten": return r.don_vi_ten || "";
+    case "ma_hrm": return r.ma_hrm || "";
+    case "ngay_gui": return r.updated_at || r.created_at || "";
+    case "trang_thai": return r.needs_update ? "Cần cập nhật" : (r.trang_thai === "DA_XU_LY" ? "Đã xử lý" : "Chờ xử lý");
+    default: return "";
+  }
+}
+function kwRenderList() {
+  const q = khNormSearch(($("kwSearch").value || "").trim());
+  let rows = kwRows.filter((r) => !q || khNormSearch((r.so_thue_bao || "") + " " + (r.ten_thue_bao || "") + " " + (r.so_giay_to || "") + " " + (r.ma_hrm || "") + " " + (r.created_by_ten || "")).includes(q));
+  rows = khSortRows(rows, kwSort.key, kwSort.dir, kwSortVal);
+  const pages = khPageCount(rows.length);
+  if (kwPage > pages) kwPage = pages;
+  const shown = khPageRows(rows, kwPage);
+  const pg = pages > 1 ? " (trang " + kwPage + "/" + pages + ")" : "";
+  $("kwListCount").textContent = "Hiển thị " + khRangeText(kwPage, shown.length, rows.length) + " / " + rows.length + " hồ sơ trong tháng " + ($("kwMonth").value || kwCurrentMonth()) + pg + ".";
+  $("kwListBody").innerHTML = shown.map((r) =>
+    "<tr><td class='cell-sdt'><b>" + esc(r.so_thue_bao || "") + "</b></td><td>" + esc(r.ten_thue_bao || "") + "</td><td class='cell-code'>" + esc(r.so_giay_to || "") + "</td><td>" + esc(kcFmtDate(r.ngay_hoa_mang)) + "</td><td>" + esc(r.created_by_ten || "") + "</td><td>" + esc(r.don_vi_ten || "—") + "</td><td class='cell-code'>" + esc(r.ma_hrm || "—") + "</td><td>" + esc(r.updated_at || r.created_at || "") + "</td><td>" + kwStatusPill(r) + "</td><td><button class='btn sm blue' data-kw-view='" + r.id + "'>Xem</button>" + ((r.needs_update && (r.created_by === me.id || khIsAdminLike())) ? " <button class='btn sm blue' data-kw-edit='" + r.id + "'>Sửa</button>" : "") + "</td></tr>").join("") ||
+    "<tr><td colspan='10'>Chưa có hồ sơ trong tháng này.</td></tr>";
+  $("kwListBody").querySelectorAll("[data-kw-view]").forEach((b) => b.addEventListener("click", () => kwOpenDetail(Number(b.dataset.kwView))));
+  $("kwListBody").querySelectorAll("[data-kw-edit]").forEach((b) => b.addEventListener("click", () => kwOpenEdit(Number(b.dataset.kwEdit))));
+  khRefreshSortUI($("kwListBody").closest("table"), kwSort);
+  khRenderPager($("kwPager"), kwPage, pages, rows.length, (p) => { kwPage = p; kwRenderList(); });
+}
+async function kwOpenDetail(id) {
+  try {
+    const d = await api("/api/kh-wl/" + id);
+    const r = d.row;
+    $("kwDetailSub").textContent = "Thuê bao " + r.so_thue_bao + " — " + (r.ten_thue_bao || "") + " — gửi " + (r.updated_at || r.created_at || "") + " bởi " + (r.created_by_ten || "");
+    $("kwDetailBody").innerHTML =
+      "<table class='data'><tbody>" +
+      "<tr><td><b>Số thuê bao đề nghị gán WL</b></td><td>" + esc(r.so_thue_bao || "") + "</td></tr>" +
+      "<tr><td><b>Họ và tên thuê bao</b></td><td>" + esc(r.ten_thue_bao || "") + "</td></tr>" +
+      "<tr><td><b>Số CCCD/CC</b></td><td>" + esc(r.so_giay_to || "") + "</td></tr>" +
+      "<tr><td><b>Ngày hòa mạng</b></td><td>" + esc(kcFmtDate(r.ngay_hoa_mang)) + "</td></tr>" +
+      (r.ghi_chu ? "<tr><td><b>Ghi chú</b></td><td>" + esc(r.ghi_chu) + "</td></tr>" : "") +
+      "<tr><td><b>Cam kết</b></td><td>" + (r.cam_ket ? "✓ Đã cam kết chịu trách nhiệm" : "—") + "</td></tr>" +
+      "<tr><td><b>Đơn vị</b></td><td>" + esc(r.don_vi_ten || "—") + "</td></tr>" +
+      "<tr><td><b>Mã HRM NV</b></td><td>" + esc(r.ma_hrm || "—") + "</td></tr>" +
+      "<tr><td><b>Tên NV</b></td><td>" + esc(r.created_by_ten || "") + "</td></tr>" +
+      "<tr><td><b>Trạng thái xử lý</b></td><td>" + kwStatusPill(r) + "</td></tr>" +
+      (r.yeu_cau_ghi_chu ? "<tr><td><b>Yêu cầu cập nhật lại</b></td><td>" + esc(r.yeu_cau_ghi_chu) + "</td></tr>" : "") +
+      (r.ket_qua_xu_ly ? "<tr><td><b>Kết quả xử lý</b></td><td>" + esc(r.ket_qua_xu_ly) + "</td></tr>" : "") +
+      "<tr><td><b>Ảnh màn hình TTTB trên CCBS</b></td><td>" + (r.ccbs_key ? "<button class='btn sm blue' type='button' data-kwfile='ccbs'>Xem ảnh</button>" : "—") + "</td></tr>" +
+      "<tr><td><b>Ảnh phiếu đề nghị</b></td><td>" + (r.phieu_key ? "<button class='btn sm blue' type='button' data-kwfile='phieu'>Xem ảnh</button>" : "—") + "</td></tr>" +
+      "</tbody></table>" +
+      "<div id='kwDetailFileBox' style='margin-top:10px'></div>";
+    $("kwDetailBody").querySelectorAll("[data-kwfile]").forEach((b) => b.addEventListener("click", () => kwOpenFile(id, b.dataset.kwfile)));
+    kwDetailState(r);
+    $("kwDetailBack").classList.remove("hidden");
+  } catch (e) { setMsg($("kwMsg"), "Không mở được phiếu: " + e.message, false); }
+}
+async function kwOpenFile(id, slot) {
+  try {
+    const url = apiBase + "/api/kh-wl/" + id + "/file?slot=" + encodeURIComponent(slot) + "&_=" + Date.now();
+    const res = await fetch(url, { headers: token ? { Authorization: "Bearer " + token } : {} });
+    if (!res.ok) {
+      let m = "Không tải được file";
+      try { const j = await res.json(); if (j && j.error) m = j.error; } catch (e) { /* bo qua */ }
+      throw new Error(m);
+    }
+    const blob = await res.blob();
+    const box = $("kwDetailFileBox");
+    const u = URL.createObjectURL(blob);
+    box.innerHTML = "<div class='desc'>Bấm vào ảnh để mở ảnh gốc.</div><img src='" + u + "' style='max-width:100%;max-height:65vh;border-radius:10px;cursor:pointer' alt='Ảnh hồ sơ WL MyVNPT' />";
+    box.querySelector("img").addEventListener("click", () => {
+      const w = window.open(u, "_blank");
+      if (!w) { const a = document.createElement("a"); a.href = u; a.download = "ho-so-wl-myvnpt.jpg"; a.click(); alert("Trình duyệt đã chặn mở tab mới — ảnh sẽ được tải xuống thay thế."); }
+    });
+  } catch (e) { setMsg($("kwDetailReqMsg"), "Không xem được ảnh: " + e.message, false); }
+}
+$("kwDetailCloseBtn").addEventListener("click", () => $("kwDetailBack").classList.add("hidden"));
+// Trang thai nut duyet trong popup chi tiet (giong thay SIM / cap lai
+// so): nut Sua chi hien khi phieu bi yeu cau cap nhat lai va nguoi xem
+// la nguoi gui hoac admin; nut Yeu cau / Xu ly chi hien khi phieu dang
+// cho xu ly va nguoi xem co quyen duyet.
+function kwDetailState(r) {
+  const editBtn = $("kwDetailEditBtn"), reqBtn = $("kwDetailReqBtn"), xuLyBtn = $("kwDetailXuLyBtn"), msg = $("kwDetailReqMsg");
+  if (!editBtn || !reqBtn || !xuLyBtn || !msg) return;
+  editBtn.dataset.kwEditId = r.id;
+  reqBtn.dataset.kwReqId = r.id;
+  xuLyBtn.dataset.kwXuLyId = r.id;
+  $("kwDetailReqBox").classList.add("hidden");
+  $("kwDetailXuLyBox").classList.add("hidden");
+  editBtn.classList.add("hidden"); reqBtn.classList.add("hidden"); xuLyBtn.classList.add("hidden");
+  if (r.trang_thai === "DA_XU_LY") {
+    msg.innerHTML = "<span class='pill ok'>✓ Hồ sơ đã được xử lý.</span>";
+  } else if (r.needs_update) {
+    if (r.created_by === me.id || khIsAdminLike()) editBtn.classList.remove("hidden");
+    msg.innerHTML = "<span class='pill bad'>⚠ Đã yêu cầu người gửi cập nhật lại hồ sơ này.</span>";
+  } else if (khCanDuyet()) {
+    reqBtn.classList.remove("hidden"); xuLyBtn.classList.remove("hidden");
+    msg.innerHTML = "";
+  } else {
+    msg.innerHTML = "";
+  }
+}
+$("kwDetailEditBtn").addEventListener("click", () => { const id = Number($("kwDetailEditBtn").dataset.kwEditId || 0); if (id) { $("kwDetailBack").classList.add("hidden"); kwOpenEdit(id); } });
+$("kwDetailReqBtn").addEventListener("click", () => {
+  $("kwDetailReqBox").classList.remove("hidden");
+  $("kwDetailReqBtn").classList.add("hidden");
+  $("kwReqNote").focus();
+});
+$("kwReqCancelBtn").addEventListener("click", () => {
+  $("kwDetailReqBox").classList.add("hidden");
+  $("kwDetailReqBtn").classList.remove("hidden");
+});
+$("kwReqSendBtn").addEventListener("click", async () => {
+  const id = Number($("kwDetailReqBtn").dataset.kwReqId || 0);
+  const note = $("kwReqNote").value.trim();
+  if (!id) return;
+  if (!note) { alert("Hãy nhập nội dung yêu cầu nhân viên tạo phiếu sửa / bổ sung."); $("kwReqNote").focus(); return; }
+  try {
+    await api("/api/kh-wl/" + id + "/yeu-cau-cap-nhat", { method: "POST", body: JSON.stringify({ ghi_chu: note }) });
+    $("kwDetailReqMsg").innerHTML = "<span class='pill bad'>⚠ Đã yêu cầu người gửi cập nhật lại hồ sơ này.</span>";
+    $("kwDetailReqBox").classList.add("hidden");
+    $("kwDetailXuLyBtn").classList.add("hidden");
+    loadKwList();
+  } catch (e) { setMsg($("kwMsg"), e.message, false); }
+});
+$("kwDetailXuLyBtn").addEventListener("click", () => {
+  $("kwDetailXuLyBox").classList.remove("hidden");
+  $("kwDetailXuLyBtn").classList.add("hidden");
+  $("kwXuLyText").focus();
+});
+$("kwXuLyCancelBtn").addEventListener("click", () => {
+  $("kwDetailXuLyBox").classList.add("hidden");
+  $("kwDetailXuLyBtn").classList.remove("hidden");
+});
+$("kwXuLySaveBtn").addEventListener("click", async () => {
+  const id = Number($("kwDetailXuLyBtn").dataset.kwXuLyId || 0);
+  const text = $("kwXuLyText").value.trim();
+  if (!id) return;
+  if (!text) { alert("Hãy nhập nội dung kết quả đã xử lý."); $("kwXuLyText").focus(); return; }
+  try {
+    await api("/api/kh-wl/" + id + "/xu-ly", { method: "POST", body: JSON.stringify({ ket_qua: text }) });
+    $("kwDetailReqMsg").innerHTML = "<span class='pill ok'>✓ Đã lưu kết quả xử lý.</span>";
+    $("kwDetailXuLyBox").classList.add("hidden");
+    $("kwDetailReqBtn").classList.add("hidden");
+    loadKwList();
+  } catch (e) { setMsg($("kwMsg"), e.message, false); }
+});
+function openKwForm(title) { $("kwFormTitle").textContent = title; $("kwFormBack").classList.remove("hidden"); }
+function closeKwForm() { $("kwFormBack").classList.add("hidden"); }
+$("kwCreateBtn").addEventListener("click", () => { kwResetForm(); $("kwFormMsg").innerHTML = ""; openKwForm("Gửi hồ sơ đề nghị gán WL MyVNPT"); });
+$("kwFormClose").addEventListener("click", () => { kwResetForm(); });
+$("kwFormBack").addEventListener("click", (e) => { if (e.target === $("kwFormBack")) kwResetForm(); });
+async function kwOpenEdit(id) {
+  try {
+    const d = await api("/api/kh-wl/" + id);
+    const r = d.row;
+    kwResetForm();
+    kwEditId = r.id;
+    kwEditKeys = { ccbs: r.ccbs_key || null, phieu: r.phieu_key || null };
+    $("kwPhone").value = r.so_thue_bao || "";
+    $("kwName").value = r.ten_thue_bao || "";
+    $("kwDocNo").value = r.so_giay_to || "";
+    $("kwNgayHoaMang").value = (r.ngay_hoa_mang || "").slice(0, 10);
+    $("kwNote").value = r.ghi_chu || "";
+    $("kwCcbsInfo").textContent = kwEditKeys.ccbs ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh.";
+    $("kwPhieuInfo").textContent = kwEditKeys.phieu ? "Đã có ảnh — chọn lại để thay." : "Chưa chọn ảnh.";
+    $("kwSubmitBtn").textContent = "💾 Lưu thay đổi";
+    $("kwCancelEdit").classList.remove("hidden");
+    kwUpdateMissing();
+    setMsg($("kwFormMsg"), "Đang sửa hồ sơ #" + r.id + " (đã bị yêu cầu cập nhật lại). Ảnh nào không chọn lại sẽ được giữ nguyên.", true);
+    openKwForm("Sửa hồ sơ đề nghị gán WL MyVNPT");
+  } catch (e) { setMsg($("kwMsg"), "Không mở được hồ sơ để sửa: " + e.message, false); }
+}
+document.querySelectorAll("#kwForm label").forEach((l) => {
+  if (l.textContent.includes("(*)")) l.innerHTML = l.innerHTML.replace("(*)", "<span style=\"color:#dc2626;font-weight:700\">(*)</span>");
+});
+$("kwForm").addEventListener("input", () => kwUpdateMissing());
+$("kwMonth").value = kwCurrentMonth();
+$("kwMonth").addEventListener("change", () => { kwPage = 1; loadKwList(); });
+let kwSearchTimer = null;
+$("kwSearch").addEventListener("input", () => { clearTimeout(kwSearchTimer); kwSearchTimer = setTimeout(() => { kwPage = 1; kwRenderList(); }, 300); });
+khBindSort($("kwListBody").closest("table"), kwSort, kwRenderList);
+kwUpdateMissing();
+async function loadKwMau() {
+  try {
+    const d = await api("/api/kh-wl/mau");
+    const m = d.mau || {};
+    $("kwMauPhieuInfo").textContent = m.phieu ? ("Đã có mẫu: " + m.phieu.ten_file) : "Chưa có mẫu phiếu.";
+  } catch (e) { /* giu nguyen */ }
+  const admin = khIsAdminLike();
+  $("kwMauPhieuUp").classList.toggle("hidden", !admin);
+}
+async function kwDownloadMau() {
+  try {
+    const res = await fetch(apiBase + "/api/kh-wl/mau/phieu", { headers: token ? { Authorization: "Bearer " + token } : {} });
+    if (!res.ok) {
+      let m = "Chưa có mẫu này";
+      try { const j = await res.json(); if (j && j.error) m = j.error; } catch (e) { /* bo qua */ }
+      throw new Error(m);
+    }
+    const blob = await res.blob();
+    const cd = res.headers.get("Content-Disposition") || "";
+    const mm = cd.match(/filename="([^"]+)"/);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = mm ? mm[1] : "mau-phieu";
+    document.body.appendChild(a); a.click(); a.remove();
+  } catch (e) { setMsg($("kwMsg"), e.message, false); }
+}
+async function kwUploadMau() {
+  const inp = $("kwMauPhieuInput");
+  const f = inp.files && inp.files[0];
+  if (!f) { alert("Hãy chọn file mẫu (PDF hoặc Docx) trước khi upload."); return; }
+  try {
+    const fd = new FormData();
+    fd.append("mau", f);
+    const res = await fetch(apiBase + "/api/kh-wl/mau/phieu", { method: "POST", headers: token ? { Authorization: "Bearer " + token } : {}, body: fd });
+    let data = {};
+    try { data = await res.json(); } catch (e) { /* bo qua */ }
+    if (!res.ok) throw new Error((data && data.error) || ("Upload mẫu thất bại (" + res.status + ")"));
+    setMsg($("kwFormMsg"), "Đã upload mẫu phiếu đề nghị: " + (data.ten_file || f.name) + ".", true);
+    inp.value = "";
+    loadKwMau();
+  } catch (e) { setMsg($("kwMsg"), e.message, false); }
+}
+$("kwMauPhieuBtn").addEventListener("click", () => kwDownloadMau());
+$("kwMauPhieuUpBtn").addEventListener("click", () => kwUploadMau());
 
 /* ---------------- Thong bao day (Web Push) ---------------- */
 function pushUrlB64ToU8(s) {
@@ -20307,7 +20961,12 @@ $("pkgForm").addEventListener("submit", async (e) => {
   fd.append("gia_goi", $("pkgPrice").value);
   fd.append("uu_dai", $("pkgOffer").value.trim());
   const f = $("pkgImage").files[0];
-  if (f) fd.append("anh", f);
+  if (f) {
+    try {
+      const st = await khStampPhoto(f);
+      fd.append("anh", st.blob, f.name || "anh.jpg");
+    } catch (e) { fd.append("anh", f); }
+  }
   try {
     setMsg($("pkgMsg"), "Đang lưu gói cước…");
     const res = await fetch(apiBase + "/api/packages" + (id ? "/" + id : ""), { method: id ? "PUT" : "POST", headers: token ? { Authorization: "Bearer " + token } : {}, body: fd });
