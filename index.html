@@ -2523,7 +2523,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
         <section class="panel hidden" id="panel-tudien">
           <h2>📖 Từ điển chỉ tiêu</h2>
           <p class="desc">Toàn bộ nguyên tắc map số liệu, ghi nhận sản lượng và doanh thu đang áp dụng trên các Dashboard và báo cáo. Chỉ tài khoản admin/subadmin xem được mục này. Khi có điều chỉnh chỉ tiêu hay thêm tiêu chí đánh giá mới ở module nào, Yuki cập nhật luôn tại đây.</p>
-          <p class="desc muted" id="tdUpdated">Cập nhật lần cuối: 08/12/2026 — thêm mục Hồ sơ đề nghị gán WL MyVNPT + đóng dấu ngày giờ cho toàn bộ ảnh hồ sơ KH và ảnh gói cước; sửa công thức BG (tử số sl_tb_dang_ky_goi); bỏ viền tỉnh trên bản đồ kênh bán (chỉ còn ranh giới 54 xã/phường); thêm bộ lọc VNPT Khu vực theo bảng gán phường/xã + bấm lại vùng đã chọn để bỏ lọc; worker 521.990 byte.</p>
+          <p class="desc muted" id="tdUpdated">Cập nhật lần cuối: 08/12/2026 — thêm mục Hồ sơ đề nghị gán WL MyVNPT + đóng dấu ngày giờ cho toàn bộ ảnh hồ sơ KH (trừ ảnh truyền thông gói cước, không đóng dấu theo quyết định 08/12/2026); sửa công thức BG (tử số sl_tb_dang_ky_goi); bỏ viền tỉnh trên bản đồ kênh bán (chỉ còn ranh giới 54 xã/phường); thêm bộ lọc VNPT Khu vực theo bảng gán phường/xã + bấm lại vùng đã chọn để bỏ lọc; worker 541.541 byte.</p>
           <div class="card" style="margin-bottom:14px">
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
               <div style="flex:1 1 260px;min-width:0"><label>Xem nguyên tắc tại module</label>
@@ -2560,7 +2560,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
               <li><b>Kế hoạch (bảng ke_hoach):</b> don_vi_id = 0 là kế hoạch toàn tỉnh. 3 loại: pssl (số điểm có PSSL), subs (sản lượng thuê bao), revenue (doanh thu).</li>
               <li><b>Kỳ xem:</b> chế độ tháng xem 1 tháng, so sánh với tháng trước (T-1) và cùng kỳ năm trước; chế độ năm xem cả năm, so sánh với năm trước. Cửa sổ tính nội bộ: 14 tháng (chế độ tháng), 24 tháng (chế độ năm).</li>
               <li><b>Hồ sơ đề nghị gán WL MyVNPT (từ 08/12/2026):</b> 7 mục bắt buộc — số thuê bao đề nghị gán WL (10 số, bắt đầu bằng 0), họ và tên thuê bao, số CCCD/CC, ngày hòa mạng, ảnh màn hình TTTB trên CCBS, ảnh phiếu đề nghị (có mẫu phiếu tải về, chỉ admin upload mẫu), tích cam kết chịu trách nhiệm mới được gửi. Quy trình duyệt như thay SIM/cấp lại số: người duyệt yêu cầu cập nhật lại (ghi chú bắt buộc) hoặc xử lý phiếu (kết quả bắt buộc); chỉ người gửi hoặc admin mới được sửa khi bị yêu cầu cập nhật lại.</li>
-              <li><b>Đóng dấu ảnh (từ 08/12/2026):</b> mọi ảnh trong Quản lý hồ sơ KH (thay SIM, cấp lại số, cập nhật TTTB, đăng ký gói, hủy Home Combo, gán WL MyVNPT — kể cả ảnh phiếu, ảnh phôi SIM và ảnh lỗi hệ thống) và ảnh truyền thông trong Danh mục gói cước đều đóng dấu ngày giờ chụp, KHÔNG đóng dấu tọa độ. Riêng ảnh chăm sóc điểm bán vẫn đóng dấu tọa độ + giờ (phục vụ kiểm tra bán kính 20 m).</li>
+              <li><b>Đóng dấu ảnh (từ 08/12/2026):</b> mọi ảnh trong Quản lý hồ sơ KH (thay SIM, cấp lại số, cập nhật TTTB, đăng ký gói, hủy Home Combo, gán WL MyVNPT — kể cả ảnh phiếu, ảnh phôi SIM và ảnh lỗi hệ thống) đều đóng dấu ngày giờ chụp, KHÔNG đóng dấu tọa độ. Riêng ảnh truyền thông trong Danh mục gói cước KHÔNG đóng dấu (quyết định của anh 08/12/2026). Riêng ảnh chăm sóc điểm bán vẫn đóng dấu tọa độ + giờ (phục vụ kiểm tra bán kính 20 m).</li>
             </ul>
           </div>
           <div class="card td-sec" data-td="salesdash">
@@ -20961,12 +20961,9 @@ $("pkgForm").addEventListener("submit", async (e) => {
   fd.append("gia_goi", $("pkgPrice").value);
   fd.append("uu_dai", $("pkgOffer").value.trim());
   const f = $("pkgImage").files[0];
-  if (f) {
-    try {
-      const st = await khStampPhoto(f);
-      fd.append("anh", st.blob, f.name || "anh.jpg");
-    } catch (e) { fd.append("anh", f); }
-  }
+  // Anh goi cuoc KHONG dong dau ngay gio (anh Tuan quyet dinh 08/12/2026:
+  // mien ap dung quy tac dong dau ngay gio cho anh truyen thong goi cuoc).
+  if (f) fd.append("anh", f);
   try {
     setMsg($("pkgMsg"), "Đang lưu gói cước…");
     const res = await fetch(apiBase + "/api/packages" + (id ? "/" + id : ""), { method: id ? "PUT" : "POST", headers: token ? { Authorization: "Bearer " + token } : {}, body: fd });
