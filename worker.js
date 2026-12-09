@@ -2755,12 +2755,20 @@ export default {
         const rawRows = Array.isArray(b.rows) ? b.rows : [];
         const rows = [];
         let skippedEmptyPhone = 0;
+        let skippedNotPtm = 0;
+        // Rieng P04 (09/12/2026): chi import dong co "Loai thue bao (thang)" = PTM.
+        let ptmIdx = -1;
+        if (t.code === "BRIS_P04") {
+          ptmIdx = colNames.indexOf("loai_thue_bao_thang");
+          if (ptmIdx < 0 || colIndex[ptmIdx] < 0) return err("File thieu cot bat buoc 'Loai thue bao (thang)' — bieu P04 chi import dong co gia tri PTM o cot nay.", 422);
+        }
         for (const row of rawRows) {
           if (!Array.isArray(row) || !row.some((v) => v !== null && v !== undefined && String(v).trim() !== "")) continue;
           if (!String(row[colIndex[phoneIdx]] ?? "").trim()) { skippedEmptyPhone++; continue; }
+          if (ptmIdx >= 0 && String(row[colIndex[ptmIdx]] ?? "").trim().toUpperCase() !== "PTM") { skippedNotPtm++; continue; }
           rows.push(row);
         }
-        if (!rows.length) return err("Khong co dong du lieu nao de import (cac dong deu thieu " + t.columns[phoneIdx][2] + ").", 422);
+        if (!rows.length) return err("Khong co dong du lieu nao de import" + (t.code === "BRIS_P04" && skippedNotPtm > 0 ? " (co " + skippedNotPtm + " dong khong phai PTM da bi bo qua" + (skippedEmptyPhone ? ", " + skippedEmptyPhone + " dong thieu " + t.columns[phoneIdx][2] : "") + ")" : " (cac dong deu thieu " + t.columns[phoneIdx][2] + ")") + ".", 422);
         const table = monthTableName(t.prefix, nam + "-" + String(thang).padStart(2, "0"));
         if (mode === "replace" && !isAdmin) {
           const locked = await isTableLocked(env, table);
@@ -2792,7 +2800,7 @@ export default {
           await env.DB.batch(batch);
           inserted += batch.length;
         }
-        return json({ ok: true, table, type: t.code, inserted, skipped_empty_phone: skippedEmptyPhone, mode, mapped_cols: mappedCols, total_cols: colNames.length, skipped_headers: skippedHeaders.slice(0, 10), dup_headers: dupHeaders.slice(0, 10) });
+        return json({ ok: true, table, type: t.code, inserted, skipped_empty_phone: skippedEmptyPhone, skipped_not_ptm: skippedNotPtm, mode, mapped_cols: mappedCols, total_cols: colNames.length, skipped_headers: skippedHeaders.slice(0, 10), dup_headers: dupHeaders.slice(0, 10) });
       }
 
       // ---- Tram BTS (module 5.13/5.14 + ban do kenh ban, 08/12/2026) ----
