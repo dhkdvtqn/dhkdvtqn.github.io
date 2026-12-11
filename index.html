@@ -2533,7 +2533,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
         <section class="panel hidden" id="panel-tudien">
           <h2>📖 Từ điển chỉ tiêu</h2>
           <p class="desc">Toàn bộ nguyên tắc map số liệu, ghi nhận sản lượng và doanh thu đang áp dụng trên các Dashboard và báo cáo. Chỉ tài khoản admin/subadmin xem được mục này. Khi có điều chỉnh chỉ tiêu hay thêm tiêu chí đánh giá mới ở module nào, Yuki cập nhật luôn tại đây.</p>
-          <p class="desc muted" id="tdUpdated">Cập nhật lần cuối: 09/12/2026 — biểu P04 chỉ import dòng có 'Loại thuê bao (tháng)' = PTM (dòng khác PTM bị bỏ qua; file thiếu cột này thì báo lỗi); icon trạm BTS đổi thành tháp phát sóng (tháp lưới + quả cầu + sóng 2 bên, màu trắng trên ô vuông màu trạng thái); menu dưới điện thoại đổi thành PTM / KBH / TTCSKH / Hồ sơ KH / Menu; trên điện thoại ẩn 2 module "Quản lý dữ liệu đầu vào" và "Thư viện biểu mẫu" (chỉ ẩn trên điện thoại, máy tính vẫn đủ); popup trạm BTS thêm nút 🧭 Dẫn đường (như popup điểm bán); dòng đếm trạm BTS hiện số trạm đang thấy sau lọc ("hiển thị Z / tổng Y trạm") thay vì chỉ tổng đã tải; đổi form Hồ sơ đề nghị gán WL MyVNPT (bỏ SĐT đơn lẻ/họ tên TB/CCCD/ngày hòa mạng + ảnh CCBS; thêm họ tên + mã HRM NVKD đề nghị, danh sách số cách nhau bằng dấu phẩy, nội dung cam kết mới); sửa lỗi lọc đơn vị làm trạm BTS không hiện (gọi chMapUnitSet() không truyền id); thêm module trạm BTS: import 5.13 danh sách trạm + 5.14 lưu lượng 3G/4G/5G, lớp trạm BTS trên bản đồ kênh bán (icon 📡 xanh/đỏ/xám), tham số + đánh giá trạm lưu lượng thấp (ngưỡng mặc định 100 GB/tháng, kiểu 1/3/6/12 tháng) + xuất Excel trạm thấp; tăng độ đậm màu nền xã lên 100% + hộp công cụ BTS báo rõ khi chưa có dữ liệu hoặc worker cũ (08/12/2026). Trước đó: thêm mục Hồ sơ đề nghị gán WL MyVNPT + đóng dấu ngày giờ cho toàn bộ ảnh hồ sơ KH (trừ ảnh truyền thông gói cước, không đóng dấu theo quyết định 08/12/2026); sửa công thức BG (tử số sl_tb_dang_ky_goi); bỏ viền tỉnh trên bản đồ kênh bán (chỉ còn ranh giới 54 xã/phường); thêm bộ lọc VNPT Khu vực theo bảng gán phường/xã + bấm lại vùng đã chọn để bỏ lọc.</p>
+          <p class="desc muted" id="tdUpdated">Cập nhật lần cuối: 11/12/2026 — giới hạn upload file thống nhất tối đa 10MB/file (ảnh hồ sơ KH, ảnh chăm sóc, ảnh gói cước, mẫu phiếu); biểu P04 chỉ import dòng có 'Loại thuê bao (tháng)' = PTM (dòng khác PTM bị bỏ qua; file thiếu cột này thì báo lỗi); icon trạm BTS đổi thành tháp phát sóng (tháp lưới + quả cầu + sóng 2 bên, màu trắng trên ô vuông màu trạng thái); menu dưới điện thoại đổi thành PTM / KBH / TTCSKH / Hồ sơ KH / Menu; trên điện thoại ẩn 2 module "Quản lý dữ liệu đầu vào" và "Thư viện biểu mẫu" (chỉ ẩn trên điện thoại, máy tính vẫn đủ); popup trạm BTS thêm nút 🧭 Dẫn đường (như popup điểm bán); dòng đếm trạm BTS hiện số trạm đang thấy sau lọc ("hiển thị Z / tổng Y trạm") thay vì chỉ tổng đã tải; đổi form Hồ sơ đề nghị gán WL MyVNPT (bỏ SĐT đơn lẻ/họ tên TB/CCCD/ngày hòa mạng + ảnh CCBS; thêm họ tên + mã HRM NVKD đề nghị, danh sách số cách nhau bằng dấu phẩy, nội dung cam kết mới); sửa lỗi lọc đơn vị làm trạm BTS không hiện (gọi chMapUnitSet() không truyền id); thêm module trạm BTS: import 5.13 danh sách trạm + 5.14 lưu lượng 3G/4G/5G, lớp trạm BTS trên bản đồ kênh bán (icon 📡 xanh/đỏ/xám), tham số + đánh giá trạm lưu lượng thấp (ngưỡng mặc định 100 GB/tháng, kiểu 1/3/6/12 tháng) + xuất Excel trạm thấp; tăng độ đậm màu nền xã lên 100% + hộp công cụ BTS báo rõ khi chưa có dữ liệu hoặc worker cũ (08/12/2026). Trước đó: thêm mục Hồ sơ đề nghị gán WL MyVNPT + đóng dấu ngày giờ cho toàn bộ ảnh hồ sơ KH (trừ ảnh truyền thông gói cước, không đóng dấu theo quyết định 08/12/2026); sửa công thức BG (tử số sl_tb_dang_ky_goi); bỏ viền tỉnh trên bản đồ kênh bán (chỉ còn ranh giới 54 xã/phường); thêm bộ lọc VNPT Khu vực theo bảng gán phường/xã + bấm lại vùng đã chọn để bỏ lọc.</p>
           <div class="card" style="margin-bottom:14px">
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
               <div style="flex:1 1 260px;min-width:0"><label>Xem nguyên tắc tại module</label>
@@ -2571,6 +2571,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
               <li><b>Kỳ xem:</b> chế độ tháng xem 1 tháng, so sánh với tháng trước (T-1) và cùng kỳ năm trước; chế độ năm xem cả năm, so sánh với năm trước. Cửa sổ tính nội bộ: 14 tháng (chế độ tháng), 24 tháng (chế độ năm).</li>
               <li><b>Hồ sơ đề nghị gán WL MyVNPT (từ 08/12/2026, đổi form 08/12/2026):</b> 5 mục bắt buộc — họ tên NVKD đề nghị, mã HRM NVKD đề nghị, danh sách số thuê bao đề nghị gán WL (mỗi số cách nhau bằng 1 dấu phẩy (,), mỗi số đủ 10 chữ số bắt đầu bằng 0), ảnh phiếu đề nghị (có mẫu phiếu tải về, chỉ admin upload mẫu), tích cam kết chịu trách nhiệm mới được gửi (nội dung cam kết về khiếu nại/tranh chấp số thuê bao, bồi thường thiệt hại và trách nhiệm trước pháp luật). Đã bỏ: số thuê bao đơn lẻ, họ và tên thuê bao, số CCCD/CC, ngày hòa mạng, ảnh màn hình TTTB trên CCBS (hồ sơ cũ vẫn xem được các mục này trong chi tiết, mục "(hồ sơ cũ)"). Quy trình duyệt như thay SIM/cấp lại số: người duyệt yêu cầu cập nhật lại (ghi chú bắt buộc) hoặc xử lý phiếu (kết quả bắt buộc); chỉ người gửi hoặc admin mới được sửa khi bị yêu cầu cập nhật lại.</li>
               <li><b>Đóng dấu ảnh (từ 08/12/2026):</b> mọi ảnh trong Quản lý hồ sơ KH (thay SIM, cấp lại số, cập nhật TTTB, đăng ký gói, hủy Home Combo, gán WL MyVNPT — kể cả ảnh phiếu, ảnh phôi SIM và ảnh lỗi hệ thống) đều đóng dấu ngày giờ chụp, KHÔNG đóng dấu tọa độ. Riêng ảnh truyền thông trong Danh mục gói cước KHÔNG đóng dấu (quyết định của anh 08/12/2026). Riêng ảnh chăm sóc điểm bán vẫn đóng dấu tọa độ + giờ (phục vụ kiểm tra bán kính 20 m).</li>
+              <li><b>Giới hạn dung lượng file upload (từ 11/12/2026):</b> mọi mục upload file trên web (ảnh hồ sơ KH, ảnh chăm sóc điểm bán, ảnh truyền thông gói cước, mẫu phiếu/cam kết, file mẫu biểu) tối đa 10MB/file; file vượt quá thì báo lỗi, không upload. Ảnh chụp qua app được nén xuống dưới 1MB trước khi gửi nên không chạm giới hạn này.</li>
             </ul>
           </div>
           <div class="card td-sec" data-td="salesdash">
@@ -3945,7 +3946,7 @@ async function putKhCaplaiFile(env, slot, file) {
   if (!env.ANH) throw new Error(&quot;Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker)&quot;);
   const mime = file.type || &quot;&quot;;
   if (!mime.startsWith(&quot;image/&quot;)) throw new Error(&quot;File &quot; + slot + &quot; phai la anh&quot;);
-  if (file.size &gt; 5 * 1024 * 1024) throw new Error(&quot;File &quot; + slot + &quot; vuot qua 5MB&quot;);
+  if (file.size &gt; 10 * 1024 * 1024) throw new Error(&quot;File &quot; + slot + &quot; vuot qua 10MB&quot;);
   const ext = mime === &quot;image/jpeg&quot; ? &quot;jpg&quot; : mime === &quot;image/png&quot; ? &quot;png&quot; : mime === &quot;image/webp&quot; ? &quot;webp&quot; : mime === &quot;image/gif&quot; ? &quot;gif&quot; : &quot;&quot;;
   if (!ext) throw new Error(&quot;Dinh dang file &quot; + slot + &quot; khong duoc ho tro (chi nhan jpg, png, webp, gif)&quot;);
   const key = &quot;kh-caplai/&quot; + slot + &quot;-&quot; + Date.now() + &quot;-&quot; + Math.random().toString(36).slice(2, 8) + &quot;.&quot; + ext;
@@ -3958,7 +3959,7 @@ async function putKhSimFile(env, slot, file, allowPdf) {
   const isImg = mime.startsWith(&quot;image/&quot;);
   const isPdf = mime === &quot;application/pdf&quot;;
   if (!isImg &amp;&amp; !(allowPdf &amp;&amp; isPdf)) throw new Error(&quot;File &quot; + slot + &quot; phai la anh&quot; + (allowPdf ? &quot; hoac PDF&quot; : &quot;&quot;));
-  if (file.size &gt; 5 * 1024 * 1024) throw new Error(&quot;File &quot; + slot + &quot; vuot qua 5MB&quot;);
+  if (file.size &gt; 10 * 1024 * 1024) throw new Error(&quot;File &quot; + slot + &quot; vuot qua 10MB&quot;);
   const ext = mime === &quot;image/jpeg&quot; ? &quot;jpg&quot; : mime === &quot;image/png&quot; ? &quot;png&quot; : mime === &quot;image/webp&quot; ? &quot;webp&quot; : mime === &quot;image/gif&quot; ? &quot;gif&quot; : mime === &quot;application/pdf&quot; ? &quot;pdf&quot; : &quot;&quot;;
   if (!ext) throw new Error(&quot;Dinh dang file &quot; + slot + &quot; khong duoc ho tro (chi nhan jpg, png, webp, gif&quot; + (allowPdf ? &quot;, pdf&quot; : &quot;&quot;) + &quot;)&quot;);
   const key = &quot;kh-sim/&quot; + slot + &quot;-&quot; + Date.now() + &quot;-&quot; + Math.random().toString(36).slice(2, 8) + &quot;.&quot; + ext;
@@ -3990,7 +3991,7 @@ function khSimFileError(slot, file, allowPdf) {
   const mime = file.type || &quot;&quot;;
   const okMime = mime.startsWith(&quot;image/&quot;) || (allowPdf &amp;&amp; mime === &quot;application/pdf&quot;);
   if (!okMime) return &quot;File &quot; + slot + &quot; phai la anh&quot; + (allowPdf ? &quot; hoac PDF&quot; : &quot;&quot;);
-  if (file.size &gt; 5 * 1024 * 1024) return &quot;File &quot; + slot + &quot; vuot qua 5MB&quot;;
+  if (file.size &gt; 10 * 1024 * 1024) return &quot;File &quot; + slot + &quot; vuot qua 10MB&quot;;
   const okExt = [&quot;image/jpeg&quot;, &quot;image/png&quot;, &quot;image/webp&quot;, &quot;image/gif&quot;].includes(mime) || (allowPdf &amp;&amp; mime === &quot;application/pdf&quot;);
   if (!okExt) return &quot;Dinh dang file &quot; + slot + &quot; khong duoc ho tro (chi nhan jpg, png, webp, gif&quot; + (allowPdf ? &quot;, pdf&quot; : &quot;&quot;) + &quot;)&quot;;
   return null;
@@ -4039,7 +4040,7 @@ async function putKhTttbFile(env, slot, file, allowPdf) {
   const isImg = mime.startsWith(&quot;image/&quot;);
   const isPdf = mime === &quot;application/pdf&quot;;
   if (!isImg &amp;&amp; !(allowPdf &amp;&amp; isPdf)) throw new Error(&quot;File &quot; + slot + &quot; phai la anh&quot; + (allowPdf ? &quot; hoac PDF&quot; : &quot;&quot;));
-  if (file.size &gt; 5 * 1024 * 1024) throw new Error(&quot;File &quot; + slot + &quot; vuot qua 5MB&quot;);
+  if (file.size &gt; 10 * 1024 * 1024) throw new Error(&quot;File &quot; + slot + &quot; vuot qua 10MB&quot;);
   const ext = mime === &quot;image/jpeg&quot; ? &quot;jpg&quot; : mime === &quot;image/png&quot; ? &quot;png&quot; : mime === &quot;image/webp&quot; ? &quot;webp&quot; : mime === &quot;image/gif&quot; ? &quot;gif&quot; : mime === &quot;application/pdf&quot; ? &quot;pdf&quot; : &quot;&quot;;
   if (!ext) throw new Error(&quot;Dinh dang file &quot; + slot + &quot; khong duoc ho tro (chi nhan jpg, png, webp, gif&quot; + (allowPdf ? &quot;, pdf&quot; : &quot;&quot;) + &quot;)&quot;);
   const key = &quot;kh-tttb/&quot; + slot + &quot;-&quot; + Date.now() + &quot;-&quot; + Math.random().toString(36).slice(2, 8) + &quot;.&quot; + ext;
@@ -4073,7 +4074,7 @@ async function putKhGoiFile(env, slot, file) {
   const mime = file.type || &quot;&quot;;
   const isImg = mime.startsWith(&quot;image/&quot;);
   if (!isImg) throw new Error(&quot;File &quot; + slot + &quot; phai la anh&quot;);
-  if (file.size &gt; 5 * 1024 * 1024) throw new Error(&quot;File &quot; + slot + &quot; vuot qua 5MB&quot;);
+  if (file.size &gt; 10 * 1024 * 1024) throw new Error(&quot;File &quot; + slot + &quot; vuot qua 10MB&quot;);
   const ext = mime === &quot;image/jpeg&quot; ? &quot;jpg&quot; : mime === &quot;image/png&quot; ? &quot;png&quot; : mime === &quot;image/webp&quot; ? &quot;webp&quot; : mime === &quot;image/gif&quot; ? &quot;gif&quot; : &quot;&quot;;
   if (!ext) throw new Error(&quot;Dinh dang file &quot; + slot + &quot; khong duoc ho tro (chi nhan jpg, png, webp, gif)&quot;);
   const key = &quot;kh-goi/&quot; + slot + &quot;-&quot; + Date.now() + &quot;-&quot; + Math.random().toString(36).slice(2, 8) + &quot;.&quot; + ext;
@@ -4110,7 +4111,7 @@ async function putKhHuyComboFile(env, slot, file) {
   const mime = file.type || &quot;&quot;;
   const isImg = mime.startsWith(&quot;image/&quot;);
   if (!isImg) throw new Error(&quot;File &quot; + slot + &quot; phai la anh&quot;);
-  if (file.size &gt; 5 * 1024 * 1024) throw new Error(&quot;File &quot; + slot + &quot; vuot qua 5MB&quot;);
+  if (file.size &gt; 10 * 1024 * 1024) throw new Error(&quot;File &quot; + slot + &quot; vuot qua 10MB&quot;);
   const ext = mime === &quot;image/jpeg&quot; ? &quot;jpg&quot; : mime === &quot;image/png&quot; ? &quot;png&quot; : mime === &quot;image/webp&quot; ? &quot;webp&quot; : mime === &quot;image/gif&quot; ? &quot;gif&quot; : &quot;&quot;;
   if (!ext) throw new Error(&quot;Dinh dang file &quot; + slot + &quot; khong duoc ho tro (chi nhan jpg, png, webp, gif)&quot;);
   const key = &quot;kh-huycombo/&quot; + slot + &quot;-&quot; + Date.now() + &quot;-&quot; + Math.random().toString(36).slice(2, 8) + &quot;.&quot; + ext;
@@ -4153,7 +4154,7 @@ async function putKhWlFile(env, slot, file) {
   const mime = file.type || &quot;&quot;;
   const isImg = mime.startsWith(&quot;image/&quot;);
   if (!isImg) throw new Error(&quot;File &quot; + slot + &quot; phai la anh&quot;);
-  if (file.size &gt; 5 * 1024 * 1024) throw new Error(&quot;File &quot; + slot + &quot; vuot qua 5MB&quot;);
+  if (file.size &gt; 10 * 1024 * 1024) throw new Error(&quot;File &quot; + slot + &quot; vuot qua 10MB&quot;);
   const ext = mime === &quot;image/jpeg&quot; ? &quot;jpg&quot; : mime === &quot;image/png&quot; ? &quot;png&quot; : mime === &quot;image/webp&quot; ? &quot;webp&quot; : mime === &quot;image/gif&quot; ? &quot;gif&quot; : &quot;&quot;;
   if (!ext) throw new Error(&quot;Dinh dang file &quot; + slot + &quot; khong duoc ho tro (chi nhan jpg, png, webp, gif)&quot;);
   const key = &quot;kh-wl/&quot; + slot + &quot;-&quot; + Date.now() + &quot;-&quot; + Math.random().toString(36).slice(2, 8) + &quot;.&quot; + ext;
@@ -4483,7 +4484,7 @@ async function uploadPackageImage(env, pkgId, file) {
   if (!env.ANH) throw new Error(&quot;Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker). Xem huong dan cau hinh R2 trong module Danh muc goi cuoc.&quot;);
   const mime = file.type || &quot;&quot;;
   if (!mime.startsWith(&quot;image/&quot;)) throw new Error(&quot;File anh phai la dinh dang anh (jpg, png, webp, gif)&quot;);
-  if (file.size &gt; 5 * 1024 * 1024) throw new Error(&quot;Anh vuot qua 5MB. Hay nen anh nho hon roi thu lai.&quot;);
+  if (file.size &gt; 10 * 1024 * 1024) throw new Error(&quot;Anh vuot qua 10MB. Hay nen anh nho hon roi thu lai.&quot;);
   const ext = mime === &quot;image/jpeg&quot; ? &quot;jpg&quot; : mime === &quot;image/png&quot; ? &quot;png&quot; : mime === &quot;image/webp&quot; ? &quot;webp&quot; : mime === &quot;image/gif&quot; ? &quot;gif&quot; : &quot;&quot;;
   if (!ext) throw new Error(&quot;Dinh dang anh khong duoc ho tro (chi nhan jpg, png, webp, gif)&quot;);
   const key = &quot;goi-cuoc/&quot; + pkgId + &quot;-&quot; + Date.now() + &quot;.&quot; + ext;
@@ -8973,7 +8974,7 @@ function normKbKey(s) {
         if (!env.ANH) return err(&quot;Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker)&quot;, 501);
         const mime = file.type || &quot;&quot;;
         if (!mime.startsWith(&quot;image/&quot;)) return err(&quot;File anh phai la dinh dang anh&quot;, 422);
-        if (file.size &gt; 5 * 1024 * 1024) return err(&quot;Anh vuot qua 5MB&quot;, 422);
+        if (file.size &gt; 10 * 1024 * 1024) return err(&quot;Anh vuot qua 10MB&quot;, 422);
         const ext = mime === &quot;image/jpeg&quot; ? &quot;jpg&quot; : mime === &quot;image/png&quot; ? &quot;png&quot; : mime === &quot;image/webp&quot; ? &quot;webp&quot; : mime === &quot;image/gif&quot; ? &quot;gif&quot; : &quot;&quot;;
         if (!ext) return err(&quot;Dinh dang anh khong duoc ho tro (chi nhan jpg, png, webp, gif)&quot;, 422);
         const key = &quot;cham-soc/&quot; + posId + &quot;-&quot; + Date.now() + &quot;.&quot; + ext;
@@ -11037,7 +11038,7 @@ function normKbKey(s) {
               <div><label>Chu kỳ gói *</label><select id="pkgCycle"><option>1T</option><option>3T</option><option>6T</option><option>12T</option><option>18T</option><option>24T</option><option>36T</option></select></div>
               <div><label>Giá gói (đ) *</label><input id="pkgPrice" type="number" min="0" required /></div>
               <div><label>Ưu đãi của gói cước</label><textarea id="pkgOffer" rows="2"></textarea></div>
-              <div><label>Ảnh truyền thông (tỷ lệ 9:16, tối đa 5MB — cùng tên gói dùng chung một ảnh)</label><input type="file" id="pkgImage" accept="image/*" /></div>
+              <div><label>Ảnh truyền thông (tỷ lệ 9:16, tối đa 10MB — cùng tên gói dùng chung một ảnh)</label><input type="file" id="pkgImage" accept="image/*" /></div>
               <div style="display:flex;align-items:flex-end;gap:8px"><button class="btn blue" type="submit">Lưu gói cước</button><button class="btn gray" type="button" id="pkgCancel">Hủy</button></div>
             </form>
             <h3 style="margin:18px 0 8px;color:var(--blue-dark)">Import danh sách gói cước từ file Excel (chỉ admin)</h3>
@@ -11054,7 +11055,7 @@ function normKbKey(s) {
                 <p><b>Lưu ý quan trọng:</b> Tên biến phải đúng là <code class="inl">ANH</code> vì mã Worker mới nhất đã dùng sẵn tên này. Đặt tên khác thì khi tải ảnh hệ thống sẽ báo "Chưa cấu hình R2".</p>
                 <p><b>Không cần bật Public access cho bucket:</b> Ảnh được hệ thống lấy qua Worker (địa chỉ /api/packages/image/...) nên vẫn hiển thị cho người dùng đã đăng nhập mà không cần mở công khai bucket.</p>
                 <p><b>Bước 3 — Kiểm tra:</b> Đăng nhập tài khoản admin → module Danh mục gói cước → thêm 1 gói, chọn ảnh tỷ lệ 9:16 → Lưu → ảnh hiện ngay bên phải bảng. Nếu báo "Chưa cấu hình R2": kiểm tra lại bước 2 (binding đã Save + Deploy chưa, đúng tên biến ANH chưa).</p>
-                <p><b>Giới hạn:</b> Ảnh tối đa 5MB, chỉ nhận file ảnh (jpg, png, webp, gif). Khi admin tải ảnh mới cho cùng gói, ảnh cũ tự bị thay thế.</p>
+                <p><b>Giới hạn:</b> Ảnh tối đa 10MB, chỉ nhận file ảnh (jpg, png, webp, gif). Khi admin tải ảnh mới cho cùng gói, ảnh cũ tự bị thay thế.</p>
               </div>
             </details>
           </div>
@@ -17960,7 +17961,7 @@ $("carePhotoInput").addEventListener("change", async () => {
     }
     // Nen anh xuong duoi 1MB: giam dan chat luong JPEG roi thu nho kich thuoc,
     // giu ban dau tien dat < 1MB; neu khong ban nao dat thi lay ban nho nhat
-    // (van duoi gioi han 5MB cua may chu).
+    // (van duoi gioi han 10MB cua may chu).
     const MAX_BYTES = 1000 * 1000;
     const attempts = [
       { s: 1, q: 0.85 }, { s: 1, q: 0.7 }, { s: 1, q: 0.55 },
@@ -19003,7 +19004,7 @@ async function khPickPlain(inputEl, infoEl) {
   const file = inputEl.files[0];
   if (!file) return null;
   if (!file.type.startsWith("image/")) { infoEl.textContent = "File phải là ảnh."; return null; }
-  if (file.size > 5 * 1024 * 1024) { infoEl.textContent = "Ảnh vượt quá 5MB."; return null; }
+  if (file.size > 10 * 1024 * 1024) { infoEl.textContent = "Ảnh vượt quá 10MB."; return null; }
   infoEl.innerHTML = "Đã chọn: " + esc(file.name) + " (" + (file.size / 1024).toFixed(0) + " KB).<br /><img src='" + URL.createObjectURL(file) + "' style='max-width:180px;border-radius:8px;margin-top:6px' alt='Ảnh đã chọn' />";
   return { blob: file, lat: null, lng: null, photoTime: null, name: file.name };
 }
@@ -19011,7 +19012,7 @@ async function khPickPdf(inputEl, infoEl) {
   const file = inputEl.files[0];
   if (!file) return null;
   if (file.type !== "application/pdf") { infoEl.textContent = "Chỉ nhận file PDF."; inputEl.value = ""; return null; }
-  if (file.size > 5 * 1024 * 1024) { infoEl.textContent = "File vượt quá 5MB."; inputEl.value = ""; return null; }
+  if (file.size > 10 * 1024 * 1024) { infoEl.textContent = "File vượt quá 10MB."; inputEl.value = ""; return null; }
   infoEl.textContent = "Đã chọn: " + file.name + " (" + (file.size / 1024).toFixed(0) + " KB).";
   return { blob: file, lat: null, lng: null, photoTime: null, name: file.name };
 }
@@ -19022,7 +19023,7 @@ async function khPickMulti(inputEl, infoEl, opts) {
   const lines = [];
   for (const f of files) {
     if (f.type.startsWith("image/")) {
-      if (f.size > 5 * 1024 * 1024) { lines.push("✗ " + f.name + ": vượt quá 5MB."); continue; }
+      if (f.size > 10 * 1024 * 1024) { lines.push("✗ " + f.name + ": vượt quá 10MB."); continue; }
       if (opts.stampImages) {
         try {
           const st = await khStampPhoto(f);
@@ -19034,7 +19035,7 @@ async function khPickMulti(inputEl, infoEl, opts) {
         lines.push("✓ " + f.name + " (" + (f.size / 1024).toFixed(0) + " KB)");
       }
     } else if (opts.allowPdf && f.type === "application/pdf") {
-      if (f.size > 5 * 1024 * 1024) { lines.push("✗ " + f.name + ": vượt quá 5MB."); continue; }
+      if (f.size > 10 * 1024 * 1024) { lines.push("✗ " + f.name + ": vượt quá 10MB."); continue; }
       out.push({ blob: f, name: f.name, isPdf: true });
       lines.push("✓ " + f.name + " (PDF, " + (f.size / 1024).toFixed(0) + " KB)");
     } else {

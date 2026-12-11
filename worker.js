@@ -985,7 +985,7 @@ async function putKhCaplaiFile(env, slot, file) {
   if (!env.ANH) throw new Error("Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker)");
   const mime = file.type || "";
   if (!mime.startsWith("image/")) throw new Error("File " + slot + " phai la anh");
-  if (file.size > 5 * 1024 * 1024) throw new Error("File " + slot + " vuot qua 5MB");
+  if (file.size > 10 * 1024 * 1024) throw new Error("File " + slot + " vuot qua 10MB");
   const ext = mime === "image/jpeg" ? "jpg" : mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : mime === "image/gif" ? "gif" : "";
   if (!ext) throw new Error("Dinh dang file " + slot + " khong duoc ho tro (chi nhan jpg, png, webp, gif)");
   const key = "kh-caplai/" + slot + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
@@ -998,7 +998,7 @@ async function putKhSimFile(env, slot, file, allowPdf) {
   const isImg = mime.startsWith("image/");
   const isPdf = mime === "application/pdf";
   if (!isImg && !(allowPdf && isPdf)) throw new Error("File " + slot + " phai la anh" + (allowPdf ? " hoac PDF" : ""));
-  if (file.size > 5 * 1024 * 1024) throw new Error("File " + slot + " vuot qua 5MB");
+  if (file.size > 10 * 1024 * 1024) throw new Error("File " + slot + " vuot qua 10MB");
   const ext = mime === "image/jpeg" ? "jpg" : mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : mime === "image/gif" ? "gif" : mime === "application/pdf" ? "pdf" : "";
   if (!ext) throw new Error("Dinh dang file " + slot + " khong duoc ho tro (chi nhan jpg, png, webp, gif" + (allowPdf ? ", pdf" : "") + ")");
   const key = "kh-sim/" + slot + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
@@ -1030,7 +1030,7 @@ function khSimFileError(slot, file, allowPdf) {
   const mime = file.type || "";
   const okMime = mime.startsWith("image/") || (allowPdf && mime === "application/pdf");
   if (!okMime) return "File " + slot + " phai la anh" + (allowPdf ? " hoac PDF" : "");
-  if (file.size > 5 * 1024 * 1024) return "File " + slot + " vuot qua 5MB";
+  if (file.size > 10 * 1024 * 1024) return "File " + slot + " vuot qua 10MB";
   const okExt = ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(mime) || (allowPdf && mime === "application/pdf");
   if (!okExt) return "Dinh dang file " + slot + " khong duoc ho tro (chi nhan jpg, png, webp, gif" + (allowPdf ? ", pdf" : "") + ")";
   return null;
@@ -1079,7 +1079,7 @@ async function putKhTttbFile(env, slot, file, allowPdf) {
   const isImg = mime.startsWith("image/");
   const isPdf = mime === "application/pdf";
   if (!isImg && !(allowPdf && isPdf)) throw new Error("File " + slot + " phai la anh" + (allowPdf ? " hoac PDF" : ""));
-  if (file.size > 5 * 1024 * 1024) throw new Error("File " + slot + " vuot qua 5MB");
+  if (file.size > 10 * 1024 * 1024) throw new Error("File " + slot + " vuot qua 10MB");
   const ext = mime === "image/jpeg" ? "jpg" : mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : mime === "image/gif" ? "gif" : mime === "application/pdf" ? "pdf" : "";
   if (!ext) throw new Error("Dinh dang file " + slot + " khong duoc ho tro (chi nhan jpg, png, webp, gif" + (allowPdf ? ", pdf" : "") + ")");
   const key = "kh-tttb/" + slot + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
@@ -1113,7 +1113,7 @@ async function putKhGoiFile(env, slot, file) {
   const mime = file.type || "";
   const isImg = mime.startsWith("image/");
   if (!isImg) throw new Error("File " + slot + " phai la anh");
-  if (file.size > 5 * 1024 * 1024) throw new Error("File " + slot + " vuot qua 5MB");
+  if (file.size > 10 * 1024 * 1024) throw new Error("File " + slot + " vuot qua 10MB");
   const ext = mime === "image/jpeg" ? "jpg" : mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : mime === "image/gif" ? "gif" : "";
   if (!ext) throw new Error("Dinh dang file " + slot + " khong duoc ho tro (chi nhan jpg, png, webp, gif)");
   const key = "kh-goi/" + slot + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
@@ -1150,7 +1150,7 @@ async function putKhHuyComboFile(env, slot, file) {
   const mime = file.type || "";
   const isImg = mime.startsWith("image/");
   if (!isImg) throw new Error("File " + slot + " phai la anh");
-  if (file.size > 5 * 1024 * 1024) throw new Error("File " + slot + " vuot qua 5MB");
+  if (file.size > 10 * 1024 * 1024) throw new Error("File " + slot + " vuot qua 10MB");
   const ext = mime === "image/jpeg" ? "jpg" : mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : mime === "image/gif" ? "gif" : "";
   if (!ext) throw new Error("Dinh dang file " + slot + " khong duoc ho tro (chi nhan jpg, png, webp, gif)");
   const key = "kh-huycombo/" + slot + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
@@ -1193,7 +1193,7 @@ async function putKhWlFile(env, slot, file) {
   const mime = file.type || "";
   const isImg = mime.startsWith("image/");
   if (!isImg) throw new Error("File " + slot + " phai la anh");
-  if (file.size > 5 * 1024 * 1024) throw new Error("File " + slot + " vuot qua 5MB");
+  if (file.size > 10 * 1024 * 1024) throw new Error("File " + slot + " vuot qua 10MB");
   const ext = mime === "image/jpeg" ? "jpg" : mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : mime === "image/gif" ? "gif" : "";
   if (!ext) throw new Error("Dinh dang file " + slot + " khong duoc ho tro (chi nhan jpg, png, webp, gif)");
   const key = "kh-wl/" + slot + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
@@ -1523,7 +1523,7 @@ async function uploadPackageImage(env, pkgId, file) {
   if (!env.ANH) throw new Error("Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker). Xem huong dan cau hinh R2 trong module Danh muc goi cuoc.");
   const mime = file.type || "";
   if (!mime.startsWith("image/")) throw new Error("File anh phai la dinh dang anh (jpg, png, webp, gif)");
-  if (file.size > 5 * 1024 * 1024) throw new Error("Anh vuot qua 5MB. Hay nen anh nho hon roi thu lai.");
+  if (file.size > 10 * 1024 * 1024) throw new Error("Anh vuot qua 10MB. Hay nen anh nho hon roi thu lai.");
   const ext = mime === "image/jpeg" ? "jpg" : mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : mime === "image/gif" ? "gif" : "";
   if (!ext) throw new Error("Dinh dang anh khong duoc ho tro (chi nhan jpg, png, webp, gif)");
   const key = "goi-cuoc/" + pkgId + "-" + Date.now() + "." + ext;
@@ -6013,7 +6013,7 @@ function normKbKey(s) {
         if (!env.ANH) return err("Chua cau hinh R2 Object Storage (chua gan bucket ANH cho Worker)", 501);
         const mime = file.type || "";
         if (!mime.startsWith("image/")) return err("File anh phai la dinh dang anh", 422);
-        if (file.size > 5 * 1024 * 1024) return err("Anh vuot qua 5MB", 422);
+        if (file.size > 10 * 1024 * 1024) return err("Anh vuot qua 10MB", 422);
         const ext = mime === "image/jpeg" ? "jpg" : mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : mime === "image/gif" ? "gif" : "";
         if (!ext) return err("Dinh dang anh khong duoc ho tro (chi nhan jpg, png, webp, gif)", 422);
         const key = "cham-soc/" + posId + "-" + Date.now() + "." + ext;
