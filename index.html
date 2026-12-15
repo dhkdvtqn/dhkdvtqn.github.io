@@ -11415,6 +11415,7 @@ function normKbKey(s) {
             <div class="kpi"><b id="lsUsers">—</b><span>Số người dùng đã đăng nhập</span></div>
           </div>
           <div class="tbl-wrap"><table class="data"><thead><tr><th>User đăng nhập</th><th>Họ tên / điểm bán</th><th>Số lần đăng nhập</th><th>Lần đăng nhập gần nhất</th><th>Reset</th></tr></thead><tbody id="lsBody"><tr><td colspan="5">Chưa có dữ liệu — hãy chọn tháng và bấm Xem thống kê.</td></tr></tbody></table></div>
+          <div class="pager" id="lsPager"></div>
         </section>
 
         <!-- CAI DAT -->
@@ -21831,20 +21832,30 @@ $("careRepExportBtn").addEventListener("click", async () => {
 });
 
 let lsRows = [];
-async function loadLoginStats() {
+let lsPage = 1;
+const LS_PAGE_SIZE = 10;
+function renderLoginStatsPage() {
+  const pages = Math.max(1, Math.ceil(lsRows.length / LS_PAGE_SIZE));
+  if (lsPage > pages) lsPage = pages;
+  const pageRows = lsRows.slice((lsPage - 1) * LS_PAGE_SIZE, lsPage * LS_PAGE_SIZE);
+  $("lsBody").innerHTML = pageRows.map((r) =>
+    "<tr><td>" + esc(r.username) + "</td><td><b>" + esc(r.ho_ten) + "</b></td><td>" + (r.so_lan || 0).toLocaleString("vi-VN") + "</td><td>" + esc(r.lan_gan_nhat) + "</td><td>" +
+    "<button class='btn sm gray' data-reset-login='" + r.user_id + "' title='Đặt lại số lần đăng nhập trong tháng đang xem về 0'>Reset</button></td></tr>").join("") ||
+    "<tr><td colspan='5'>Không có lượt đăng nhập nào trong tháng này.</td></tr>";
+  $("lsBody").querySelectorAll("[data-reset-login]").forEach((b) => b.addEventListener("click", () => resetLoginCount(Number(b.dataset.resetLogin))));
+  khRenderPager($("lsPager"), lsPage, pages, lsRows.length, (p) => { lsPage = p; renderLoginStatsPage(); });
+}
+async function loadLoginStats(keepPage) {
   const month = $("lsMonth").value;
   if (!month) { setMsg($("lsMsg"), "Hãy chọn tháng cần xem.", false); return; }
   try {
     setMsg($("lsMsg"), "Đang tải thống kê…");
     const d = await api("/api/login-stats?month=" + encodeURIComponent(month));
     lsRows = d.rows || [];
+    if (!keepPage) lsPage = 1;
     $("lsTotal").textContent = (d.tong_luot || 0).toLocaleString("vi-VN");
     $("lsUsers").textContent = (d.tong_nguoi || 0).toLocaleString("vi-VN");
-    $("lsBody").innerHTML = lsRows.map((r) =>
-      "<tr><td>" + esc(r.username) + "</td><td><b>" + esc(r.ho_ten) + "</b></td><td>" + (r.so_lan || 0).toLocaleString("vi-VN") + "</td><td>" + esc(r.lan_gan_nhat) + "</td><td>" +
-      "<button class='btn sm gray' data-reset-login='" + r.user_id + "' title='Đặt lại số lần đăng nhập trong tháng đang xem về 0'>Reset</button></td></tr>").join("") ||
-      "<tr><td colspan='5'>Không có lượt đăng nhập nào trong tháng này.</td></tr>";
-    $("lsBody").querySelectorAll("[data-reset-login]").forEach((b) => b.addEventListener("click", () => resetLoginCount(Number(b.dataset.resetLogin))));
+    renderLoginStatsPage();
     setMsg($("lsMsg"), "");
   } catch (e) { setMsg($("lsMsg"), e.message, false); }
 }
@@ -21855,7 +21866,7 @@ async function resetLoginCount(id) {
   if (!confirm("Xóa toàn bộ lượt đăng nhập của \"" + r.ho_ten + " (" + r.username + ")\" trong " + monthLabel(month) + "? Số lần đăng nhập sẽ về 0.")) return;
   try {
     const d = await api("/api/login-stats/reset", { method: "POST", body: JSON.stringify({ user_id: id, month }) });
-    await loadLoginStats();
+    await loadLoginStats(true);
     setMsg($("lsMsg"), "Đã reset số lần đăng nhập của " + r.ho_ten + " (" + r.username + ") trong " + monthLabel(month) + " (đã xóa " + (d.deleted || 0) + " lượt).", true);
   } catch (e) { setMsg($("lsMsg"), e.message, false); }
 }
