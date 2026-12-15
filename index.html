@@ -460,6 +460,8 @@
 #appRoot .modal.wide {max-width:920px}
 #appRoot .panel-head {position:sticky;top:76px;z-index:40;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--bg);padding:8px 2px}
 #appRoot .panel-head h2 {margin:0}
+#appRoot .dash-head {display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#appRoot .dash-head h2 {margin:0}
 #appRoot #khDetailBody table.data td:first-child {white-space:nowrap;overflow-wrap:normal;word-break:normal;min-width:150px}
 #appRoot #kcDetailBody table.data td:first-child {white-space:nowrap;overflow-wrap:normal;word-break:normal;min-width:150px}
 #appRoot #ktDetailBody table.data td:first-child {white-space:nowrap;overflow-wrap:normal;word-break:normal;min-width:150px}
@@ -1603,7 +1605,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
 
         <!-- DASHBOARD BAN HANG -->
         <section class="panel hidden" id="panel-salesdash">
-          <h2>🛒 Dashboard KBH</h2>
+          <div class="dash-head"><h2>🛒 Dashboard KBH</h2><button class="btn blue dash-gsync hidden" type="button" data-dash="kbh">🔄 Đồng bộ dữ liệu Google Sheet</button></div>
           <div class="card" id="ovEvalCard">
             <h3>📋 Đánh giá nhanh <span class="sec-sub" id="ovEvalPeriod"></span></h3>
             <div id="ovEval"><p class="muted">Chưa có dữ liệu để đánh giá.</p></div>
@@ -1754,7 +1756,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
 
         <!-- QUAN LY DON VI -->
                 <section class="panel hidden" id="panel-mobile">
-          <h2>📱 Dashboard TTCSKH</h2>
+          <div class="dash-head"><h2>📱 Dashboard TTCSKH</h2><button class="btn blue dash-gsync hidden" type="button" data-dash="ttcskh">🔄 Đồng bộ dữ liệu Google Sheet</button></div>
           <div class="card" id="mobEvalCard">
             <h3>📋 Đánh giá nhanh <span class="sec-sub" id="mobEvalPeriod"></span></h3>
             <div id="mobEval"><p class="muted">Chưa có dữ liệu để đánh giá.</p></div>
@@ -1825,7 +1827,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
         </section>
 
         <section class="panel hidden" id="panel-ptm">
-          <h2>📈 Dashboard di động PTM</h2>
+          <div class="dash-head"><h2>📈 Dashboard di động PTM</h2><button class="btn blue dash-gsync hidden" type="button" data-dash="ptm">🔄 Đồng bộ dữ liệu Google Sheet</button></div>
           <div class="card" id="ptmEvalCard">
             <h3>📋 Đánh giá nhanh <span class="sec-sub" id="ptmEvalPeriod"></span></h3>
             <div id="ptmEval"><p class="muted">Chưa có dữ liệu để đánh giá.</p></div>
@@ -2533,7 +2535,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
         <section class="panel hidden" id="panel-tudien">
           <h2>📖 Từ điển chỉ tiêu</h2>
           <p class="desc">Toàn bộ nguyên tắc map số liệu, ghi nhận sản lượng và doanh thu đang áp dụng trên các Dashboard và báo cáo. Chỉ tài khoản admin/subadmin xem được mục này. Khi có điều chỉnh chỉ tiêu hay thêm tiêu chí đánh giá mới ở module nào, Yuki cập nhật luôn tại đây.</p>
-          <p class="desc muted" id="tdUpdated">Cập nhật lần cuối: 11/12/2026 — giới hạn upload file thống nhất tối đa 10MB/file (ảnh hồ sơ KH, ảnh chăm sóc, ảnh gói cước, mẫu phiếu); biểu P04 chỉ import dòng có 'Loại thuê bao (tháng)' = PTM (dòng khác PTM bị bỏ qua; file thiếu cột này thì báo lỗi); icon trạm BTS đổi thành tháp phát sóng (tháp lưới + quả cầu + sóng 2 bên, màu trắng trên ô vuông màu trạng thái); menu dưới điện thoại đổi thành PTM / KBH / TTCSKH / Hồ sơ KH / Menu; trên điện thoại ẩn 2 module "Quản lý dữ liệu đầu vào" và "Thư viện biểu mẫu" (chỉ ẩn trên điện thoại, máy tính vẫn đủ); popup trạm BTS thêm nút 🧭 Dẫn đường (như popup điểm bán); dòng đếm trạm BTS hiện số trạm đang thấy sau lọc ("hiển thị Z / tổng Y trạm") thay vì chỉ tổng đã tải; đổi form Hồ sơ đề nghị gán WL MyVNPT (bỏ SĐT đơn lẻ/họ tên TB/CCCD/ngày hòa mạng + ảnh CCBS; thêm họ tên + mã HRM NVKD đề nghị, danh sách số cách nhau bằng dấu phẩy, nội dung cam kết mới); sửa lỗi lọc đơn vị làm trạm BTS không hiện (gọi chMapUnitSet() không truyền id); thêm module trạm BTS: import 5.13 danh sách trạm + 5.14 lưu lượng 3G/4G/5G, lớp trạm BTS trên bản đồ kênh bán (icon 📡 xanh/đỏ/xám), tham số + đánh giá trạm lưu lượng thấp (ngưỡng mặc định 100 GB/tháng, kiểu 1/3/6/12 tháng) + xuất Excel trạm thấp; tăng độ đậm màu nền xã lên 100% + hộp công cụ BTS báo rõ khi chưa có dữ liệu hoặc worker cũ (08/12/2026). Trước đó: thêm mục Hồ sơ đề nghị gán WL MyVNPT + đóng dấu ngày giờ cho toàn bộ ảnh hồ sơ KH (trừ ảnh truyền thông gói cước, không đóng dấu theo quyết định 08/12/2026); sửa công thức BG (tử số sl_tb_dang_ky_goi); bỏ viền tỉnh trên bản đồ kênh bán (chỉ còn ranh giới 54 xã/phường); thêm bộ lọc VNPT Khu vực theo bảng gán phường/xã + bấm lại vùng đã chọn để bỏ lọc.</p>
+          <p class="desc muted" id="tdUpdated">Cập nhật lần cuối: 15/12/2026 — thêm nút "🔄 Đồng bộ dữ liệu Google Sheet" ở góc phải tiêu đề 3 Dashboard KBH/TTCSKH/di động PTM (chỉ admin/subadmin thấy; bấm là đồng bộ toàn bộ món đã cấu hình như nút ở mục 5.10, theo tháng đang chọn trên Dashboard, xong tự tải lại số liệu); giới hạn upload file thống nhất tối đa 10MB/file (ảnh hồ sơ KH, ảnh chăm sóc, ảnh gói cước, mẫu phiếu); biểu P04 chỉ import dòng có 'Loại thuê bao (tháng)' = PTM (dòng khác PTM bị bỏ qua; file thiếu cột này thì báo lỗi); icon trạm BTS đổi thành tháp phát sóng (tháp lưới + quả cầu + sóng 2 bên, màu trắng trên ô vuông màu trạng thái); menu dưới điện thoại đổi thành PTM / KBH / TTCSKH / Hồ sơ KH / Menu; trên điện thoại ẩn 2 module "Quản lý dữ liệu đầu vào" và "Thư viện biểu mẫu" (chỉ ẩn trên điện thoại, máy tính vẫn đủ); popup trạm BTS thêm nút 🧭 Dẫn đường (như popup điểm bán); dòng đếm trạm BTS hiện số trạm đang thấy sau lọc ("hiển thị Z / tổng Y trạm") thay vì chỉ tổng đã tải; đổi form Hồ sơ đề nghị gán WL MyVNPT (bỏ SĐT đơn lẻ/họ tên TB/CCCD/ngày hòa mạng + ảnh CCBS; thêm họ tên + mã HRM NVKD đề nghị, danh sách số cách nhau bằng dấu phẩy, nội dung cam kết mới); sửa lỗi lọc đơn vị làm trạm BTS không hiện (gọi chMapUnitSet() không truyền id); thêm module trạm BTS: import 5.13 danh sách trạm + 5.14 lưu lượng 3G/4G/5G, lớp trạm BTS trên bản đồ kênh bán (icon 📡 xanh/đỏ/xám), tham số + đánh giá trạm lưu lượng thấp (ngưỡng mặc định 100 GB/tháng, kiểu 1/3/6/12 tháng) + xuất Excel trạm thấp; tăng độ đậm màu nền xã lên 100% + hộp công cụ BTS báo rõ khi chưa có dữ liệu hoặc worker cũ (08/12/2026). Trước đó: thêm mục Hồ sơ đề nghị gán WL MyVNPT + đóng dấu ngày giờ cho toàn bộ ảnh hồ sơ KH (trừ ảnh truyền thông gói cước, không đóng dấu theo quyết định 08/12/2026); sửa công thức BG (tử số sl_tb_dang_ky_goi); bỏ viền tỉnh trên bản đồ kênh bán (chỉ còn ranh giới 54 xã/phường); thêm bộ lọc VNPT Khu vực theo bảng gán phường/xã + bấm lại vùng đã chọn để bỏ lọc.</p>
           <div class="card" style="margin-bottom:14px">
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
               <div style="flex:1 1 260px;min-width:0"><label>Xem nguyên tắc tại module</label>
@@ -2699,7 +2701,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
               <li><b>BRIS (5.12):</b> 3 biểu P01 trả trước (70 cột) / P03 trả sau (61 cột) / P04 TB mua gói (37 cột); tự tìm hàng tiêu đề trong 12 hàng đầu (neo cột Số TB/Thuê bao); map theo tên, giữ phần trong ngoặc để phân biệt 2 cột "Loại thuê bao (tháng)/(Năm)"; dòng thiếu SĐT bị bỏ. Riêng P04: chỉ import dòng có 'Loại thuê bao (tháng)' = PTM (dòng khác PTM bị bỏ qua; file thiếu cột này thì báo lỗi). P01 có 2 cột "Chu kỳ gói" trùng nội dung — lấy cột đầu, cột sau báo trong dup_headers.</li>
               <li><b>Danh sách trạm BTS (5.13):</b> bảng BTS_MMYYYY (16 cột: HUYEN_THI, DIA_BAN, MA_CSHT, SITE_NAME, 54 Phường xã, Long, Lat, BTS_ID, PROVINCE_NAME, DISTRICT_NAME, PRECINCT_NAME, ADDRESS, LAC, BTS_NAME, NE_TYPE, STAFF_CODE); tự tìm hàng tiêu đề trong 12 hàng đầu (neo cột MA_CSHT); map cột theo tên chính xác; dòng thiếu MA_CSHT bị bỏ + đếm; xem trước hiện 10 dòng đầu + tổng dòng, dòng bị bỏ, số trạm khác nhau (theo MA_CSHT). 1 MA_CSHT = 1 trạm vật lý; mỗi dòng là 1 NE/cell của trạm đó (NE_TYPE: 2G/3G/4G/5G). 3 chế độ import + khóa bảng như các mục khác.</li>
               <li><b>Lưu lượng trạm BTS (5.14):</b> 3 bảng theo loại: BTS_LL3G_MMYYYY (Thời gian, Node B, Hãng, Nhóm trạm, RNC, CS_Total Traffic [Erl], PS_Total Traffic [GB], Mã CSHT, Longtitude, Latitude) / BTS_LL4G_MMYYYY (Thời gian, ENODEB_NAME, Hãng, Nhóm trạm, RNC, 4G PS_Total Traffic [GB], VOLTE_TRAFFIC_ERL, Mã CSHT, Longtitude, Latitude) / BTS_LL5G_MMYYYY (Thời gian, GNODEB_NAME, Hãng, Nhóm trạm, RNC, UL Traffic Volume (GB), DL Traffic Volume (GB), Traffic Volume (GB), Mã CSHT, Longtitude, Latitude); map cột theo tên đã chuẩn hóa (bỏ dấu, bỏ khoảng trắng, không phân biệt hoa/thường); xem trước báo trước cột nào chưa tìm thấy (theo tên hiển thị); dòng thiếu Mã CSHT bị bỏ + đếm. 3 chế độ import + khóa bảng như các mục khác.</li>
-              <li><b>Đồng bộ Google Sheet (5.10):</b> 12 món (SMCS, TNTTTB, 9 loại TTCSKH, CSKBH — chưa có BRIS); mỗi món cấu hình riêng (link sheet công khai + gid + vùng dữ liệu); xem trước bắt buộc; đồng bộ = THAY THẾ toàn bộ bảng của tháng đã chọn (mặc định tháng hiện tại, không chọn được tháng tương lai).</li>
+              <li><b>Đồng bộ Google Sheet (5.10):</b> 12 món (SMCS, TNTTTB, 9 loại TTCSKH, CSKBH — chưa có BRIS); mỗi món cấu hình riêng (link sheet công khai + gid + vùng dữ liệu); xem trước bắt buộc; đồng bộ = THAY THẾ toàn bộ bảng của tháng đã chọn (mặc định tháng hiện tại, không chọn được tháng tương lai). Từ 15/12/2026: góc phải tiêu đề 3 Dashboard (KBH/TTCSKH/di động PTM) có nút "🔄 Đồng bộ dữ liệu Google Sheet" — chỉ admin/subadmin nhìn thấy; bấm nút thực hiện đồng bộ toàn bộ các món đã cấu hình giống hệt nút ở mục 5.10, theo tháng đang chọn trên Dashboard đó (bảng đã khóa thì món đó báo lỗi, không đồng bộ), đồng bộ xong tự tải lại số liệu Dashboard.</li>
             </ul>
           </div>
         </section>
@@ -12203,6 +12205,9 @@ function refreshAuthUI() {
       }
       b.classList.toggle("hidden", !show);
     });
+    // Nut "Dong bo du lieu Google Sheet" tren 3 Dashboard (KBH/TTCSKH/PTM):
+    // chi admin/subadmin moi thay (may chu cung chi cho 2 vai tro nay dong bo).
+    document.querySelectorAll(".dash-gsync").forEach((b) => b.classList.toggle("hidden", !(me.role === "admin" || me.role === "subadmin")));
     // An ca nhom neu moi muc con trong nhom deu bi an (phan quyen)
     document.querySelectorAll(".nav-group").forEach((g) => {
       const anyVisible = [...g.querySelectorAll(".nav-btn")].some((b) => !b.classList.contains("hidden"));
@@ -17123,6 +17128,53 @@ $("gsheetSyncAllBtn").addEventListener("click", async () => {
     await loadGsheet();
   } catch (e) { setMsg(msg, e.message, false); }
 });
+
+/* ---- Nut dong bo Google Sheet tren 3 Dashboard (chi admin/subadmin) ----
+   Giong het nut "Dong bo du lieu tu Google Sheet" o muc 5.10: dong bo TOAN BO
+   cac mon da cau hinh (12 mon), theo thang dang chon tren Dashboard do. */
+const DASH_GSYNC = {
+  kbh: { label: "Dashboard KBH", monthId: "salesMonth", reloadBtn: "salesBtn" },
+  ttcskh: { label: "Dashboard TTCSKH", monthId: "mobMonth", reloadBtn: "mobBtn" },
+  ptm: { label: "Dashboard di động PTM", monthId: "ptmMonth", reloadBtn: "ptmBtn" },
+};
+async function dashGsync(btn) {
+  const cfg = DASH_GSYNC[btn.dataset.dash];
+  if (!cfg) return;
+  let msg = btn.parentElement.nextElementSibling;
+  if (!msg || !msg.classList.contains("dash-gsync-msg")) {
+    msg = document.createElement("div");
+    msg.className = "dash-gsync-msg";
+    msg.style.marginTop = "8px";
+    btn.parentElement.after(msg);
+  }
+  const month = ($(cfg.monthId).value || gsheetCurMonth()).trim();
+  const mm = month.split("-");
+  const monthFmt = mm.length === 2 ? mm[1] + "/" + mm[0] : month;
+  btn.disabled = true;
+  try {
+    setMsg(msg, "Đang kiểm tra cấu hình đồng bộ Google Sheet…");
+    const d = await api("/api/gsheet/config?thang=" + encodeURIComponent(month));
+    const configured = (d.items || []).filter((x) => x.config && x.config.sheet_url);
+    if (!configured.length) {
+      setMsg(msg, "Chưa có món nào được cấu hình link Google Sheet — cấu hình ở mục 5.10 Đồng bộ Google Sheet trước.", false);
+      return;
+    }
+    const locked = configured.filter((x) => x.locked).map((x) => x.key);
+    let ask = "Đồng bộ " + configured.length + " món đã cấu hình — mỗi bảng tháng " + monthFmt + " sẽ bị THAY THẾ TOÀN BỘ bằng dữ liệu mới từ Google Sheet.";
+    if (locked.length) ask += "\nLưu ý: bảng tháng " + monthFmt + " của " + locked.join(", ") + " đã bị khóa nên các món này sẽ không đồng bộ được.";
+    ask += "\nTiếp tục?";
+    if (!confirm(ask)) { setMsg(msg, "Đã hủy đồng bộ."); return; }
+    setMsg(msg, "Đang đồng bộ " + configured.length + " món…");
+    const r = await api("/api/gsheet/sync-all", { method: "POST", body: JSON.stringify({ thang: month }) });
+    const results = r.results || [];
+    const okN = results.filter((x) => x.ok).length;
+    const lines = results.filter((x) => !x.skipped).map((x) => x.ok ? "✅ " + x.key + ": " + fmtInt(x.inserted) + " dòng" : "❌ " + x.key + ": " + (x.error || "lỗi"));
+    setMsg(msg, "Đồng bộ Google Sheet tháng " + monthFmt + " xong " + okN + "/" + results.length + " món — " + lines.join(" · "), okN === results.length);
+    if (okN > 0) $(cfg.reloadBtn).click();
+  } catch (e) { setMsg(msg, e.message, false); }
+  finally { btn.disabled = false; }
+}
+document.querySelectorAll(".dash-gsync").forEach((b) => b.addEventListener("click", () => dashGsync(b)));
 
 /* ---- Import danh sach kenh ban / CBCNV theo thang ---- */
 // Truong chuan + tu khoa nhan dien cot Excel (chuan hoa: thuong, khong dau, chi giu a-z0-9)
