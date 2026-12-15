@@ -17138,6 +17138,19 @@ const DASH_GSYNC = {
   ttcskh: { label: "Dashboard TTCSKH", monthId: "mobMonth", reloadBtn: "mobBtn" },
   ptm: { label: "Dashboard di động PTM", monthId: "ptmMonth", reloadBtn: "ptmBtn" },
 };
+// Thong bao ket qua dong bo kieu flash: hien vai giay roi tu mo dan va an di.
+function dashGsyncFlash(msg, text, ok, ms) {
+  clearTimeout(msg._flashTimer);
+  msg.style.display = "";
+  msg.style.transition = "";
+  msg.style.opacity = "1";
+  setMsg(msg, text, ok);
+  msg._flashTimer = setTimeout(() => {
+    msg.style.transition = "opacity .5s";
+    msg.style.opacity = "0";
+    setTimeout(() => { msg.style.display = "none"; msg.style.transition = ""; }, 550);
+  }, ms || 6000);
+}
 async function dashGsync(btn) {
   const cfg = DASH_GSYNC[btn.dataset.dash];
   if (!cfg) return;
@@ -17148,6 +17161,10 @@ async function dashGsync(btn) {
     msg.style.marginTop = "8px";
     btn.parentElement.after(msg);
   }
+  clearTimeout(msg._flashTimer);
+  msg.style.display = "";
+  msg.style.transition = "";
+  msg.style.opacity = "1";
   const month = ($(cfg.monthId).value || gsheetCurMonth()).trim();
   const mm = month.split("-");
   const monthFmt = mm.length === 2 ? mm[1] + "/" + mm[0] : month;
@@ -17157,22 +17174,23 @@ async function dashGsync(btn) {
     const d = await api("/api/gsheet/config?thang=" + encodeURIComponent(month));
     const configured = (d.items || []).filter((x) => x.config && x.config.sheet_url);
     if (!configured.length) {
-      setMsg(msg, "Chưa có món nào được cấu hình link Google Sheet — cấu hình ở mục 5.10 Đồng bộ Google Sheet trước.", false);
+      dashGsyncFlash(msg, "Chưa có món nào được cấu hình link Google Sheet — cấu hình ở mục 5.10 Đồng bộ Google Sheet trước.", false, 10000);
       return;
     }
     const locked = configured.filter((x) => x.locked).map((x) => x.key);
     let ask = "Đồng bộ " + configured.length + " món đã cấu hình — mỗi bảng tháng " + monthFmt + " sẽ bị THAY THẾ TOÀN BỘ bằng dữ liệu mới từ Google Sheet.";
     if (locked.length) ask += "\nLưu ý: bảng tháng " + monthFmt + " của " + locked.join(", ") + " đã bị khóa nên các món này sẽ không đồng bộ được.";
     ask += "\nTiếp tục?";
-    if (!confirm(ask)) { setMsg(msg, "Đã hủy đồng bộ."); return; }
+    if (!confirm(ask)) { dashGsyncFlash(msg, "Đã hủy đồng bộ.", true, 3000); return; }
     setMsg(msg, "Đang đồng bộ " + configured.length + " món…");
     const r = await api("/api/gsheet/sync-all", { method: "POST", body: JSON.stringify({ thang: month }) });
     const results = r.results || [];
     const okN = results.filter((x) => x.ok).length;
     const lines = results.filter((x) => !x.skipped).map((x) => x.ok ? "✅ " + x.key + ": " + fmtInt(x.inserted) + " dòng" : "❌ " + x.key + ": " + (x.error || "lỗi"));
-    setMsg(msg, "Đồng bộ Google Sheet tháng " + monthFmt + " xong " + okN + "/" + results.length + " món — " + lines.join(" · "), okN === results.length);
+    const failN = results.filter((x) => !x.ok && !x.skipped).length;
+    dashGsyncFlash(msg, "Đồng bộ Google Sheet tháng " + monthFmt + " xong " + okN + "/" + results.length + " món — " + lines.join(" · "), failN === 0, failN === 0 ? 6000 : 15000);
     if (okN > 0) $(cfg.reloadBtn).click();
-  } catch (e) { setMsg(msg, e.message, false); }
+  } catch (e) { dashGsyncFlash(msg, e.message, false, 15000); }
   finally { btn.disabled = false; }
 }
 document.querySelectorAll(".dash-gsync").forEach((b) => b.addEventListener("click", () => dashGsync(b)));
