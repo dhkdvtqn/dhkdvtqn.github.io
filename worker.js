@@ -367,6 +367,93 @@ const LEGACY_SCHEMAS = {
     trans_col: "ma_giao_dich", status_col: "trang_thai", reason_col: "nguyen_nhan_loi", key_col: "", kenh_col: "",
   },
 };
+
+// Mau 47 cot TNTTTB (22/12/2026, anh Tuan): dung thu tu file goc
+// "Danh sach don hang" (sheet DanhSach). Key cua 15 cot cu giu nguyen
+// (ma_don_hang, loai_don, nhom_san_pham, san_pham, sdt_mua, loai_sim,
+// ma_ctv_dai_ly, ten_ctv_dai_ly, vai_tro, sdt_kenh_ban, gia_tien_vnd,
+// ngay_tao_dh, ngay_dh_thanh_cong, pbh, ma_hrm_ctv_dai_ly) de bang thang
+// cu va cac cot vai tro sales_* khong lech. Label ghi dung tieu de file
+// goc (ke ca "Sdt KH" viet thuong d, "Trans_id", "TINH_QL_KH",
+// "To chuc/chuoi") vi frontend map cot theo label (normHeader chi ha
+// chu thuong + gon khoang trang, khong bo dau).
+const TNTTTB_COLUMNS_47 = [
+  { key: "stt", label: "STT", type: "number" },
+  { key: "ma_lo", label: "Mã lô", type: "text" },
+  { key: "ma_don_hang", label: "Mã đơn hàng", type: "text" },
+  { key: "loai_don", label: "Loại đơn", type: "text" },
+  { key: "loai_kenh", label: "Loại kênh", type: "text" },
+  { key: "ma_dhsxkd", label: "Mã ĐHSXKD", type: "text" },
+  { key: "trans_id", label: "Trans_id", type: "text" },
+  { key: "nhom_san_pham", label: "Nhóm sản phẩm", type: "text" },
+  { key: "san_pham", label: "Sản phẩm", type: "text" },
+  { key: "sdt_mua", label: "SĐT mua", type: "text" },
+  { key: "loai_sim", label: "Loại SIM", type: "text" },
+  { key: "ma_ctv_dai_ly", label: "Mã CTV/Đại lý", type: "text" },
+  { key: "ma_hrm_ctv_dai_ly", label: "Mã HRM CTV/Đại lý", type: "text" },
+  { key: "ten_ctv_dai_ly", label: "Tên CTV/Đại lý", type: "text" },
+  { key: "vai_tro", label: "Vai trò", type: "text" },
+  { key: "sdt_kenh_ban", label: "SĐT kênh bán", type: "text" },
+  { key: "ten_doanh_nghiep", label: "Tên doanh nghiệp", type: "text" },
+  { key: "mst", label: "MST", type: "text" },
+  { key: "don_vi", label: "Đơn vị", type: "text" },
+  { key: "pbh", label: "PBH", type: "text" },
+  { key: "to_chuc_chuoi", label: "Tổ chức/chuỗi", type: "text" },
+  { key: "ten_kh", label: "Tên KH", type: "text" },
+  { key: "sdt_kh", label: "Sđt KH", type: "text" },
+  { key: "dia_chi_kh", label: "Địa chỉ KH", type: "text" },
+  { key: "gia_tien_vnd", label: "Giá tiền (VNĐ)", type: "money" },
+  { key: "ngay_tao_dh", label: "Ngày tạo ĐH", type: "date" },
+  { key: "ngay_dh_thanh_cong", label: "Ngày ĐH thành công", type: "date" },
+  { key: "trang_thai", label: "Trạng thái", type: "text" },
+  { key: "thu_lao_tam_tinh", label: "Thù lao tạm tính (VNĐ)", type: "money" },
+  { key: "thu_lao_thuc_tra", label: "Thù lao thực trả (VNĐ)", type: "money" },
+  { key: "nguyen_nhan_khong_tinh_thu_lao", label: "Nguyên nhân không tính thù lao", type: "text" },
+  { key: "ly_do_that_bai", label: "Lý do thất bại", type: "text" },
+  { key: "ma_nvkd_ho_tro", label: "Mã NVKD hỗ trợ", type: "text" },
+  { key: "ho_ten_nvkd_ho_tro", label: "Họ tên NVKD hỗ trợ", type: "text" },
+  { key: "sdt_nvkd_ho_tro", label: "SĐT NVKD hỗ trợ", type: "text" },
+  { key: "don_vi_nvkd_ho_tro", label: "Đơn vị của NVKD hỗ trợ", type: "text" },
+  { key: "loai_hinh_thue_bao", label: "Loại hình thuê bao", type: "text" },
+  { key: "tien_hoa_mang", label: "Tiền hòa mạng", type: "money" },
+  { key: "tien_sim", label: "Tiền sim", type: "money" },
+  { key: "tien_goi", label: "Tiền gói", type: "money" },
+  { key: "chu_ky_goi", label: "Chu kỳ gói", type: "text" },
+  { key: "request_id", label: "Request id", type: "text" },
+  { key: "ma_nv_khoi_tao_sim", label: "Mã NV khởi tạo SIM", type: "text" },
+  { key: "ma_nvsc", label: "Mã NVSC", type: "text" },
+  { key: "ho_ten_nvsc", label: "Họ tên NVSC", type: "text" },
+  { key: "sdt_nvsc", label: "SĐT NVSC", type: "text" },
+  { key: "tinh_ql_kh", label: "TINH_QL_KH", type: "text" },
+];
+// Doanh thu truoc thue cua 1 dong ban hang, lam tron tung dong.
+// - Loai san_luong (TNTTTB) va bang thang co DU 2 cot tien_hoa_mang +
+//   tien_goi (mau 47 cot tu 22/12/2026): (Tien hoa mang + Tien goi) / 1,1,
+//   KHONG tinh Tien sim, khong lay Gia tien (gia_tien_vnd = hoa mang +
+//   sim + goi). Bang chi co 1 trong 2 cot tien moi thi khong dung cong
+//   thuc moi (thieu du lieu, tranh tinh thieu).
+// - Con lai (SMCS loai doanh_thu, va bang TNTTTB thang cu mau 15 cot chua
+//   co 2 cot tien moi): cot gia da cau hinh (sales_price_col) / 1,1 nhu
+//   truoc — so lich su thang cu khong ve 0; muon thang cu dung cong thuc
+//   moi thi import lai thang do (Thay the) bang file goc 47 cot.
+// Tra null khi bang khong co cot nao de tinh doanh thu (chi dem san luong).
+function salesRevenueOf(t, r, cn, qty) {
+  if (t.sales_kind === "san_luong" && cn.has("tien_hoa_mang") && cn.has("tien_goi")) {
+    return Math.round((toNumber(r.tien_hoa_mang) + toNumber(r.tien_goi)) / 1.1 * qty);
+  }
+  if (t.sales_price_col && cn.has(t.sales_price_col)) {
+    return Math.round(toNumber(r[t.sales_price_col]) / 1.1 * qty);
+  }
+  return null;
+}
+// Loai san_luong co phai nguon doanh thu khong (o cap loai du lieu):
+// co cot gia da cau hinh, hoac la TNTTTB (doanh thu tu 2 cot tien moi ke
+// ca khi admin xoa cot gia o muc 5.6). Bang thang cu the nao khong co cot
+// tinh doanh thu thi salesRevenueOf tra null va dong do chi dem san luong.
+function salesTypeHasRevenue(t) {
+  if (t.sales_kind === "san_luong") return !!t.sales_price_col || t.code === "TNTTTB";
+  return !!t.sales_price_col;
+}
 async function ensureTypes(env) {
   await env.DB.prepare(
     "CREATE TABLE IF NOT EXISTS loai_du_lieu (" +
@@ -430,6 +517,45 @@ async function ensureTypes(env) {
       }
     }
   }
+  // Nang cap MOT LAN cau hinh TNTTTB len mau 47 cot (22/12/2026). TNTTTB
+  // la loai admin tu tao (builtin=0) nen vong dong bo builtin o tren
+  // khong cham toi. Dieu kien kich hoat (idempotent, khong ghi de sua
+  // tay sau nay):
+  // - Chi chay khi chua co moc app_config 'tntttb_47col_migrated_v1'.
+  //   Da co moc thi khong bao gio sua columns_json TNTTTB nua, ke ca khi
+  //   anh sua tay o muc 5.6 (xoa/them/doi cot) — sua tay duoc giu nguyen.
+  // - Chua co loai TNTTTB thi khong ghi moc (tao loai sau van duoc nang).
+  // - Da du 47 key cua mau thi chi ghi moc, khong sua gi.
+  // - Thieu cot va moi cot hien co deu thuoc mau 47 (vd mau cu 15 cot):
+  //   thay columns_json bang dung 47 cot theo thu tu file goc.
+  // - Thieu cot nhung co cot tu tao ngoai mau: giu nguyen cac cot hien
+  //   co (thu tu + label + type), chi bo sung cac cot mau con thieu vao
+  //   cuoi — khong pha cau hinh anh da tu sua truoc khi nang cap.
+  // Chi sua columns_json; giu nguyen moi sales_*_col va cot vai tro khac.
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS app_config (key TEXT PRIMARY KEY, value TEXT)").run();
+    const marker = await env.DB.prepare("SELECT value FROM app_config WHERE key = 'tntttb_47col_migrated_v1'").first();
+    if (!marker) {
+      const cur = await env.DB.prepare("SELECT id, columns_json FROM loai_du_lieu WHERE code = 'TNTTTB'").first();
+      if (cur) {
+        let cols = [];
+        try { cols = JSON.parse(cur.columns_json || "[]"); } catch (e) { cols = null; }
+        if (Array.isArray(cols)) {
+          const have = new Set(cols.map((c) => c && c.key).filter(Boolean));
+          const missing = TNTTTB_COLUMNS_47.filter((c) => !have.has(c.key));
+          if (missing.length) {
+            const tplKeys = new Set(TNTTTB_COLUMNS_47.map((c) => c.key));
+            const allKnown = cols.every((c) => c && tplKeys.has(c.key));
+            const next = allKnown ? TNTTTB_COLUMNS_47 : cols.concat(missing);
+            await env.DB.prepare("UPDATE loai_du_lieu SET columns_json = ? WHERE id = ?")
+              .bind(JSON.stringify(next), cur.id).run();
+          }
+          await env.DB.prepare("INSERT INTO app_config (key, value) VALUES ('tntttb_47col_migrated_v1', ?) ON CONFLICT(key) DO NOTHING")
+            .bind(saigonNow()).run();
+        }
+      }
+    }
+  } catch (e) { /* nang cap that bai thi lan goi sau thu lai, khong chan API */ }
 }
 async function getDataTypes(env) {
   await ensureTypes(env);
@@ -498,7 +624,9 @@ async function buildPosCodeMap(env, posByEload, normE, monthKey) {
 // Tong hop doanh thu + san luong theo diem ban cho 1 thang — CUNG QUY TAC nhu
 // /api/sales-overview (Eload truoc, fallback ma kenh qua bang kenh_ban thang
 // do; san luong chi tu loai san_luong co loai_don du + Vai tro DUQ; doanh thu
-// gia_tien_vnd / 1,1 lam tron tung giao dich; dong "Dang ky khong thanh cong"
+// TNTTTB mau 47 cot = (tien_hoa_mang + tien_goi) / 1,1, bang cu mau 15 cot
+// va SMCS = cot gia / 1,1, lam tron tung dong (salesRevenueOf); dong
+// "Dang ky khong thanh cong"
 // bi loai), phuc vu popup Ban do kenh ban. Tra ve Map: eload chuan hoa ->
 // { subs, revenue }.
 async function monthPosSales(env, mk) {
@@ -518,7 +646,7 @@ async function monthPosSales(env, mk) {
     const needPrice = t.sales_kind !== "san_luong";
     const isSubsSrc = t.sales_kind === "san_luong";
     const isRevSrc = !isSubsSrc;
-    const isSubsRevSrc = isSubsSrc && !!t.sales_price_col;
+    const isSubsRevSrc = isSubsSrc && salesTypeHasRevenue(t);
     const needCols = [t.sales_unit_col, t.sales_eload_col];
     if (t.sales_price_col && needPrice) needCols.push(t.sales_price_col);
     if (t.sales_qty_col) needCols.push(t.sales_qty_col);
@@ -554,12 +682,11 @@ async function monthPosSales(env, mk) {
         }
         let isDuqRow = true;
         if (isSubsSrc && vaiTroCol) isDuqRow = normLoaiKenh(r[vaiTroCol]) === "DUQ";
-        const price = toNumber(r[t.sales_price_col]);
         let qty = t.sales_qty_col ? toNumber(r[t.sales_qty_col]) : 0;
         if (!qty || qty <= 0) qty = 1;
         const subAdd = isSubsSrc && isDuqRow ? qty : 0;
-        const hasPriceCol = t.sales_price_col && cn.has(t.sales_price_col);
-        const revAdd = ((isRevSrc && needPrice) || (isSubsRevSrc && isDuqRow && hasPriceCol)) ? Math.round(price / 1.1 * qty) : 0;
+        const revOf = salesRevenueOf(t, r, cn, qty);
+        const revAdd = ((isRevSrc && needPrice) || (isSubsRevSrc && isDuqRow)) && revOf !== null ? revOf : 0;
         if (!subAdd && !revAdd) continue;
         const a = out.get(e) || { subs: 0, revenue: 0 };
         a.subs += subAdd; a.revenue += revAdd;
@@ -3430,9 +3557,43 @@ export default {
         catch (e) { throw gsheetErr(e.message, 422); }
         const columns = target.columns.map((c) => [c.key, c.type]);
         const colNames = columns.map(([n]) => n);
-        const map = (cfg.col_map && typeof cfg.col_map === "object" && Object.keys(cfg.col_map).length)
-          ? cfg.col_map
+        let map = (cfg.col_map && typeof cfg.col_map === "object" && Object.keys(cfg.col_map).length)
+          ? { ...cfg.col_map }
           : suggestGsheetMap(ranged.headers, target.columns.map((c) => [c.key, c.type, c.label]));
+        // Rieng TNTTTB: map da luu tu mau cot cu (15 cot, vi tri cot
+        // theo mau cu) lech vi tri so voi sheet mau moi 47 cot va chua
+        // co 2 cot tien. Khi map da luu CHUA bao gom tien_hoa_mang +
+        // tien_goi thi tieu de sheet khop dung ten cot DB/nhan cot
+        // thang (goi y theo tieu de), map da luu chi lap vi tri/cot DB
+        // ma tieu de khong khop duoc — tranh map cu chi sai cot
+        // (sdt_kenh_ban tro vao cot SDT mua) lam dong khong gan duoc
+        // diem ban. Map da luu da du 2 cot tien (admin map tay theo
+        // mau moi) va cac mon khac: giu nguyen map da luu nhu truoc.
+        if (key === "TNTTTB" && cfg.col_map && typeof cfg.col_map === "object" && Object.keys(cfg.col_map).length) {
+          const savedCovered = new Set(Object.values(map));
+          if (!savedCovered.has("tien_hoa_mang") || !savedCovered.has("tien_goi")) {
+            const suggested = suggestGsheetMap(ranged.headers, target.columns.map((c) => [c.key, c.type, c.label]));
+            const merged = { ...suggested };
+            const coveredDb = new Set(Object.values(merged));
+            for (const idx in map) {
+              if (merged[idx] === undefined && !coveredDb.has(map[idx])) {
+                merged[idx] = map[idx];
+                coveredDb.add(map[idx]);
+              }
+            }
+            map = merged;
+          }
+        }
+        // TNTTTB mau 47 cot: thieu map 2 cot tien thi doanh thu sau dong
+        // bo se ve 0 (bang moi co cot tien nhung rong) — chan dong bo va
+        // bao ro de admin mo rong vung/map o muc 5.10 truoc, thay vi ghi
+        // de bang thang bang du lieu thieu cot tien.
+        if (key === "TNTTTB") {
+          const covered = new Set(Object.values(map));
+          if (!covered.has("tien_hoa_mang") || !covered.has("tien_goi")) {
+            throw gsheetErr("Mon TNTTTB chua map du 2 cot 'Tien hoa mang' va 'Tien goi' (mau 47 cot tu 22/12/2026). Hay vao muc 5.10 mo rong vung du lieu den cot cuoi cua file goc va map lai 2 cot nay roi dong bo lai; chua dong bo de tranh doanh thu TNTTTB ve 0.", 422);
+          }
+        }
         // Chuyen dong sheet -> dong DB theo map (cot khong map thi bo qua,
         // cot DB khong map thi de trong); dong rong hoan toan thi bo.
         const dbRows = [];
@@ -4719,12 +4880,14 @@ function normKbKey(s) {
           const needPrice = t.sales_kind !== "san_luong";
           // Quy tac tong hop: thue bao PTM chi tu loai "san_luong"; doanh thu
           // tu loai "doanh_thu" (va loai chua phan kind co cot gia) — va tu
-          // 11/11/2026 them doanh thu tu loai "san_luong": bang TNTTTB cung
-          // co cot gia (gia_tien_vnd), cong vao doanh thu chung cua diem ban.
+          // 11/11/2026 them doanh thu tu loai "san_luong" (TNTTTB) cong vao
+          // doanh thu chung cua diem ban. Tu 22/12/2026 doanh thu TNTTTB
+          // mau 47 cot = (tien_hoa_mang + tien_goi) / 1,1 (bo tien_sim);
+          // bang cu mau 15 cot van cot gia / 1,1 (salesRevenueOf).
           const isSubsSrc = t.sales_kind === "san_luong";
           const isRevSrc = !isSubsSrc;
-          // Loai san_luong co cot gia thi cung la nguon doanh thu.
-          const isSubsRevSrc = isSubsSrc && !!t.sales_price_col;
+          // Loai san_luong la nguon doanh thu khi co cot gia hoac la TNTTTB.
+          const isSubsRevSrc = isSubsSrc && salesTypeHasRevenue(t);
           if (isSubsSrc) hasSubsSrc = true; else hasRevSrc = true;
           if (isSubsRevSrc) hasRevSrc = true;
           const needCols = [t.sales_unit_col, t.sales_eload_col];
@@ -4789,16 +4952,16 @@ function normKbKey(s) {
               // tro khac khong sinh san luong thi cung khong tinh PSSL.
               let isDuqRow = true;
               if (isSubsSrc && vaiTroCol) isDuqRow = normLoaiKenh(r[vaiTroCol]) === "DUQ";
-              const price = toNumber(r[t.sales_price_col]);
               let qty = t.sales_qty_col ? toNumber(r[t.sales_qty_col]) : 0;
               if (!qty || qty <= 0) qty = 1;
               const subAdd = isSubsSrc && isDuqRow ? qty : 0;
-              // Doanh thu tu loai san_luong (TNTTTB, cot gia_tien_vnd) chi tinh
-              // khi dong hop le nhu thue bao (loai_don day du, Vai tro DUQ) va
-              // bang co cot gia; map theo Eload truoc roi fallback ma kenh nhu
-              // tren (da doi e/pos o dau vong lap).
-              const hasPriceCol = t.sales_price_col && cn.has(t.sales_price_col);
-              const revAdd = ((isRevSrc && needPrice) || (isSubsRevSrc && isDuqRow && hasPriceCol)) ? Math.round(price / 1.1 * qty) : 0;
+              // Doanh thu tu loai san_luong (TNTTTB) chi tinh khi dong hop
+              // le nhu thue bao (loai_don day du, Vai tro DUQ) va bang co
+              // cot tinh doanh thu (2 cot tien moi, hoac cot gia o bang
+              // cu); map theo Eload truoc roi fallback ma kenh nhu tren
+              // (da doi e/pos o dau vong lap).
+              const revOf = salesRevenueOf(t, r, cn, qty);
+              const revAdd = ((isRevSrc && needPrice) || (isSubsRevSrc && isDuqRow)) && revOf !== null ? revOf : 0;
               // PSSL chi khi dong nay thuc su sinh ra san luong: co thue bao
               // moi (subAdd > 0) hoac co doanh thu > 0d (revAdd > 0).
               const hasPssl = subAdd > 0 || revAdd > 0;
@@ -5285,7 +5448,7 @@ function normKbKey(s) {
         for (const t of stypes) {
           const isSubsSrc = t.sales_kind === "san_luong";
           const needPrice = !isSubsSrc;
-          const isSubsRevSrc = isSubsSrc && !!t.sales_price_col;
+          const isSubsRevSrc = isSubsSrc && salesTypeHasRevenue(t);
           const needCols = [t.sales_unit_col, t.sales_eload_col];
           if (t.sales_price_col && needPrice) needCols.push(t.sales_price_col);
           if (t.sales_qty_col) needCols.push(t.sales_qty_col);
@@ -5299,12 +5462,15 @@ function normKbKey(s) {
             const cn = new Set(cols.map((c) => c.name));
             if (!needCols.every((c) => cn.has(c))) continue;
             // Cot goi cuoc: ten cot chua "goi" (uu tien ten_goi / goi_cuoc).
+            // Loai cot tien/chu ky (tien_goi, chu_ky_goi, gia_goi cua mau
+            // TNTTTB 47 cot) — gom theo so tien thi bieu do goi cuoc sai.
             let tblPkgCol = null;
             {
               let best = null, bestScore = -1;
               for (const c of cn) {
                 const f = normFlat(c);
                 if (!f.includes("goi")) continue;
+                if (f === "tiengoi" || f === "chukygoi" || f === "giagoi" || f.startsWith("tien")) continue;
                 const score = f.startsWith("ten") ? 3 : f === "goicuoc" ? 2 : 1;
                 if (score > bestScore) { bestScore = score; best = c; }
               }
@@ -5344,12 +5510,11 @@ function normKbKey(s) {
               }
               let isDuqRow = true;
               if (isSubsSrc && vaiTroCol) isDuqRow = normLoaiKenh(r[vaiTroCol]) === "DUQ";
-              const price = toNumber(r[t.sales_price_col]);
               let qty = t.sales_qty_col ? toNumber(r[t.sales_qty_col]) : 0;
               if (!qty || qty <= 0) qty = 1;
               const subAdd = isSubsSrc && isDuqRow ? qty : 0;
-              const hasPriceCol = t.sales_price_col && cn.has(t.sales_price_col);
-              const revAdd = ((!isSubsSrc && needPrice) || (isSubsRevSrc && isDuqRow && hasPriceCol)) ? Math.round(price / 1.1 * qty) : 0;
+              const revOf = salesRevenueOf(t, r, cn, qty);
+              const revAdd = ((!isSubsSrc && needPrice) || (isSubsRevSrc && isDuqRow)) && revOf !== null ? revOf : 0;
               if (!subAdd && !revAdd) continue;
               // Phan loai tra truoc / tra sau theo cot subtype (neu co).
               const stf = normFlat(st);
@@ -5603,10 +5768,13 @@ function normKbKey(s) {
             if (t.sales_subtype_col) stSet.add(st || "(Trống)");
             if (fKqList.length && !fKqList.includes(kq)) continue;
             if (fStList.length && !fStList.includes(st)) continue;
-            const price = toNumber(r[t.sales_price_col]);
             let qty = t.sales_qty_col ? toNumber(r[t.sales_qty_col]) : 0;
             if (!qty || qty <= 0) qty = 1;
-            const revenue = Math.round(price / 1.1 * qty);
+            // Cung cong thuc doanh thu nhu Dashboard KBH (TNTTTB mau 47
+            // cot: tien hoa mang + tien goi; bang cu/SMCS: cot gia).
+            // Dieu kien loc cua dashboard nay giu nguyen nhu truoc.
+            const revOf = salesRevenueOf(t, r, cn, qty);
+            const revenue = revOf === null ? 0 : revOf;
             if (!byMonth[mk]) byMonth[mk] = { subs: 0, revenue: 0 };
             byMonth[mk].subs += qty; byMonth[mk].revenue += revenue;
             if (!byUnit[nu]) byUnit[nu] = { name: rawU || "(Chưa xác định)", subs: 0, revenue: 0 };

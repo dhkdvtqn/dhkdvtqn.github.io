@@ -1736,7 +1736,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
           </div>
           <div class="tbl-wrap"><table class="data"><thead id="ovPosHead"></thead><tbody id="ovPosBody"><tr><td>—</td></tr></tbody></table></div>
           <div class="pager" id="ovPosPager"></div>
-          <p class="fineprint">📌 <b>Tiêu chí ghi nhận doanh thu (cột Doanh thu):</b> Doanh thu của 1 điểm bán trong kỳ đang xem = tổng doanh thu trước thuế của các giao dịch gắn với điểm bán đó, lấy từ 2 bảng dữ liệu đã import của tháng đó là bảng SMCS và bảng TNTTTB (ví dụ SMCS_112026, TNTTTB_112026). Mỗi giao dịch tính bằng giá tiền (cột gia_tien_vnd) ÷ 1,1 (trừ thuế GTGT 10%), làm tròn từng giao dịch rồi cộng lại. Giao dịch được gắn cho điểm bán theo số Eload trước; nếu số Eload không khớp thì đối chiếu mã kênh (mã kênh trên tài khoản điểm bán, rồi id_hrm / ma_kenh / iddaily trong bảng kênh bán của tháng đó); giao dịch nào không gắn được với điểm bán nào thì không tính vào đâu. Riêng bảng TNTTTB chỉ tính những dòng hợp lệ như thuê bao (cột loại đơn có giá trị và Vai trò là ĐUQ), dòng “Đăng ký không thành công” bị loại khỏi mọi số liệu. SMCS và TNTTTB là 2 luồng riêng nên không cộng trùng nhau.</p>
+          <p class="fineprint">📌 <b>Tiêu chí ghi nhận doanh thu (cột Doanh thu):</b> Doanh thu của 1 điểm bán trong kỳ đang xem = tổng doanh thu trước thuế của các giao dịch gắn với điểm bán đó, lấy từ 2 bảng dữ liệu đã import của tháng đó là bảng SMCS và bảng TNTTTB (ví dụ SMCS_112026, TNTTTB_112026). SMCS tính bằng cột giá đã cấu hình ÷ 1,1 (trừ thuế GTGT 10%) × số lượng; TNTTTB từ 22/12/2026 tính bằng ("Tiền hòa mạng" + "Tiền gói") ÷ 1,1, không tính "Tiền sim" (bảng TNTTTB tháng cũ mẫu 15 cột chưa import lại vẫn tính "Giá tiền (VNĐ)" ÷ 1,1); làm tròn từng dòng rồi cộng lại. Giao dịch được gắn cho điểm bán theo số Eload trước; nếu số Eload không khớp thì đối chiếu mã kênh (mã kênh trên tài khoản điểm bán, rồi id_hrm / ma_kenh / iddaily trong bảng kênh bán của tháng đó); giao dịch nào không gắn được với điểm bán nào thì không tính vào đâu. Riêng bảng TNTTTB chỉ tính những dòng hợp lệ như thuê bao (cột Loại đơn có giá trị và Vai trò là DUQ); TNTTTB hiện chưa cấu hình cột kết quả nên chưa lọc dòng “Đăng ký không thành công” hay theo cột Trạng thái. SMCS và TNTTTB là 2 luồng riêng nên không cộng trùng nhau.</p>
         </section>
 
         <!-- TONG HOP CS KBH THEO NV -->
@@ -2535,7 +2535,7 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
         <section class="panel hidden" id="panel-tudien">
           <h2>📖 Từ điển chỉ tiêu</h2>
           <p class="desc">Toàn bộ nguyên tắc map số liệu, ghi nhận sản lượng và doanh thu đang áp dụng trên các Dashboard và báo cáo. Chỉ tài khoản admin/subadmin xem được mục này. Khi có điều chỉnh chỉ tiêu hay thêm tiêu chí đánh giá mới ở module nào, Yuki cập nhật luôn tại đây.</p>
-          <p class="desc muted" id="tdUpdated">Cập nhật lần cuối: 15/12/2026 — thêm nút "🔄 Đồng bộ dữ liệu Google Sheet" ở góc phải tiêu đề 3 Dashboard KBH/TTCSKH/di động PTM (chỉ admin/subadmin thấy; bấm là đồng bộ toàn bộ món đã cấu hình như nút ở mục 5.10, theo tháng đang chọn trên Dashboard, xong tự tải lại số liệu); giới hạn upload file thống nhất tối đa 10MB/file (ảnh hồ sơ KH, ảnh chăm sóc, ảnh gói cước, mẫu phiếu); biểu P04 chỉ import dòng có 'Loại thuê bao (tháng)' = PTM (dòng khác PTM bị bỏ qua; file thiếu cột này thì báo lỗi); icon trạm BTS đổi thành tháp phát sóng (tháp lưới + quả cầu + sóng 2 bên, màu trắng trên ô vuông màu trạng thái); menu dưới điện thoại đổi thành PTM / KBH / TTCSKH / Hồ sơ KH / Menu; trên điện thoại ẩn 2 module "Quản lý dữ liệu đầu vào" và "Thư viện biểu mẫu" (chỉ ẩn trên điện thoại, máy tính vẫn đủ); popup trạm BTS thêm nút 🧭 Dẫn đường (như popup điểm bán); dòng đếm trạm BTS hiện số trạm đang thấy sau lọc ("hiển thị Z / tổng Y trạm") thay vì chỉ tổng đã tải; đổi form Hồ sơ đề nghị gán WL MyVNPT (bỏ SĐT đơn lẻ/họ tên TB/CCCD/ngày hòa mạng + ảnh CCBS; thêm họ tên + mã HRM NVKD đề nghị, danh sách số cách nhau bằng dấu phẩy, nội dung cam kết mới); sửa lỗi lọc đơn vị làm trạm BTS không hiện (gọi chMapUnitSet() không truyền id); thêm module trạm BTS: import 5.13 danh sách trạm + 5.14 lưu lượng 3G/4G/5G, lớp trạm BTS trên bản đồ kênh bán (icon 📡 xanh/đỏ/xám), tham số + đánh giá trạm lưu lượng thấp (ngưỡng mặc định 100 GB/tháng, kiểu 1/3/6/12 tháng) + xuất Excel trạm thấp; tăng độ đậm màu nền xã lên 100% + hộp công cụ BTS báo rõ khi chưa có dữ liệu hoặc worker cũ (08/12/2026). Trước đó: thêm mục Hồ sơ đề nghị gán WL MyVNPT + đóng dấu ngày giờ cho toàn bộ ảnh hồ sơ KH (trừ ảnh truyền thông gói cước, không đóng dấu theo quyết định 08/12/2026); sửa công thức BG (tử số sl_tb_dang_ky_goi); bỏ viền tỉnh trên bản đồ kênh bán (chỉ còn ranh giới 54 xã/phường); thêm bộ lọc VNPT Khu vực theo bảng gán phường/xã + bấm lại vùng đã chọn để bỏ lọc.</p>
+          <p class="desc muted" id="tdUpdated">Cập nhật lần cuối: 22/12/2026 — TNTTTB import đủ 47 cột của file gốc "Danh sách đơn hàng" (cấu hình loại TNTTTB tự nâng cấp một lần lên mẫu 47 cột, giữ nguyên các cột vai trò đã cấu hình); doanh thu TNTTTB = ("Tiền hòa mạng" + "Tiền gói") ÷ 1,1, không tính "Tiền sim" (bảng tháng cũ mẫu 15 cột chưa import lại vẫn tính "Giá tiền (VNĐ)" ÷ 1,1); bổ sung chi tiết công thức + cột lấy số liệu + nơi sửa khi muốn điều chỉnh cho cả 12 nhóm Từ điển. Trước đó (15/12/2026): thêm nút "🔄 Đồng bộ dữ liệu Google Sheet" ở góc phải tiêu đề 3 Dashboard KBH/TTCSKH/di động PTM (chỉ admin/subadmin thấy; bấm là đồng bộ toàn bộ món đã cấu hình như nút ở mục 5.10, theo tháng đang chọn trên Dashboard, xong tự tải lại số liệu); giới hạn upload file thống nhất tối đa 10MB/file (ảnh hồ sơ KH, ảnh chăm sóc, ảnh gói cước, mẫu phiếu); biểu P04 chỉ import dòng có 'Loại thuê bao (tháng)' = PTM (dòng khác PTM bị bỏ qua; file thiếu cột này thì báo lỗi); icon trạm BTS đổi thành tháp phát sóng (tháp lưới + quả cầu + sóng 2 bên, màu trắng trên ô vuông màu trạng thái); menu dưới điện thoại đổi thành PTM / KBH / TTCSKH / Hồ sơ KH / Menu; trên điện thoại ẩn 2 module "Quản lý dữ liệu đầu vào" và "Thư viện biểu mẫu" (chỉ ẩn trên điện thoại, máy tính vẫn đủ); popup trạm BTS thêm nút 🧭 Dẫn đường (như popup điểm bán); dòng đếm trạm BTS hiện số trạm đang thấy sau lọc ("hiển thị Z / tổng Y trạm") thay vì chỉ tổng đã tải; đổi form Hồ sơ đề nghị gán WL MyVNPT (bỏ SĐT đơn lẻ/họ tên TB/CCCD/ngày hòa mạng + ảnh CCBS; thêm họ tên + mã HRM NVKD đề nghị, danh sách số cách nhau bằng dấu phẩy, nội dung cam kết mới); sửa lỗi lọc đơn vị làm trạm BTS không hiện (gọi chMapUnitSet() không truyền id); thêm module trạm BTS: import 5.13 danh sách trạm + 5.14 lưu lượng 3G/4G/5G, lớp trạm BTS trên bản đồ kênh bán (icon 📡 xanh/đỏ/xám), tham số + đánh giá trạm lưu lượng thấp (ngưỡng mặc định 100 GB/tháng, kiểu 1/3/6/12 tháng) + xuất Excel trạm thấp; tăng độ đậm màu nền xã lên 100% + hộp công cụ BTS báo rõ khi chưa có dữ liệu hoặc worker cũ (08/12/2026). Trước đó: thêm mục Hồ sơ đề nghị gán WL MyVNPT + đóng dấu ngày giờ cho toàn bộ ảnh hồ sơ KH (trừ ảnh truyền thông gói cước, không đóng dấu theo quyết định 08/12/2026); sửa công thức BG (tử số sl_tb_dang_ky_goi); bỏ viền tỉnh trên bản đồ kênh bán (chỉ còn ranh giới 54 xã/phường); thêm bộ lọc VNPT Khu vực theo bảng gán phường/xã + bấm lại vùng đã chọn để bỏ lọc.</p>
           <div class="card" style="margin-bottom:14px">
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
               <div style="flex:1 1 260px;min-width:0"><label>Xem nguyên tắc tại module</label>
@@ -2561,10 +2561,11 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
           <div class="card td-sec" data-td="chung">
             <h3>Nguyên tắc chung (áp dụng mọi Dashboard và báo cáo)</h3>
             <ul class="eval-list">
-              <li><b>Doanh thu trước thuế:</b> giá tiền trong file (gia_tien_vnd) ÷ 1,1, làm tròn từng giao dịch rồi mới cộng dồn. Không làm tròn sau khi cộng tổng.</li>
-              <li><b>Nguồn doanh thu:</b> tổng doanh thu = SMCS + TNTTTB. Hai luồng khác nhau, không cộng trùng, không khử trùng giữa hai nguồn.</li>
+              <li><b>Doanh thu SMCS (trước thuế):</b> lấy cột giá đã cấu hình cho loại dữ liệu SMCS (cột "Giá tiền" trong file, khai ở Quản lý loại dữ liệu) ÷ 1,1, nhân số lượng của dòng (cột số lượng đã cấu hình; không cấu hình hoặc ≤ 0 thì tính 1), làm tròn từng giao dịch rồi mới cộng dồn. Bảng nguồn: SMCS_MMYYYY (mỗi tháng một bảng).</li>
+              <li><b>Doanh thu TNTTTB (trước thuế, công thức mới từ 22/12/2026):</b> ("Tiền hòa mạng" + "Tiền gói") ÷ 1,1, làm tròn từng dòng rồi cộng dồn; KHÔNG tính "Tiền sim" và không còn lấy cột "Giá tiền (VNĐ)". Chỉ tính dòng hợp lệ như sản lượng: cột "Loại đơn" không rỗng VÀ cột "Vai trò" = DUQ. Bảng nguồn: TNTTTB_MMYYYY, import đủ 47 cột của file gốc "Danh sách đơn hàng" (STT, Mã lô, Mã đơn hàng, Loại đơn, Loại kênh, Mã ĐHSXKD, Trans_id, Nhóm sản phẩm, Sản phẩm, SĐT mua, Loại SIM, Mã CTV/Đại lý, Mã HRM CTV/Đại lý, Tên CTV/Đại lý, Vai trò, SĐT kênh bán, Tên doanh nghiệp, MST, Đơn vị, PBH, Tổ chức/chuỗi, Tên KH, Sđt KH, Địa chỉ KH, Giá tiền (VNĐ), Ngày tạo ĐH, Ngày ĐH thành công, Trạng thái, Thù lao tạm tính (VNĐ), Thù lao thực trả (VNĐ), Nguyên nhân không tính thù lao, Lý do thất bại, Mã NVKD hỗ trợ, Họ tên NVKD hỗ trợ, SĐT NVKD hỗ trợ, Đơn vị của NVKD hỗ trợ, Loại hình thuê bao, Tiền hòa mạng, Tiền sim, Tiền gói, Chu kỳ gói, Request id, Mã NV khởi tạo SIM, Mã NVSC, Họ tên NVSC, SĐT NVSC, TINH_QL_KH). Bảng tháng cũ mẫu 15 cột chưa có 2 cột "Tiền hòa mạng"/"Tiền gói" thì doanh thu TNTTTB tháng đó vẫn tính theo công thức cũ "Giá tiền (VNĐ)" ÷ 1,1 (số lịch sử không về 0); muốn tháng cũ đúng công thức mới phải import lại tháng đó (chế độ Thay thế, bảng khóa chỉ admin) bằng file gốc 47 cột.</li>
+              <li><b>Tổng doanh thu = doanh thu SMCS + doanh thu TNTTTB:</b> hai luồng khác nhau, cộng thẳng, không khử trùng giữa hai nguồn (một thuê bao xuất hiện ở cả hai file thì doanh thu cả hai đều tính).</li>
               <li><b>Gắn giao dịch cho điểm bán:</b> khớp số Eload trước (so_eload / sdt_kenh_ban, chuẩn hóa), không khớp thì đối chiếu mã kênh: mã kênh trên tài khoản điểm bán, rồi id_hrm / ma_kenh / iddaily trong bảng kenh_ban của tháng đang xem.</li>
-              <li><b>Loại trừ:</b> dòng có kết quả "Đăng ký không thành công" không tính doanh thu lẫn sản lượng, ở cả hai nguồn SMCS và TNTTTB.</li>
+              <li><b>Loại trừ:</b> dòng có cột kết quả (đã cấu hình ở Quản lý loại dữ liệu) bằng đúng "Đăng ký không thành công" không tính doanh thu lẫn sản lượng; TNTTTB hiện chưa cấu hình cột kết quả nên chưa lọc theo kết quả/trạng thái (chi tiết ở mục Lọc loại trừ chung bên dưới).</li>
               <li><b>Bảng dữ liệu theo tháng:</b> mỗi loại dữ liệu, mỗi tháng một bảng riêng, tên dạng TIỀN_TỐ_MMYYYY (vd TNTTTB_122026). Bảng của tháng trước tự khóa từ ngày 1 tháng sau — chỉ admin được Thay thế; đồng bộ Google Sheet bị chặn với cả admin khi bảng đã khóa.</li>
               <li><b>Chuẩn hóa loại kênh bán:</b> cột loai_kenh trong file ghi tên đầy đủ, cột hang_kenh ghi mã chuẩn (tự map khi import). "Pháp nhân" / "Ủy quyền" → DUQ; "Bán lẻ" → DBL; "Đa dịch vụ" → DDV; còn lại (ĐGD, Chuỗi…) → "Chưa phân loại".</li>
               <li><b>Phạm vi xem số liệu:</b> admin/subadmin xem toàn tỉnh; lãnh đạo + Chuyên viên xem đơn vị mình + cây đơn vị con; nhân viên khác chỉ xem số của mình (số liệu cá nhân TTCSKH) hoặc điểm mình quản lý.</li>
@@ -2574,7 +2575,12 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
               <li><b>Hồ sơ đề nghị gán WL MyVNPT (từ 08/12/2026, đổi form 08/12/2026):</b> 5 mục bắt buộc — họ tên NVKD đề nghị, mã HRM NVKD đề nghị, danh sách số thuê bao đề nghị gán WL (mỗi số cách nhau bằng 1 dấu phẩy (,), mỗi số đủ 10 chữ số bắt đầu bằng 0), ảnh phiếu đề nghị (có mẫu phiếu tải về, chỉ admin upload mẫu), tích cam kết chịu trách nhiệm mới được gửi (nội dung cam kết về khiếu nại/tranh chấp số thuê bao, bồi thường thiệt hại và trách nhiệm trước pháp luật). Đã bỏ: số thuê bao đơn lẻ, họ và tên thuê bao, số CCCD/CC, ngày hòa mạng, ảnh màn hình TTTB trên CCBS (hồ sơ cũ vẫn xem được các mục này trong chi tiết, mục "(hồ sơ cũ)"). Quy trình duyệt như thay SIM/cấp lại số: người duyệt yêu cầu cập nhật lại (ghi chú bắt buộc) hoặc xử lý phiếu (kết quả bắt buộc); chỉ người gửi hoặc admin mới được sửa khi bị yêu cầu cập nhật lại.</li>
               <li><b>Đóng dấu ảnh (từ 08/12/2026):</b> mọi ảnh trong Quản lý hồ sơ KH (thay SIM, cấp lại số, cập nhật TTTB, đăng ký gói, hủy Home Combo, gán WL MyVNPT — kể cả ảnh phiếu, ảnh phôi SIM và ảnh lỗi hệ thống) đều đóng dấu ngày giờ chụp, KHÔNG đóng dấu tọa độ. Riêng ảnh truyền thông trong Danh mục gói cước KHÔNG đóng dấu (quyết định của anh 08/12/2026). Riêng ảnh chăm sóc điểm bán vẫn đóng dấu tọa độ + giờ (phục vụ kiểm tra bán kính 20 m).</li>
               <li><b>Giới hạn dung lượng file upload (từ 11/12/2026):</b> mọi mục upload file trên web (ảnh hồ sơ KH, ảnh chăm sóc điểm bán, ảnh truyền thông gói cước, mẫu phiếu/cam kết, file mẫu biểu) tối đa 10MB/file; file vượt quá thì báo lỗi, không upload. Ảnh chụp qua app được nén xuống dưới 1MB trước khi gửi nên không chạm giới hạn này.</li>
-            </ul>
+                          <li><b>Gắn giao dịch cho điểm bán (chi tiết):</b> bước 1 khớp số Eload trong dòng dữ liệu (cột Eload đã cấu hình; TNTTTB là "SĐT kênh bán") với số Eload trên tài khoản điểm bán (chuẩn hóa: cắt khoảng trắng, viết hoa, bỏ khoảng trắng giữa). Bước 2 nếu không khớp: đối chiếu mã kênh của dòng (cột mã kênh đã cấu hình) lần lượt với mã kênh trên tài khoản điểm bán, rồi 3 mã id_hrm / ma_kenh / iddaily trong bảng kenh_ban của tháng đầu kỳ đang xem (đối chiếu qua số Eload của dòng kênh bán đó). Không gắn được cho điểm bán nào thì dòng bị bỏ, không vào bất kỳ số liệu nào. Điểm bán phải có tài khoản (role điểm bán) và có số Eload mới nhận được giao dịch.</li>
+              <li><b>Gắn giao dịch cho đơn vị:</b> đơn vị của giao dịch lấy theo cột đơn vị đã cấu hình trong dòng dữ liệu (TNTTTB là cột "PBH"), chuẩn hóa bỏ dấu để khớp tên đơn vị; riêng quy mô/PSSL theo điểm bán thì theo đơn vị trên tài khoản điểm bán. Tên đơn vị trong file không khớp danh mục đơn vị thì gom vào "(Chưa xác định)".</li>
+              <li><b>Lọc loại trừ chung:</b> chỉ khi loại dữ liệu đã cấu hình cột kết quả (sales_result_col ở Quản lý loại dữ liệu) thì dòng có cột kết quả bằng đúng "Đăng ký không thành công" mới bị loại khỏi cả doanh thu lẫn sản lượng. Cấu hình TNTTTB hiện tại cột kết quả đang trống nên TNTTTB hiện KHÔNG lọc theo kết quả, và hệ thống cũng không lọc theo cột "Trạng thái" của file TNTTTB — dòng trạng thái khác vẫn tính nếu đủ điều kiện Loại đơn + Vai trò. Muốn lọc thì cấu hình cột kết quả ở mục 5.6 (cột trong bảng tháng phải chứa đúng giá trị "Đăng ký không thành công").</li>
+              <li><b>Làm tròn và %:</b> doanh thu KBH/PTM làm tròn từng dòng giao dịch; doanh thu TTCSKH cộng tổng cột cả tháng rồi mới ÷ 1,1 làm tròn 1 lần/tháng/chương trình (cá nhân TTCSKH làm tròn theo từng người/tháng/chương trình). Tỷ lệ % hiển thị 1 chữ số thập phân; mẫu số = 0 hoặc thiếu kế hoạch thì hiện "—". % tăng/giảm so kỳ trước = (kỳ này − kỳ trước) ÷ kỳ trước × 100; kỳ trước = 0 thì hiện "—".</li>
+              <li><b>Muốn điều chỉnh thì sửa ở đâu (nguyên tắc chung):</b> đổi cột lấy số liệu của SMCS/TNTTTB (cột Eload, cột mã kênh, cột đơn vị, cột giá, cột số lượng, cột kết quả, cột loại thuê bao) sửa ở Quản lý dữ liệu đầu vào &gt; Quản lý loại dữ liệu (mục 5.6), không cần sửa code. Đổi công thức (vd hệ số ÷ 1,1, thêm/bớt cột tiền, điều kiện Vai trò/Loại đơn, cách gắn điểm bán) phải báo Yuki sửa worker. Kế hoạch sửa ở mục nhập kế hoạch của từng Dashboard (bảng ke_hoach / ke_hoach_ttcskh).</li>
+</ul>
           </div>
           <div class="card td-sec" data-td="salesdash">
             <h3>Dashboard KBH</h3>
@@ -2588,7 +2594,18 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
               <li><b>4 thẻ đánh giá thêm (dưới 6 ô điểm tin tổng hợp):</b> (1) Doanh thu BQ/ĐUQ có PSSL = tổng doanh thu PTM ÷ số ĐUQ có PSSL; (2) Tỷ lệ đạt chuẩn nhận diện thương hiệu = ĐUQ có hình ảnh (cột "Điểm bán có hình ảnh" trên bảng kenh_ban, khác rỗng là có) ÷ tổng ĐUQ; (3) Tỷ lệ chăm sóc kênh ĐUQ = ĐUQ đã chăm sóc theo file CSKBH (≥ 2 ngày) ÷ tổng ĐUQ; (4) Tỷ lệ kênh ĐUQ bán đa dịch vụ = ĐUQ vừa có thuê bao PTM mới vừa có doanh thu bán gói ÷ tổng ĐUQ.</li>
               <li><b>Thẻ Đánh giá nhanh:</b> sản lượng, doanh thu, PSSL, ĐUQ phát triển mới, chăm sóc — mỗi mục có % hoàn thành kế hoạch, so với T-1 và cùng kỳ, điểm danh đơn vị tốt nhất/thấp nhất, kể cả đơn vị chưa có số liệu.</li>
               <li><b>Bảng "Đánh giá theo điểm bán":</b> tối đa 20 dòng/trang; lọc theo loại KBH (DUQ/DBL/DDV/GARA/Chưa phân loại, theo chuẩn đã nêu ở mục chung); đổi bộ lọc/tìm kiếm/sắp xếp thì về trang 1; dòng Tổng cộng tính trên toàn bộ dòng đã lọc.</li>
-            </ul>
+                          <li><b>Nguồn và cột lấy số liệu:</b> sản lượng + doanh thu TNTTTB từ bảng TNTTTB_MMYYYY (loại "Sản lượng PTTB"): cột "Loại đơn" (không rỗng), cột "Vai trò" (= DUQ sau chuẩn hóa: "Pháp nhân"/"Ủy quyền"/DUQ đều thành DUQ), cột "SĐT kênh bán" gắn điểm bán, cột "PBH" gắn đơn vị (sales_unit_col = pbh), "Tiền hòa mạng" + "Tiền gói" tính doanh thu, cột loại thuê bao cho bộ lọc là "Nhóm sản phẩm" (sales_subtype_col = nhom_san_pham). Doanh thu SMCS từ bảng SMCS_MMYYYY (loại "Doanh thu"): cột giá + cột số lượng đã cấu hình ở Quản lý loại dữ liệu. Bảng tháng nào thiếu cột bắt buộc đã cấu hình thì cả bảng tháng đó bị bỏ qua lặng (không báo lỗi) — import thiếu cột là mất số tháng đó.</li>
+              <li><b>Sản lượng PTM (chi tiết):</b> mỗi dòng TNTTTB hợp lệ (Loại đơn không rỗng + Vai trò DUQ + gắn được điểm bán; hiện không lọc "Đăng ký không thành công" vì TNTTTB chưa cấu hình cột kết quả) cộng số lượng của dòng (cột số lượng đã cấu hình; file TNTTTB 47 cột không có cột số lượng nên mỗi dòng = 1 thuê bao). Dòng Vai trò ≠ DUQ: không tính sản lượng, không tính doanh thu TNTTTB, không tính PSSL; nhưng doanh thu SMCS của cùng điểm bán vẫn tính bình thường.</li>
+              <li><b>Doanh thu (chi tiết):</b> SMCS: cột giá ÷ 1,1 × số lượng, làm tròn từng dòng. TNTTTB: ("Tiền hòa mạng" + "Tiền gói") ÷ 1,1, làm tròn từng dòng, chỉ dòng hợp lệ như sản lượng (bảng tháng cũ mẫu 15 cột chưa có 2 cột tiền mới thì vẫn "Giá tiền (VNĐ)" ÷ 1,1). Tổng doanh thu điểm bán/đơn vị/toàn tỉnh = cộng hai nguồn.</li>
+              <li><b>PSSL (chi tiết):</b> điểm bán có PSSL trong kỳ khi có ít nhất 1 dòng sinh sản lượng PTM &gt; 0 HOẶC doanh thu (SMCS hoặc TNTTTB) &gt; 0đ. Đếm theo điểm bán khác nhau trong kỳ (kỳ năm: điểm có PSSL ở bất kỳ tháng nào trong năm tính 1). Tỷ lệ ĐUQ có PSSL = số ĐUQ có PSSL ÷ quy mô ĐUQ (điểm bán loại DUQ có tài khoản + số Eload trong phạm vi xem). Kế hoạch PSSL lấy bảng ke_hoach loại "pssl".</li>
+              <li><b>Kế hoạch và % hoàn thành:</b> bảng ke_hoach theo tháng + đơn vị, 3 loại pssl/subs/revenue, nhập số nguyên (doanh thu nhập bằng đồng, không phải triệu). Tổng kế hoạch = cộng kế hoạch các đơn vị trong phạm vi xem; không có kế hoạch theo đơn vị nào và xem toàn tỉnh thì lấy dòng toàn tỉnh (don_vi_id = 0). % hoàn thành = thực hiện ÷ kế hoạch × 100.</li>
+              <li><b>So sánh T-1 / cùng kỳ / chế độ năm:</b> chế độ tháng: kỳ này = tháng chọn, T-1 = tháng liền trước (trọn tháng, không cắt cùng ngày), cùng kỳ = cùng tháng năm trước; biểu đồ xu hướng 12 tháng gần nhất, cửa sổ đọc dữ liệu 14 tháng. Chế độ năm: kỳ này = 12 tháng năm chọn, kỳ so sánh = 12 tháng năm trước, không có cùng kỳ riêng. PSSL kỳ so sánh đếm lại theo đúng kỳ đó.</li>
+              <li><b>ĐUQ phát triển mới (chi tiết cột):</b> bảng kenh_ban_MMYYYY tháng đang xem (chế độ năm: bảng tháng cuối cùng có dữ liệu của năm) so với bảng tháng trước (chế độ năm: bảng cuối năm trước); điểm loại DUQ (cột hang_kenh ưu tiên, trống mới lấy loai_kenh) mà cả 3 mã id_hrm/ma_kenh/iddaily đều không xuất hiện trong bảng trước (mọi loại kênh) thì đếm là mới; kỳ trước tính tương tự (T-1 so T-2). Thiếu bảng kỳ trước: hiện "—".</li>
+              <li><b>4 thẻ đánh giá thêm (chi tiết):</b> (1) DT BQ/ĐUQ có PSSL = tổng doanh thu kỳ ÷ số ĐUQ có PSSL, làm tròn đồng. (2) Nhận diện thương hiệu: bảng kenh_ban tháng đang xem, ĐUQ có cột diem_ban_co_hinh_anh ("Điểm bán có hình ảnh") khác rỗng ÷ tổng ĐUQ trong bảng đó; bảng chưa có cột này thì hiện "—". (3) Chăm sóc kênh ĐUQ (NVQL): ĐUQ đạt ≥ 2 ngày chăm sóc khác nhau trong kỳ theo file CSKBH ÷ tổng ĐUQ (mẫu số từ kenh_ban + điểm chỉ có trong file CS). (4) ĐUQ bán đa dịch vụ: ĐUQ vừa có sản lượng PTM &gt; 0 vừa có doanh thu &gt; 0 trong kỳ ÷ quy mô ĐUQ.</li>
+              <li><b>Chăm sóc LĐ VNPT KV (chi tiết):</b> bảng cham_soc (lượt thăm ghi trong app, ảnh chụp cách điểm bán ≤ 20m mới ghi được), lọc theo tháng/năm của thời gian thăm; tử số = ĐUQ đã được thăm (cộng điểm ĐUQ được đánh dấu miễn chăm sóc như đã chăm sóc, không đếm trùng), mẫu số = quy mô ĐUQ theo tài khoản điểm bán; kèm số lượt thăm.</li>
+              <li><b>Bảng theo đơn vị / theo điểm bán:</b> theo đơn vị gom theo cột đơn vị trong dòng dữ liệu, kèm T-1 và % kế hoạch từng đơn vị; theo điểm bán liệt kê toàn bộ điểm bán có tài khoản + số Eload trong phạm vi (kể cả chưa có PSSL), tên điểm bán + NV quản lý lấy từ kenh_ban/cbcnv tháng đầu kỳ (NV quản lý map qua ma_nv_quan_ly/user_ccbs → CBCNV ma_smcs/ma_hrm/user_ccbs), không khớp thì lấy tên NV trên tài khoản điểm bán.</li>
+              <li><b>Muốn điều chỉnh thì sửa ở đâu:</b> cột lấy số liệu SMCS/TNTTTB sửa ở Quản lý loại dữ liệu (5.6); kế hoạch sửa ở mục nhập kế hoạch Dashboard KBH; quy mô ĐUQ/loại kênh sửa ở Quản lý kênh bán + import kenh_ban (5.3); miễn chăm sóc đánh dấu trên tài khoản điểm bán; đổi điều kiện sản lượng/PSSL/công thức doanh thu báo Yuki sửa worker.</li>
+</ul>
           </div>
           <div class="card td-sec" data-td="mobiledash">
             <h3>Dashboard TTCSKH</h3>
@@ -2604,7 +2621,16 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
               <li><b>Biểu đồ:</b> "Cơ cấu doanh thu theo chương trình" dạng Pie 3D, quét từ 0% đến 100%; "Doanh thu theo tháng" dạng cột từ đầu năm đến tháng hiện tại.</li>
               <li><b>Chất lượng cuộc gọi OB theo ĐTV:</b> chưa có quy tắc — đang chờ anh hướng dẫn.</li>
               <li><b>Phân quyền cá nhân:</b> admin/subadmin + lãnh đạo đơn vị xem hết; nhân viên khác chỉ xem số mình; số liệu tập thể thì mọi người có module đều xem.</li>
-            </ul>
+                          <li><b>Nguồn và cột doanh thu tập thể:</b> 4 bảng OB theo tháng OBCKN/OBCKD/OBBG/OBHVC_MMYYYY. CKN = SUM cột "Doanh thu ĐK/GH" (doanh_thu_dk_gh) bảng OBCKN; CKD = SUM doanh_thu_dk_gh bảng OBCKD; BG = SUM cột "Doanh thu đăng ký" (doanh_thu_dang_ky) bảng OBBG; HVC = SUM doanh_thu_dk_gh bảng OBHVC. Cộng tổng cả tháng rồi ÷ 1,1, làm tròn 1 lần/tháng/chương trình (khác KBH làm tròn từng dòng). Số thuê bao = COUNT cột "Số thuê bao" (so_thue_bao) của bảng OB tương ứng, đếm mọi dòng có số thuê bao, không lọc trạng thái OB. Bảng tháng chưa import thì chương trình đó = 0.</li>
+              <li><b>Kế hoạch TTCSKH:</b> bảng ke_hoach_ttcskh; tập thể theo tháng + chương trình + chỉ tiêu (doanh thu nhập bằng TRIỆU ĐỒNG, hệ thống nhân 1.000.000 khi tính; thuê bao nhập số thuê bao); cá nhân theo tháng + chương trình + đối tượng (tên hoặc mã HRM, khớp sau chuẩn hóa bỏ dấu; có kế hoạch mà chưa có thực hiện vẫn hiện dòng 0). % hoàn thành = thực hiện ÷ kế hoạch × 100 (1 chữ số thập phân).</li>
+              <li><b>So T-1 cùng ngày (chi tiết):</b> chỉ cắt ngày khi kỳ đang xem chưa kết thúc (tháng hiện tại/năm hiện tại): kỳ trước chỉ tính dòng có cột "Ngày mở dịch vụ" (ngay_mo_dv) ≤ ngày hôm nay (chế độ năm: tháng tương ứng năm trước cắt đến ngày hôm nay, các tháng sau bỏ qua). Kỳ đang xem lấy toàn bộ bảng tháng, không cắt ngày. Kỳ đã kết thúc: kỳ trước lấy trọn tháng/năm. Dòng không đọc được ngày mở dịch vụ bị bỏ khi cắt; bảng thiếu cột ngay_mo_dv thì lấy trọn tháng. Cùng kỳ năm trước lấy trọn tháng/năm tương ứng.</li>
+              <li><b>Cá nhân theo chương trình:</b> gom theo cột "Mã HRM" (ma_hrm) trong từng bảng OB: thuê bao = COUNT so_thue_bao, doanh thu = SUM cột doanh thu chương trình ÷ 1,1 làm tròn theo từng người/tháng/chương trình rồi cộng dồn. Dòng không có ma_hrm không gắn cho ai (vẫn vào số tập thể). Tên ĐTV map ma_hrm → họ tên trong bảng cbcnv_MMYYYY đúng tháng đó; không có thì hiện mã HRM.</li>
+              <li><b>Cá nhân theo hình thức (chi tiết cột):</b> "số trước" = cột "Doanh thu gói trước khi gia hạn" (doanh_thu_goi_truoc_gh), "số sau" = cột doanh thu chương trình (doanh_thu_dk_gh). Gia hạn: bảng OBCKN/OBCKD/OBHVC, số trước = 0 hoặc số trước ≥ số sau. Nâng gói/nâng chu kỳ: cùng 3 bảng, số trước ≠ 0 và số trước &lt; số sau. Bán gói: toàn bộ bảng OBBG + dòng OBHVC có "Tên chương trình" bằng đúng "Bán gói tập không gói" (phần này loại khỏi Gia hạn/Nâng gói). Doanh thu từng hình thức = SUM cột doanh thu ÷ 1,1 làm tròn theo người/tháng/hình thức.</li>
+              <li><b>Tỷ lệ gia hạn/bán gói (chi tiết):</b> tính từ số lượng trên 4 bảng TH (THCKN/THCKD/THBG/THHVC_MMYYYY), cộng dồn tử/mẫu các tháng trong kỳ rồi mới chia, không đọc cột tỷ lệ lưu sẵn trong file. CKN: sl_tb_gia_han_dk_goi ÷ sl_tb_ket_noi_tc (THCKN); CKD tương tự (THCKD); BG: sl_tb_dang_ky_goi ÷ sl_tb_ket_noi_tc (THBG); HVC: tong_sl_tb_dk_gh ÷ tong_sl_tb_ket_noi_tc (THHVC). Bảng TH thiếu cột tử số hoặc mẫu = 0 thì hiện "—".</li>
+              <li><b>Tỷ lệ OB thành công và độ phủ:</b> từng chương trình = SUM cột kết nối thành công ÷ SUM cột đã thực hiện OB trên bảng TH (CKN/CKD/BG: sl_tb_ket_noi_tc ÷ sl_tb_da_thuc_hien_ob; HVC: tong_sl_tb_ket_noi_tc ÷ tong_tb_da_goi); tổng = tổng tử ÷ tổng mẫu 4 chương trình. Độ phủ OB = tổng đã thực hiện ÷ tổng đưa vào OB (sl_tb_dua_vao_ob; HVC: tong_tb_dua_vao_ob_hvc).</li>
+              <li><b>Bình quân lần gọi IPCC:</b> bảng IPCC_MMYYYY, gom theo cột "Chương trình OB" (chuong_trinh_ob, nhận diện theo tên bỏ dấu chứa hvc/ckn/ckd/bg-bán gói): SUM "Tổng cuộc gọi ra" (tong_cuoc_goi_ra) ÷ SUM "Tổng số thuê bao cần thực hiện" (tong_tb_can_thuc_hien), cộng dồn tử/mẫu trong kỳ rồi chia, 2 chữ số thập phân. Tên chương trình không nhận diện được bị loại khỏi chỉ tiêu này.</li>
+              <li><b>Muốn điều chỉnh thì sửa ở đâu:</b> kế hoạch tập thể/cá nhân sửa ở mục nhập kế hoạch TTCSKH; cột của 9 bảng OB/TH/IPCC cố định theo mẫu import 5.9 (đổi mẫu file phải báo Yuki); đổi công thức doanh thu/tỷ lệ/hình thức báo Yuki sửa worker; tên ĐTV sửa bằng import lại CBCNV tháng đó.</li>
+</ul>
           </div>
           <div class="card td-sec" data-td="ptmdash">
             <h3>Dashboard di động PTM</h3>
@@ -2613,7 +2639,14 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
               <li><b>Nguồn chính thức (đã chốt 29/11/2026):</b> 3 bảng BRIS — P01 trả trước (70 cột), P03 trả sau (61 cột), P04 TB mua gói (37 cột); mỗi tháng mỗi biểu một bảng BRIS_Pxx_MMYYYY. Dashboard sẽ chuyển sang đọc CHỈ 3 bảng này khi anh mô tả cách tổng hợp.</li>
               <li><b>Hiệu quả TB PTM</b> (tỷ lệ TB duy trì hoạt động đến tháng hiện tại): chưa có số liệu, chờ anh hướng dẫn cách map.</li>
               <li><b>Các mục hiển thị:</b> Đánh giá nhanh (sản lượng + doanh thu so với KH/T-1/cùng kỳ, điểm danh 3 đơn vị tốt nhất + 2 chưa tốt); 6 thẻ KPI (SL/DT trả trước, trả sau, tổng) + bảng theo đơn vị; 2 biểu đồ cột theo tháng từ đầu năm + đường kế hoạch tháng; Pie 3D top 5 gói cước (còn lại gộp "Các gói khác", chuyển được Sản lượng/Doanh thu); Top 10 NVKD doanh thu cao nhất + thấp nhất; 2 bảng phân nhóm NVKD theo sản lượng (&lt;25 / 25–&lt;30 / 30–&lt;35 / 35–&lt;40 / 40–&lt;45 / ≥45 TB) và theo doanh thu (&lt;5Tr / 5–&lt;10Tr / 10–&lt;15Tr / ≥15Tr); 3 biểu đồ theo đơn vị (tỷ lệ NVKD có PTM, SL bình quân TB PTM/NVKD, DT bình quân TB PTM/NVKD).</li>
-            </ul>
+                          <li><b>Nguồn (V1 tạm thời):</b> cùng nguồn SMCS + TNTTTB như Dashboard KBH (bảng SMCS_MMYYYY + TNTTTB_MMYYYY, cột theo cấu hình Quản lý loại dữ liệu), chỉ xem theo tháng, không có chế độ năm. Sản lượng chỉ từ TNTTTB dòng hợp lệ (Loại đơn không rỗng + Vai trò DUQ), mỗi dòng 1 thuê bao. Doanh thu = SMCS (cột giá ÷ 1,1 × số lượng) + TNTTTB (("Tiền hòa mạng" + "Tiền gói") ÷ 1,1 từ 22/12/2026; bảng tháng cũ mẫu 15 cột vẫn "Giá tiền (VNĐ)" ÷ 1,1), làm tròn từng dòng; TNTTTB hiện không lọc "Đăng ký không thành công" (chưa cấu hình cột kết quả); gắn điểm bán Eload trước, fallback mã kênh như KBH.</li>
+              <li><b>Trả trước / trả sau:</b> theo cột loại thuê bao đã cấu hình (sales_subtype_col): giá trị chứa "trước" → trả trước, chứa "sau" → trả sau, còn lại "chưa phân loại"; cả sản lượng và doanh thu tách theo 3 nhóm này. Cấu hình TNTTTB hiện tại sales_subtype_col = "Nhóm sản phẩm" (nhom_san_pham, giá trị như Sim số / Internet &amp; Truyền hình) nên TNTTTB hiện xếp hết vào "chưa phân loại"; cột "Loại hình thuê bao" đã có trong mẫu 47 cột nhưng chưa được cấu hình làm cột loại thuê bao — muốn tách trả trước/trả sau theo cột đó phải đổi sales_subtype_col ở Quản lý loại dữ liệu (5.6) sang loai_hinh_thue_bao.</li>
+              <li><b>Gói cước:</b> cột gói tự dò trong bảng TNTTTB/SMCS (tên cột chứa "goi", ưu tiên cột bắt đầu bằng "ten"; loại trừ cột tiền/chu kỳ tien_goi, chu_ky_goi, gia_goi); chỉ gom tháng đang xem; hiển thị top 5 gói theo sản lượng, còn lại gộp "Các gói khác". Mẫu TNTTTB 47 cột không có cột tên gói nên mục này chủ yếu lấy từ SMCS nếu bảng SMCS có cột tên gói.</li>
+              <li><b>NVKD:</b> NV quản lý của điểm bán, map từ kenh_ban_MMYYYY (ma_nv_quan_ly/user_ccbs) sang tên trong cbcnv_MMYYYY (ma_smcs/ma_hrm/user_ccbs), gắn cho điểm bán qua ma_kenh/so_eload; không khớp thì lấy tên NV trên tài khoản điểm bán, vẫn không có thì "(Chưa xác định)". Quy mô NVKD theo đơn vị = số ma_nv_quan_ly khác nhau trong kenh_ban tháng đó; tỷ lệ NVKD có PTM = NVKD có số liệu ÷ quy mô; bình quân SL/DT trên NVKD có PTM.</li>
+              <li><b>Kế hoạch, T-1, cùng kỳ:</b> kế hoạch bảng ke_hoach loại subs/revenue (doanh thu nhập bằng đồng), tổng = cộng đơn vị trong phạm vi, không có kế hoạch đơn vị thì lấy dòng toàn tỉnh don_vi_id = 0. T-1 = tháng liền trước trọn tháng, cùng kỳ = cùng tháng năm trước trọn tháng (không cắt cùng ngày). Xu hướng từng tháng từ đầu năm đến tháng đang xem kèm kế hoạch tháng.</li>
+              <li><b>Phân nhóm và top NVKD:</b> chỉ NVKD có sản lượng &gt; 0 hoặc doanh thu &gt; 0; theo sản lượng: &lt;25 / 25–&lt;30 / 30–&lt;35 / 35–&lt;40 / 40–&lt;45 / ≥45 thuê bao; theo doanh thu: &lt;5tr / 5–&lt;10tr / 10–&lt;15tr / ≥15tr đồng. Top 10 cao nhất/thấp nhất theo doanh thu (hòa thì xét sản lượng, rồi tên).</li>
+              <li><b>Muốn điều chỉnh thì sửa ở đâu:</b> như Dashboard KBH (cột ở Quản lý loại dữ liệu, kế hoạch ở mục nhập kế hoạch); ngưỡng phân nhóm/top và chuyển sang nguồn BRIS P01/P03/P04 phải báo Yuki sửa worker khi anh chốt cách tổng hợp BRIS.</li>
+</ul>
           </div>
           <div class="card td-sec" data-td="dashboard">
             <h3>Dashboard chi trả hoa hồng</h3>
@@ -2622,14 +2655,22 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
               <li><b>HHBG gộp HHKK:</b> hoa hồng khuyến khích (HHKK) gộp chung vào "Chi trả hoa hồng bán gói" (HHBG) khi lọc HHBG.</li>
               <li><b>Trạng thái chi trả thành công:</b> trạng thái chuẩn hóa đúng "thanh cong" hoặc "da chi tra thu lao thanh cong" mới tính là thành công; trạng thái rỗng tính là chưa chi trả.</li>
               <li><b>Kỳ xem:</b> tháng hiện tại + lũy kế từ đầu năm. Lãnh đạo chỉ xem đơn vị mình + cây đơn vị con.</li>
-            </ul>
+                          <li><b>Nguồn và cột lấy số liệu:</b> các loại dữ liệu chi trả (không phải bán hàng, sales_kind rỗng) đã khai ở Quản lý loại dữ liệu, bảng tháng dạng MÃ_MMYYYY (BCKH dạng BCKH_MMYY). Số tiền lấy cột tiền đã cấu hình (money_col; HHBG là "Thù lao chi trả" thu_lao, BCKH là "Số tiền" so_tien), thời gian lọc theo cột thời gian đã cấu hình (time_col; HHBG là "Thời gian chi trả", trống thì lấy "Thời gian giao dịch"). Tổng tiền = SUM cột tiền, số giao dịch = COUNT dòng, gom theo ngày/tháng của cột thời gian. SMCS/TNTTTB không vào dashboard này.</li>
+              <li><b>Lọc trạng thái:</b> mặc định chỉ tính giao dịch thành công: cột trạng thái đã cấu hình (status_col) chuẩn hóa bỏ dấu bằng đúng "thanh cong" hoặc "da chi tra thu lao thanh cong"; mọi trạng thái khác kể cả để trống tính là chưa thành công. Chọn lọc "chưa thành công" hoặc "tất cả" thì đổi theo lựa chọn. Bảng tháng cũ không có cột trạng thái thì tính tất cả là thành công.</li>
+              <li><b>Gắn điểm bán/đơn vị:</b> giao dịch gắn cho điểm bán qua các cột đã cấu hình: số Eload, số ví, cột khóa (mã HRM/SĐT SMCS đối chiếu ma_hrm/sdt_nhan_vien của tài khoản), mã kênh. Đơn vị ưu tiên map qua bảng kenh_ban/cbcnv của đúng tháng dữ liệu, không map được mới lấy đơn vị trên tài khoản người dùng. Lãnh đạo xem đơn vị mình + cây đơn vị con; nhân viên thường chỉ xem giao dịch của mình.</li>
+              <li><b>Kỳ và so sánh:</b> tháng hiện tại + lũy kế từ đầu năm theo cột thời gian; so sánh với tháng trước theo loại dữ liệu. Bảng tháng cũ theo mẫu cột cũ (vd BCKH mẫu cũ) hệ thống tự đọc theo định dạng cũ, không đọc được cả hai mẫu thì bỏ qua bảng đó và báo tên bảng bị bỏ.</li>
+              <li><b>Muốn điều chỉnh thì sửa ở đâu:</b> thêm loại chi trả mới, đổi cột tiền/thời gian/trạng thái/Eload/ví sửa ở Quản lý loại dữ liệu (5.6); đổi định nghĩa trạng thái thành công hoặc gộp HHKK vào HHBG báo Yuki sửa worker.</li>
+</ul>
           </div>
           <div class="card td-sec" data-td="rep41">
             <h3>Báo cáo 4.1 — Chi trả hoa hồng</h3>
             <ul class="eval-list">
               <li><b>Cùng nguyên tắc ghi nhận như Dashboard chi trả hoa hồng:</b> chỉ loại không phải bán hàng; HHBG gộp HHKK; trạng thái thành công như mục trên.</li>
               <li><b>Cấu trúc báo cáo:</b> tổng hợp theo đơn vị + chi tiết từng giao dịch, dùng chung cách tổng hợp (aggregateSummary) với Dashboard chi trả.</li>
-            </ul>
+                          <li><b>Công thức:</b> dùng chung cách tổng hợp với Dashboard chi trả hoa hồng: chỉ loại chi trả (sales_kind rỗng), SUM cột tiền đã cấu hình, COUNT giao dịch, lọc trạng thái thành công như mục Dashboard chi trả, HHBG gộp cả HHKK, lọc theo khoảng ngày của cột thời gian đã cấu hình.</li>
+              <li><b>Tổng hợp theo đơn vị:</b> chạy cùng công thức cho từng đơn vị (giao dịch gắn đơn vị qua kenh_ban/cbcnv tháng dữ liệu trước, tài khoản người dùng sau); chi tiết từng giao dịch liệt kê dòng gốc của các bảng tháng trong khoảng lọc.</li>
+              <li><b>Muốn điều chỉnh thì sửa ở đâu:</b> như Dashboard chi trả hoa hồng (cột ở Quản lý loại dữ liệu; định nghĩa trạng thái/gộp loại báo Yuki).</li>
+</ul>
           </div>
           <div class="card td-sec" data-td="rep42">
             <h3>Báo cáo 4.2 — Kết quả bán hàng</h3>
@@ -2638,7 +2679,10 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
               <li><b>Bộ lọc Loại KBH</b> ở bảng "Đánh giá theo điểm bán": chuẩn DUQ/DBL/DDV/GARA/Chưa phân loại; chỉ liệt kê loại có trong dữ liệu; kết hợp với lọc đơn vị/tìm kiếm/PSSL; dòng Tổng cộng tính trên dòng đã lọc.</li>
               <li><b>Nút "📥 Xuất Excel":</b> 2 sheet TongHop + ChiTiet; ChiTiet chỉ xuất đúng các dòng đang lọc trên màn hình, cột Loại KBH ghi theo chuẩn đã chuẩn hóa, file ghi rõ bộ lọc đang áp.</li>
               <li><b>Ghi chú tiêu chí ghi nhận doanh thu</b> hiển thị ngay dưới bảng (cùng nội dung mục Nguyên tắc chung).</li>
-            </ul>
+                          <li><b>Công thức:</b> cùng nguồn và công thức với Dashboard KBH (sản lượng TNTTTB dòng Loại đơn không rỗng + Vai trò DUQ; doanh thu SMCS cột giá ÷ 1,1 + TNTTTB ("Tiền hòa mạng" + "Tiền gói") ÷ 1,1 từ 22/12/2026 (bảng tháng cũ mẫu 15 cột vẫn "Giá tiền (VNĐ)" ÷ 1,1); PSSL; ĐUQ phát triển mới) — xem chi tiết ở nhóm Dashboard KBH, báo cáo này không có công thức riêng.</li>
+              <li><b>Bảng điểm bán và xuất Excel:</b> dòng Tổng cộng và sheet ChiTiet tính trên đúng các dòng đang lọc (đơn vị, loại KBH, PSSL, tìm kiếm); sheet TongHop là số tổng hợp theo đơn vị của kỳ đang xem.</li>
+              <li><b>Muốn điều chỉnh thì sửa ở đâu:</b> như Dashboard KBH.</li>
+</ul>
           </div>
           <div class="card td-sec" data-td="rep43">
             <h3>Báo cáo 4.3 — Chăm sóc kênh bán</h3>
@@ -2649,7 +2693,11 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
               <li><b>Bộ lọc Đơn vị:</b> áp cho cả 3 dạng xem + KPI + xuất Excel (file ghi rõ dòng "Lọc theo đơn vị"); đổi đơn vị vẽ lại ngay, không tải lại dữ liệu.</li>
               <li><b>Luật đạt chuẩn (chỉ áp cho lựa chọn NVKD):</b> ĐUQ ≥ 2 ngày khác nhau/tháng, ĐBL ≥ 1 ngày/tháng, nhiều lần cùng ngày tính 1; dữ liệu import 100% hợp lệ (không lọc trạng thái/ảnh/tọa độ); mẫu số chỉ từ bảng kenh_ban tháng đó + điểm chỉ có trong file CS.</li>
               <li><b>Xuất Excel:</b> 4 sheet cho mỗi lựa chọn xem.</li>
-            </ul>
+                          <li><b>Lựa chọn LĐ VNPT KV (trực tiếp) — nguồn và công thức:</b> bảng cham_soc (lượt thăm ghi trong app; chỉ ghi được khi ảnh chụp cách tọa độ điểm bán ≤ 20m). Tổng lượt = COUNT lượt thăm trong khoảng ngày/tháng chọn; số điểm đã chăm sóc = COUNT điểm bán khác nhau có lượt thăm; tỷ lệ theo đơn vị = điểm đã thăm (cộng điểm miễn chăm sóc như đã thăm, không đếm trùng) ÷ quy mô cùng loại (tài khoản điểm bán có số Eload, tính cả ĐUQ và ĐBL; điểm miễn chăm sóc chỉ cộng ở lựa chọn LĐ này, lựa chọn NVKD không áp miễn chăm sóc). Tổng hợp theo lãnh đạo nhóm theo leader_id hiện tại trên tài khoản điểm bán, chưa gán lãnh đạo gom "Chưa gán lãnh đạo".</li>
+              <li><b>Lựa chọn NVKD (import) — nguồn và cột:</b> bảng CSKBH_MMYYYY (15 cột), mỗi dòng là 1 lần chăm sóc, không lọc cột "Trạng thái chăm sóc"/ảnh/tọa độ; chỉ bỏ dòng không đọc được "Ngày chăm sóc" hoặc thiếu cả "Mã điểm bán" lẫn "Số điện thoại điểm bán". Gắn dòng cho điểm bán: "Mã điểm bán" khớp ma_kenh trong kenh_ban tháng gần nhất trong kỳ trước, rồi "Số điện thoại điểm bán" khớp số Eload, không khớp nữa thì tạo điểm mới từ chính dòng CS (đơn vị theo "Phòng BHKV", loại theo "Loại điểm bán", NV quản lý theo "Mã HRM của nhân viên quản lý"). Mẫu số = điểm trong kenh_ban tháng gần nhất trong kỳ + điểm chỉ có trong file CS; không cộng tài khoản điểm bán.</li>
+              <li><b>Đạt chuẩn NVKD:</b> đếm số NGÀY chăm sóc khác nhau trong từng tháng (nhiều lần cùng ngày tính 1): ĐUQ ≥ 2 ngày ở ít nhất 1 tháng trong kỳ, ĐBL ≥ 1 ngày; điểm loại khác ĐUQ/ĐBL không vào tỷ lệ. Tỷ lệ = điểm đạt chuẩn ÷ tổng điểm cùng loại, theo đơn vị và theo NV quản lý (NV không quản lý điểm ĐUQ/ĐBL nào thì không liệt kê; đơn vị của NV lấy đơn vị có nhiều điểm quản lý nhất).</li>
+              <li><b>Muốn điều chỉnh thì sửa ở đâu:</b> dữ liệu CS sửa bằng import lại CSKBH tháng đó (5.11); gán lãnh đạo/miễn chăm sóc sửa trên tài khoản điểm bán; bán kính 20m và luật 2 ngày/1 ngày báo Yuki sửa worker.</li>
+</ul>
           </div>
           <div class="card td-sec" data-td="rep44">
             <h3>Báo cáo 4.4 — Hồ sơ cập nhật TTTB</h3>
@@ -2658,7 +2706,10 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
               <li><b>Tổng hợp:</b> theo đơn vị (kèm tỷ lệ hợp lệ) + theo nhân viên + chi tiết từng phiếu.</li>
               <li><b>Bộ lọc:</b> tháng, trạng thái, đơn vị, nhân viên, tìm kiếm; bảng chi tiết 15 dòng/trang.</li>
               <li><b>Nút "📥 Xuất Excel":</b> 2 sheet TongHop + ChiTiet, xuất hết các dòng đã lọc.</li>
-            </ul>
+                          <li><b>Nguồn và KPI:</b> bảng kh_tttb_requests (phiếu cập nhật TTTB gửi trong app), lọc theo tháng của ngày tạo phiếu (created_at). Tổng = COUNT phiếu trong tháng + bộ lọc; Đã duyệt = COUNT trạng thái DA_DUYET; Chờ duyệt = CHO_DUYET; Hủy duyệt = HUY_DUYET; tỷ lệ hợp lệ = Đã duyệt ÷ Tổng × 100 (1 chữ số thập phân). Lưu ý KPI tính trên tối đa 1.000 phiếu mới nhất của tháng/lọc.</li>
+              <li><b>Tổng hợp:</b> theo đơn vị của phiếu (đơn vị lưu trên phiếu, trống lấy đơn vị tài khoản người tạo) và theo nhân viên tạo phiếu (mã HRM lấy trên phiếu, trống lấy ma_hrm/ma_nhan_vien của tài khoản); mỗi nhóm tính cùng 4 KPI + tỷ lệ như trên. Phạm vi xem: admin/subadmin toàn tỉnh, lãnh đạo cây đơn vị mình (kèm phiếu admin tạo chưa gán đơn vị), nhân viên khác chỉ phiếu mình tạo.</li>
+              <li><b>Muốn điều chỉnh thì sửa ở đâu:</b> trạng thái phiếu đổi qua quy trình duyệt trong module Quản lý hồ sơ KH; đổi định nghĩa KPI/tỷ lệ báo Yuki sửa worker.</li>
+</ul>
           </div>
           <div class="card td-sec" data-td="policy">
             <h3>Cơ chế chính sách (khuyến khích + bảng tính giá vốn NVKD)</h3>
@@ -2676,7 +2727,13 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
               <li><b>2.3 Nâng gói/nâng chu kỳ, 2.4 TB không qua Autocall, 2.5 TB Phòng ĐHKD, 2.7 CKD trả sau khác:</b> 2,5% phần gia hạn + 20%/25% phần tăng thêm theo ARPU 199K.</li>
               <li><b>2.6 CKD MAX68KCN/MAX68FCN trả sau gia hạn:</b> 10%.</li>
               <li><b>Bảng tính giá vốn NVKD:</b> Phần 1 chi phí = (SIM 25K + hòa mạng 75K + giá gói) × số TB; Phần 2 thu nhập = 8 khoản (1.1, 1.2, 1.4–1.8 + CK nạp thẻ); Phần 3 giá vốn/SIM = (chi phí − thu nhập) ÷ số TB. Số liệu giả định mọi thuê bao đều đủ điều kiện hưởng; lương + khuyến khích doanh thu tính trên doanh thu trước thuế (giá ÷ 1,1).</li>
-            </ul>
+                          <li><b>Bảng tính giá vốn NVKD — đầu vào:</b> số thuê bao, giá gói + chu kỳ (chọn gói trong Danh mục gói cước thì tự điền giá/chu kỳ, sửa tay được), MNP trả trước/trả sau/không, tỷ lệ chiết khấu nạp thẻ. ARPU = giá gói ÷ chu kỳ (tháng). Doanh thu tính khuyến khích = giá gói ÷ 1,1 (trước thuế) × số thuê bao.</li>
+              <li><b>Phần 1 chi phí:</b> (SIM trắng 25.000đ + phí hòa mạng 75.000đ + giá gói) × số thuê bao.</li>
+              <li><b>Phần 2 thu nhập dự toán (8 khoản, giả định mọi thuê bao đủ điều kiện):</b> (1) BCKH 20.000đ × số TB. (2) Lương đơn giá PTM: chu kỳ 1 tháng 50%, ARPU ≥ 100K 30%, còn lại 25% — nhân doanh thu trước thuế. (3) MNP: 100K trả trước / 200K trả sau mỗi TB, chỉ khi giá gói ≥ 50K. (4) Khuyến khích sản lượng: 20K/30K/40K/50K/65K mỗi TB theo tổng số TB ≥5/≥10/≥20/≥30/≥50 (không cộng dồn mức), chỉ khi giá gói ≥ 70K. (5) Khuyến khích doanh thu: tổng doanh thu trước thuế ≥10tr/20tr/30tr/50tr hưởng 5%/6%/8%/10% trên tổng doanh thu. (6) Khuyến khích CKD: chu kỳ ≥6 tháng và ARPU ≥ 100K: 50K (6–&lt;12T) / 100K (12–&lt;18T) / 200K (18–&lt;24T) / 400K (24–&lt;36T) / 800K (≥36T) mỗi TB. (7) Chiết khấu nạp thẻ = giá gói × tỷ lệ chiết khấu nhập × số TB. (8) SCAM99/SDE125: chỉ khi gói chọn trong danh mục là 6SCAM99 50K / 12SCAM99 100K / 6SDE125 80K / 12SDE125 150K mỗi gói.</li>
+              <li><b>Phần 3 giá vốn/SIM:</b> (tổng chi phí Phần 1 − tổng thu nhập Phần 2) ÷ số thuê bao. Đây là số dự toán theo giả định, không phải số chi trả thực tế từ file hoa hồng.</li>
+              <li><b>Các mục 2.1–2.7 (Autocall/TTCSKH):</b> chỉ hiển thị mức chính sách trên trang, không có bảng tính tự động trong hệ thống; số thực tế ghi nhận qua doanh thu TTCSKH (nhóm Dashboard TTCSKH).</li>
+              <li><b>Muốn điều chỉnh thì sửa ở đâu:</b> giá/chu kỳ gói sửa ở Danh mục gói cước; mọi mức tiền/%/ngưỡng chính sách (25K SIM, 75K hòa mạng, 20K BCKH, % lương, ngưỡng ARPU/sản lượng/doanh thu, mức CKD, SCAM99/SDE125) đang cố định trong giao diện — đổi mức phải báo Yuki sửa template.</li>
+</ul>
           </div>
           <div class="card td-sec" data-td="channelmap">
             <h3>Bản đồ kênh bán</h3>
@@ -2690,7 +2747,13 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
               <li><b>Icon điểm bán</b> theo loại kênh: DUQ / DBL / GARA / DDV / Chuỗi / ĐGD / Chưa phân loại.</li>
               <li><b>Lớp trạm BTS (từ 08/12/2026):</b> nút "Trạm BTS" trong hộp lớp + hộp công cụ BTS (ô trống bên trái hộp lớp); mặc định TẮT, trạng thái lưu sessionStorage; bật lên mới tải dữ liệu (lần đầu gọi /api/bts-map, đổi tháng thì tải lại). Tháng hiển thị mặc định = tháng mới nhất có bảng BTS (tự đồng bộ: import xong bảng BTS tháng mới là bản đồ tự hiện tháng đó, không cần đồng bộ tay). Icon tháp phát sóng (tháp lưới + quả cầu trên đỉnh + sóng phát 2 bên, màu trắng) trong ô vuông bo góc: xanh VNPT #005BAA = bình thường, đỏ #dc2626 = lưu lượng thấp, xám = chưa có dữ liệu lưu lượng. Popup trạm: Mã CSHT, tên trạm, địa chỉ, đơn vị (DIA_BAN), phường/xã, tọa độ + 4 dòng lưu lượng 3G/4G/5G/Tổng (thiếu thì "— (chưa có dữ liệu)") + nút 🧭 Dẫn đường (mở Google Maps chỉ đường tới tọa độ trạm, như popup điểm bán). Lưu lượng theo tháng: 3G = SUM(PS_Total Traffic [GB]) từ BTS_LL3G, 4G = SUM(4G PS_Total Traffic [GB]) từ BTS_LL4G, 5G = SUM(Traffic Volume (GB)) từ BTS_LL5G, Tổng = cộng các thành phần có số; thiếu bảng hoặc trạm không có dòng thì thành phần đó = null, cả 3 đều null thì Tổng = null (chưa có dữ liệu). Lọc: lọc Đơn vị so tên DIA_BAN của trạm với tên đơn vị được chọn (chuẩn hóa, không phân biệt có tiền tố "VNPT " hay không — chỉ khớp khi đơn vị được chọn là VNPT Khu vực; chọn đơn vị con khác thì không có trạm nào khớp) + lọc VNPT Khu vực so theo DIA_BAN của trạm; lọc xã/phường so theo tên phuong_xa; ô tìm kiếm khớp cả Mã CSHT/Tên trạm. Lỗi 08/12/2026 đã sửa: trước đây lọc đơn vị luôn bật (gọi chMapUnitSet() không truyền id) nên không hiện trạm nào dù đã import đủ dữ liệu. Lọc NV quản lý và Loại điểm bán KHÔNG áp cho trạm BTS (BTS chỉ có mã STAFF_CODE, không có tên NV; loại điểm bán là của điểm bán lẻ). Bật mà không thấy trạm: hộp công cụ báo rõ nguyên nhân — chưa có dữ liệu BTS (import ở mục 5.13) hoặc worker cũ thiếu endpoint (dán worker mới).</li>
               <li><b>Trạm BTS lưu lượng thấp (từ 08/12/2026):</b> tham số lưu D1 app_config (key bts_low_traffic: {threshold_gb, mode, months}); chỉ admin đổi được (người khác xem chỉ đọc + ghi chú "Chỉ admin mới đổi được tham số"), bấm OK là tô đỏ lại ngay không cần tải lại trang. Mặc định: ngưỡng 100 GB/tháng, kiểu 1 tháng, tháng = tháng BTS mới nhất. Kiểu đánh giá: 1 tháng / trung bình 3 tháng / 6 tháng / 12 tháng; các tháng đánh giá mặc định là N tháng kết thúc ở tháng đang xem. Quy tắc tính: với mỗi tháng đánh giá, lưu lượng trạm = Tổng GB tháng đó (3G+4G+5G); tháng nào CÓ ít nhất 1 trong 3 bảng lưu lượng mà trạm không có dòng nào thì tháng đó = 0 GB; tháng nào KHÔNG có bảng lưu lượng nào thì BỎ QUA tháng đó với trạm đó; giá trị đánh giá = trung bình các tháng có giá trị (0 vẫn tính, tháng bỏ qua không tính). Trạm thấp iff giá trị đánh giá &lt; ngưỡng VÀ có ít nhất 1 tháng có giá trị; trạm không có dữ liệu ở tháng nào cũng không tính là thấp (icon xám, không vào danh sách xuất). Dòng đếm: "Có X trạm lưu lượng thấp / tổng Y trạm (đánh giá: …)" khi không lọc; khi có lọc (đơn vị/KV/xã/tìm kiếm) thì "Có X trạm lưu lượng thấp / hiển thị Z / tổng Y trạm", Z là số trạm đang thấy sau lọc. Xuất Excel (SheetJS, phía trình duyệt): file Tram_BTS_luu_luong_thap_&lt;các tháng&gt;.xlsx, đúng 6 cột Mã CSHT, Địa chỉ, Lưu lượng sử dụng (GB, 2 số lẻ), Long, Lat, Đơn vị — chỉ các trạm đang đỏ theo đúng quy tắc trên.</li>
-            </ul>
+                          <li><b>Popup điểm bán — doanh thu/sản lượng tháng hiện tại:</b> cùng công thức Dashboard KBH cho đúng tháng hiện tại (giờ Saigon): sản lượng TNTTTB dòng Loại đơn không rỗng + Vai trò DUQ; doanh thu SMCS cột giá ÷ 1,1 + TNTTTB ("Tiền hòa mạng" + "Tiền gói") ÷ 1,1 (từ 22/12/2026; bảng tháng cũ mẫu 15 cột vẫn "Giá tiền (VNĐ)" ÷ 1,1), gắn điểm bán Eload trước, fallback mã kênh qua kenh_ban tháng đó.</li>
+              <li><b>Popup điểm bán — chăm sóc:</b> Chăm sóc NVQL = số ngày chăm sóc khác nhau trong tháng hiện tại từ bảng CSKBH_MMYYYY (gắn điểm theo Mã điểm bán → ma_kenh kenh_ban, rồi SĐT điểm bán → Eload); chưa có bảng CSKBH tháng đó thì ghi chưa có dữ liệu. Chăm sóc LĐ = số lượt thăm trong app (bảng cham_soc) trong tháng hiện tại.</li>
+              <li><b>Thống kê khi chọn xã/phường/KV:</b> tổng điểm, ủy quyền, bán lẻ đếm theo điểm bán đang hiển thị sau lọc (loại kênh chuẩn hóa DUQ/DBL/DDV/GARA/Chưa phân loại); doanh thu + sản lượng cộng số tháng hiện tại của các điểm đó theo công thức trên.</li>
+              <li><b>Lưu lượng trạm BTS (chi tiết cột):</b> trạm gom theo Mã CSHT từ bảng BTS_MMYYYY (nhiều dòng NE/cell cùng mã tính 1 trạm). 3G = SUM cột "PS_Total Traffic [GB]" (ps_total_gb) bảng BTS_LL3G_MMYYYY theo Mã CSHT; 4G = SUM cột "4G PS_Total Traffic [GB]" (ps_total_gb) bảng BTS_LL4G_MMYYYY; 5G = SUM cột "Traffic Volume (GB)" bảng BTS_LL5G_MMYYYY; Tổng = cộng các thành phần có số. Tháng hiển thị mặc định = tháng mới nhất có bảng BTS.</li>
+              <li><b>Trạm lưu lượng thấp (chi tiết):</b> tham số ngưỡng GB/tháng + kiểu 1/3/6/12 tháng lưu ở app_config khóa bts_low_traffic, chỉ admin sửa trên hộp công cụ BTS. Mỗi tháng đánh giá: tổng lưu lượng trạm = 3G+4G+5G; tháng có ít nhất 1 bảng lưu lượng mà trạm không có dòng = 0 GB; tháng không có bảng lưu lượng nào thì bỏ qua. Giá trị đánh giá = trung bình các tháng có giá trị; thấp khi giá trị &lt; ngưỡng và có ít nhất 1 tháng có giá trị; trạm không có dữ liệu tháng nào không tính thấp.</li>
+              <li><b>Muốn điều chỉnh thì sửa ở đâu:</b> ngưỡng/kiểu đánh giá trạm thấp sửa ngay trên hộp công cụ BTS (admin); dữ liệu trạm/lưu lượng import ở 5.13/5.14; tọa độ/loại kênh điểm bán sửa ở Quản lý kênh bán; ranh giới xã/phường và bảng gán VNPT KV là file tĩnh — đổi phải báo Yuki.</li>
+</ul>
           </div>
           <div class="card td-sec" data-td="import">
             <h3>Quản lý dữ liệu đầu vào</h3>
@@ -2702,7 +2765,14 @@ html.is-mobile #appRoot table.data td.cell-sdt{font-size:7px}
               <li><b>Danh sách trạm BTS (5.13):</b> bảng BTS_MMYYYY (16 cột: HUYEN_THI, DIA_BAN, MA_CSHT, SITE_NAME, 54 Phường xã, Long, Lat, BTS_ID, PROVINCE_NAME, DISTRICT_NAME, PRECINCT_NAME, ADDRESS, LAC, BTS_NAME, NE_TYPE, STAFF_CODE); tự tìm hàng tiêu đề trong 12 hàng đầu (neo cột MA_CSHT); map cột theo tên chính xác; dòng thiếu MA_CSHT bị bỏ + đếm; xem trước hiện 10 dòng đầu + tổng dòng, dòng bị bỏ, số trạm khác nhau (theo MA_CSHT). 1 MA_CSHT = 1 trạm vật lý; mỗi dòng là 1 NE/cell của trạm đó (NE_TYPE: 2G/3G/4G/5G). 3 chế độ import + khóa bảng như các mục khác.</li>
               <li><b>Lưu lượng trạm BTS (5.14):</b> 3 bảng theo loại: BTS_LL3G_MMYYYY (Thời gian, Node B, Hãng, Nhóm trạm, RNC, CS_Total Traffic [Erl], PS_Total Traffic [GB], Mã CSHT, Longtitude, Latitude) / BTS_LL4G_MMYYYY (Thời gian, ENODEB_NAME, Hãng, Nhóm trạm, RNC, 4G PS_Total Traffic [GB], VOLTE_TRAFFIC_ERL, Mã CSHT, Longtitude, Latitude) / BTS_LL5G_MMYYYY (Thời gian, GNODEB_NAME, Hãng, Nhóm trạm, RNC, UL Traffic Volume (GB), DL Traffic Volume (GB), Traffic Volume (GB), Mã CSHT, Longtitude, Latitude); map cột theo tên đã chuẩn hóa (bỏ dấu, bỏ khoảng trắng, không phân biệt hoa/thường); xem trước báo trước cột nào chưa tìm thấy (theo tên hiển thị); dòng thiếu Mã CSHT bị bỏ + đếm. 3 chế độ import + khóa bảng như các mục khác.</li>
               <li><b>Đồng bộ Google Sheet (5.10):</b> 12 món (SMCS, TNTTTB, 9 loại TTCSKH, CSKBH — chưa có BRIS); mỗi món cấu hình riêng (link sheet công khai + gid + vùng dữ liệu); xem trước bắt buộc; đồng bộ = THAY THẾ toàn bộ bảng của tháng đã chọn (mặc định tháng hiện tại, không chọn được tháng tương lai). Từ 15/12/2026: góc phải tiêu đề 3 Dashboard (KBH/TTCSKH/di động PTM) có nút "🔄 Đồng bộ dữ liệu Google Sheet" — chỉ admin/subadmin nhìn thấy; bấm nút thực hiện đồng bộ toàn bộ các món đã cấu hình giống hệt nút ở mục 5.10, theo tháng đang chọn trên Dashboard đó (bảng đã khóa thì món đó báo lỗi, không đồng bộ), đồng bộ xong tự tải lại số liệu Dashboard.</li>
-            </ul>
+                          <li><b>TNTTTB (kết quả bán hàng, từ 22/12/2026):</b> import đủ 47 cột của file gốc "Danh sách đơn hàng" vào bảng TNTTTB_MMYYYY (danh sách 47 cột ở nhóm Nguyên tắc chung). Cột dùng tính số: "Loại đơn", "Vai trò", "SĐT kênh bán", "PBH", "Tiền hòa mạng", "Tiền gói" (doanh thu), "Nhóm sản phẩm" (cột loại thuê bao đã cấu hình cho bộ lọc/phân loại PTM). Cột kết quả TNTTTB hiện chưa cấu hình nên không lọc "Đăng ký không thành công". Các cột còn lại lưu để tra cứu/đối soát, chưa vào công thức. Đồng bộ Google Sheet món TNTTTB cũng nạp theo đủ 47 cột này: map cũ tự bổ sung theo tiêu đề sheet cho cột mới nếu vùng dữ liệu đủ rộng; nếu chưa map được "Tiền hòa mạng"/"Tiền gói" thì đồng bộ bị chặn và báo lỗi (không ghi đè bảng tháng) — phải mở rộng vùng/map ở 5.10 trước. Import file mẫu cũ 15 cột bằng chế độ Thay thế vẫn được (doanh thu tháng đó theo "Giá tiền (VNĐ)" ÷ 1,1); không nên Cập nhật file 15 cột vào bảng tháng đã có 47 cột vì dòng mới thiếu 2 cột tiền sẽ có doanh thu TNTTTB = 0.</li>
+              <li><b>SMCS (kết quả bán hàng):</b> bảng SMCS_MMYYYY, cột theo khai báo ở Quản lý loại dữ liệu (5.6): cột đơn vị, cột Eload, cột mã kênh, cột giá, cột số lượng, cột kết quả, cột loại thuê bao. Đổi mẫu file SMCS thì sửa khai báo cột ở 5.6 trước khi import tháng mới.</li>
+              <li><b>Loại dữ liệu chi trả (HHBG/BCKH và loại tự tạo):</b> cột + cột vai trò (tiền, thời gian, Eload, ví, khóa, mã kênh, trạng thái) khai ở Quản lý loại dữ liệu (5.6); bảng tháng MÃ_MMYYYY (BCKH_MMYY). Cột trong file không khớp khai báo bị loại bỏ, không import.</li>
+              <li><b>TTCSKH (5.9):</b> 9 bảng OBCKN/OBCKD/OBBG/OBHVC/THCKN/THCKD/THBG/THHVC/IPCC_MMYYYY, cột cố định theo mẫu (map theo vị trí); cột tính số chính ghi ở nhóm Dashboard TTCSKH. Đổi mẫu file phải báo Yuki sửa danh sách cột cố định.</li>
+              <li><b>Kênh bán (5.3) và CBCNV:</b> kenh_ban_MMYYYY là mẫu số quy mô ĐUQ/ĐBL, ĐUQ phát triển mới, nhận diện thương hiệu (cột "Điểm bán có hình ảnh"), map NV quản lý và fallback mã kênh; cbcnv_MMYYYY map tên ĐTV/NV quản lý qua ma_hrm/ma_smcs/user_ccbs. Thiếu bảng tháng nào thì các chỉ tiêu phụ thuộc hiện "—"/0 theo từng mục đã ghi.</li>
+              <li><b>Khóa bảng và import lại tháng cũ:</b> bảng tháng trước tự khóa từ ngày 1 tháng sau (admin khóa/mở riêng từng bảng được); Thay thế bảng khóa chỉ admin; đồng bộ Google Sheet bị chặn với cả admin khi bảng khóa. Muốn số tháng cũ theo công thức/mẫu cột mới (vd TNTTTB 47 cột) phải import lại tháng đó bằng file gốc.</li>
+              <li><b>Muốn điều chỉnh thì sửa ở đâu:</b> khai báo cột loại SMCS/TNTTTB/chi trả ở Quản lý loại dữ liệu (5.6); cấu hình link/vùng/map Google Sheet ở 5.10; mẫu cột cố định TTCSKH/CSKBH/BRIS/BTS đổi phải báo Yuki sửa worker.</li>
+</ul>
           </div>
         </section>
         <section class="panel hidden" id="panel-import-cskbh">
@@ -3330,6 +3400,93 @@ const LEGACY_SCHEMAS = {
     trans_col: &quot;ma_giao_dich&quot;, status_col: &quot;trang_thai&quot;, reason_col: &quot;nguyen_nhan_loi&quot;, key_col: &quot;&quot;, kenh_col: &quot;&quot;,
   },
 };
+
+// Mau 47 cot TNTTTB (22/12/2026, anh Tuan): dung thu tu file goc
+// &quot;Danh sach don hang&quot; (sheet DanhSach). Key cua 15 cot cu giu nguyen
+// (ma_don_hang, loai_don, nhom_san_pham, san_pham, sdt_mua, loai_sim,
+// ma_ctv_dai_ly, ten_ctv_dai_ly, vai_tro, sdt_kenh_ban, gia_tien_vnd,
+// ngay_tao_dh, ngay_dh_thanh_cong, pbh, ma_hrm_ctv_dai_ly) de bang thang
+// cu va cac cot vai tro sales_* khong lech. Label ghi dung tieu de file
+// goc (ke ca &quot;Sdt KH&quot; viet thuong d, &quot;Trans_id&quot;, &quot;TINH_QL_KH&quot;,
+// &quot;To chuc/chuoi&quot;) vi frontend map cot theo label (normHeader chi ha
+// chu thuong + gon khoang trang, khong bo dau).
+const TNTTTB_COLUMNS_47 = [
+  { key: &quot;stt&quot;, label: &quot;STT&quot;, type: &quot;number&quot; },
+  { key: &quot;ma_lo&quot;, label: &quot;Mã lô&quot;, type: &quot;text&quot; },
+  { key: &quot;ma_don_hang&quot;, label: &quot;Mã đơn hàng&quot;, type: &quot;text&quot; },
+  { key: &quot;loai_don&quot;, label: &quot;Loại đơn&quot;, type: &quot;text&quot; },
+  { key: &quot;loai_kenh&quot;, label: &quot;Loại kênh&quot;, type: &quot;text&quot; },
+  { key: &quot;ma_dhsxkd&quot;, label: &quot;Mã ĐHSXKD&quot;, type: &quot;text&quot; },
+  { key: &quot;trans_id&quot;, label: &quot;Trans_id&quot;, type: &quot;text&quot; },
+  { key: &quot;nhom_san_pham&quot;, label: &quot;Nhóm sản phẩm&quot;, type: &quot;text&quot; },
+  { key: &quot;san_pham&quot;, label: &quot;Sản phẩm&quot;, type: &quot;text&quot; },
+  { key: &quot;sdt_mua&quot;, label: &quot;SĐT mua&quot;, type: &quot;text&quot; },
+  { key: &quot;loai_sim&quot;, label: &quot;Loại SIM&quot;, type: &quot;text&quot; },
+  { key: &quot;ma_ctv_dai_ly&quot;, label: &quot;Mã CTV/Đại lý&quot;, type: &quot;text&quot; },
+  { key: &quot;ma_hrm_ctv_dai_ly&quot;, label: &quot;Mã HRM CTV/Đại lý&quot;, type: &quot;text&quot; },
+  { key: &quot;ten_ctv_dai_ly&quot;, label: &quot;Tên CTV/Đại lý&quot;, type: &quot;text&quot; },
+  { key: &quot;vai_tro&quot;, label: &quot;Vai trò&quot;, type: &quot;text&quot; },
+  { key: &quot;sdt_kenh_ban&quot;, label: &quot;SĐT kênh bán&quot;, type: &quot;text&quot; },
+  { key: &quot;ten_doanh_nghiep&quot;, label: &quot;Tên doanh nghiệp&quot;, type: &quot;text&quot; },
+  { key: &quot;mst&quot;, label: &quot;MST&quot;, type: &quot;text&quot; },
+  { key: &quot;don_vi&quot;, label: &quot;Đơn vị&quot;, type: &quot;text&quot; },
+  { key: &quot;pbh&quot;, label: &quot;PBH&quot;, type: &quot;text&quot; },
+  { key: &quot;to_chuc_chuoi&quot;, label: &quot;Tổ chức/chuỗi&quot;, type: &quot;text&quot; },
+  { key: &quot;ten_kh&quot;, label: &quot;Tên KH&quot;, type: &quot;text&quot; },
+  { key: &quot;sdt_kh&quot;, label: &quot;Sđt KH&quot;, type: &quot;text&quot; },
+  { key: &quot;dia_chi_kh&quot;, label: &quot;Địa chỉ KH&quot;, type: &quot;text&quot; },
+  { key: &quot;gia_tien_vnd&quot;, label: &quot;Giá tiền (VNĐ)&quot;, type: &quot;money&quot; },
+  { key: &quot;ngay_tao_dh&quot;, label: &quot;Ngày tạo ĐH&quot;, type: &quot;date&quot; },
+  { key: &quot;ngay_dh_thanh_cong&quot;, label: &quot;Ngày ĐH thành công&quot;, type: &quot;date&quot; },
+  { key: &quot;trang_thai&quot;, label: &quot;Trạng thái&quot;, type: &quot;text&quot; },
+  { key: &quot;thu_lao_tam_tinh&quot;, label: &quot;Thù lao tạm tính (VNĐ)&quot;, type: &quot;money&quot; },
+  { key: &quot;thu_lao_thuc_tra&quot;, label: &quot;Thù lao thực trả (VNĐ)&quot;, type: &quot;money&quot; },
+  { key: &quot;nguyen_nhan_khong_tinh_thu_lao&quot;, label: &quot;Nguyên nhân không tính thù lao&quot;, type: &quot;text&quot; },
+  { key: &quot;ly_do_that_bai&quot;, label: &quot;Lý do thất bại&quot;, type: &quot;text&quot; },
+  { key: &quot;ma_nvkd_ho_tro&quot;, label: &quot;Mã NVKD hỗ trợ&quot;, type: &quot;text&quot; },
+  { key: &quot;ho_ten_nvkd_ho_tro&quot;, label: &quot;Họ tên NVKD hỗ trợ&quot;, type: &quot;text&quot; },
+  { key: &quot;sdt_nvkd_ho_tro&quot;, label: &quot;SĐT NVKD hỗ trợ&quot;, type: &quot;text&quot; },
+  { key: &quot;don_vi_nvkd_ho_tro&quot;, label: &quot;Đơn vị của NVKD hỗ trợ&quot;, type: &quot;text&quot; },
+  { key: &quot;loai_hinh_thue_bao&quot;, label: &quot;Loại hình thuê bao&quot;, type: &quot;text&quot; },
+  { key: &quot;tien_hoa_mang&quot;, label: &quot;Tiền hòa mạng&quot;, type: &quot;money&quot; },
+  { key: &quot;tien_sim&quot;, label: &quot;Tiền sim&quot;, type: &quot;money&quot; },
+  { key: &quot;tien_goi&quot;, label: &quot;Tiền gói&quot;, type: &quot;money&quot; },
+  { key: &quot;chu_ky_goi&quot;, label: &quot;Chu kỳ gói&quot;, type: &quot;text&quot; },
+  { key: &quot;request_id&quot;, label: &quot;Request id&quot;, type: &quot;text&quot; },
+  { key: &quot;ma_nv_khoi_tao_sim&quot;, label: &quot;Mã NV khởi tạo SIM&quot;, type: &quot;text&quot; },
+  { key: &quot;ma_nvsc&quot;, label: &quot;Mã NVSC&quot;, type: &quot;text&quot; },
+  { key: &quot;ho_ten_nvsc&quot;, label: &quot;Họ tên NVSC&quot;, type: &quot;text&quot; },
+  { key: &quot;sdt_nvsc&quot;, label: &quot;SĐT NVSC&quot;, type: &quot;text&quot; },
+  { key: &quot;tinh_ql_kh&quot;, label: &quot;TINH_QL_KH&quot;, type: &quot;text&quot; },
+];
+// Doanh thu truoc thue cua 1 dong ban hang, lam tron tung dong.
+// - Loai san_luong (TNTTTB) va bang thang co DU 2 cot tien_hoa_mang +
+//   tien_goi (mau 47 cot tu 22/12/2026): (Tien hoa mang + Tien goi) / 1,1,
+//   KHONG tinh Tien sim, khong lay Gia tien (gia_tien_vnd = hoa mang +
+//   sim + goi). Bang chi co 1 trong 2 cot tien moi thi khong dung cong
+//   thuc moi (thieu du lieu, tranh tinh thieu).
+// - Con lai (SMCS loai doanh_thu, va bang TNTTTB thang cu mau 15 cot chua
+//   co 2 cot tien moi): cot gia da cau hinh (sales_price_col) / 1,1 nhu
+//   truoc — so lich su thang cu khong ve 0; muon thang cu dung cong thuc
+//   moi thi import lai thang do (Thay the) bang file goc 47 cot.
+// Tra null khi bang khong co cot nao de tinh doanh thu (chi dem san luong).
+function salesRevenueOf(t, r, cn, qty) {
+  if (t.sales_kind === &quot;san_luong&quot; &amp;&amp; cn.has(&quot;tien_hoa_mang&quot;) &amp;&amp; cn.has(&quot;tien_goi&quot;)) {
+    return Math.round((toNumber(r.tien_hoa_mang) + toNumber(r.tien_goi)) / 1.1 * qty);
+  }
+  if (t.sales_price_col &amp;&amp; cn.has(t.sales_price_col)) {
+    return Math.round(toNumber(r[t.sales_price_col]) / 1.1 * qty);
+  }
+  return null;
+}
+// Loai san_luong co phai nguon doanh thu khong (o cap loai du lieu):
+// co cot gia da cau hinh, hoac la TNTTTB (doanh thu tu 2 cot tien moi ke
+// ca khi admin xoa cot gia o muc 5.6). Bang thang cu the nao khong co cot
+// tinh doanh thu thi salesRevenueOf tra null va dong do chi dem san luong.
+function salesTypeHasRevenue(t) {
+  if (t.sales_kind === &quot;san_luong&quot;) return !!t.sales_price_col || t.code === &quot;TNTTTB&quot;;
+  return !!t.sales_price_col;
+}
 async function ensureTypes(env) {
   await env.DB.prepare(
     &quot;CREATE TABLE IF NOT EXISTS loai_du_lieu (&quot; +
@@ -3393,6 +3550,45 @@ async function ensureTypes(env) {
       }
     }
   }
+  // Nang cap MOT LAN cau hinh TNTTTB len mau 47 cot (22/12/2026). TNTTTB
+  // la loai admin tu tao (builtin=0) nen vong dong bo builtin o tren
+  // khong cham toi. Dieu kien kich hoat (idempotent, khong ghi de sua
+  // tay sau nay):
+  // - Chi chay khi chua co moc app_config &#x27;tntttb_47col_migrated_v1&#x27;.
+  //   Da co moc thi khong bao gio sua columns_json TNTTTB nua, ke ca khi
+  //   anh sua tay o muc 5.6 (xoa/them/doi cot) — sua tay duoc giu nguyen.
+  // - Chua co loai TNTTTB thi khong ghi moc (tao loai sau van duoc nang).
+  // - Da du 47 key cua mau thi chi ghi moc, khong sua gi.
+  // - Thieu cot va moi cot hien co deu thuoc mau 47 (vd mau cu 15 cot):
+  //   thay columns_json bang dung 47 cot theo thu tu file goc.
+  // - Thieu cot nhung co cot tu tao ngoai mau: giu nguyen cac cot hien
+  //   co (thu tu + label + type), chi bo sung cac cot mau con thieu vao
+  //   cuoi — khong pha cau hinh anh da tu sua truoc khi nang cap.
+  // Chi sua columns_json; giu nguyen moi sales_*_col va cot vai tro khac.
+  try {
+    await env.DB.prepare(&quot;CREATE TABLE IF NOT EXISTS app_config (key TEXT PRIMARY KEY, value TEXT)&quot;).run();
+    const marker = await env.DB.prepare(&quot;SELECT value FROM app_config WHERE key = &#x27;tntttb_47col_migrated_v1&#x27;&quot;).first();
+    if (!marker) {
+      const cur = await env.DB.prepare(&quot;SELECT id, columns_json FROM loai_du_lieu WHERE code = &#x27;TNTTTB&#x27;&quot;).first();
+      if (cur) {
+        let cols = [];
+        try { cols = JSON.parse(cur.columns_json || &quot;[]&quot;); } catch (e) { cols = null; }
+        if (Array.isArray(cols)) {
+          const have = new Set(cols.map((c) =&gt; c &amp;&amp; c.key).filter(Boolean));
+          const missing = TNTTTB_COLUMNS_47.filter((c) =&gt; !have.has(c.key));
+          if (missing.length) {
+            const tplKeys = new Set(TNTTTB_COLUMNS_47.map((c) =&gt; c.key));
+            const allKnown = cols.every((c) =&gt; c &amp;&amp; tplKeys.has(c.key));
+            const next = allKnown ? TNTTTB_COLUMNS_47 : cols.concat(missing);
+            await env.DB.prepare(&quot;UPDATE loai_du_lieu SET columns_json = ? WHERE id = ?&quot;)
+              .bind(JSON.stringify(next), cur.id).run();
+          }
+          await env.DB.prepare(&quot;INSERT INTO app_config (key, value) VALUES (&#x27;tntttb_47col_migrated_v1&#x27;, ?) ON CONFLICT(key) DO NOTHING&quot;)
+            .bind(saigonNow()).run();
+        }
+      }
+    }
+  } catch (e) { /* nang cap that bai thi lan goi sau thu lai, khong chan API */ }
 }
 async function getDataTypes(env) {
   await ensureTypes(env);
@@ -3461,7 +3657,9 @@ async function buildPosCodeMap(env, posByEload, normE, monthKey) {
 // Tong hop doanh thu + san luong theo diem ban cho 1 thang — CUNG QUY TAC nhu
 // /api/sales-overview (Eload truoc, fallback ma kenh qua bang kenh_ban thang
 // do; san luong chi tu loai san_luong co loai_don du + Vai tro DUQ; doanh thu
-// gia_tien_vnd / 1,1 lam tron tung giao dich; dong &quot;Dang ky khong thanh cong&quot;
+// TNTTTB mau 47 cot = (tien_hoa_mang + tien_goi) / 1,1, bang cu mau 15 cot
+// va SMCS = cot gia / 1,1, lam tron tung dong (salesRevenueOf); dong
+// &quot;Dang ky khong thanh cong&quot;
 // bi loai), phuc vu popup Ban do kenh ban. Tra ve Map: eload chuan hoa -&gt;
 // { subs, revenue }.
 async function monthPosSales(env, mk) {
@@ -3481,7 +3679,7 @@ async function monthPosSales(env, mk) {
     const needPrice = t.sales_kind !== &quot;san_luong&quot;;
     const isSubsSrc = t.sales_kind === &quot;san_luong&quot;;
     const isRevSrc = !isSubsSrc;
-    const isSubsRevSrc = isSubsSrc &amp;&amp; !!t.sales_price_col;
+    const isSubsRevSrc = isSubsSrc &amp;&amp; salesTypeHasRevenue(t);
     const needCols = [t.sales_unit_col, t.sales_eload_col];
     if (t.sales_price_col &amp;&amp; needPrice) needCols.push(t.sales_price_col);
     if (t.sales_qty_col) needCols.push(t.sales_qty_col);
@@ -3517,12 +3715,11 @@ async function monthPosSales(env, mk) {
         }
         let isDuqRow = true;
         if (isSubsSrc &amp;&amp; vaiTroCol) isDuqRow = normLoaiKenh(r[vaiTroCol]) === &quot;DUQ&quot;;
-        const price = toNumber(r[t.sales_price_col]);
         let qty = t.sales_qty_col ? toNumber(r[t.sales_qty_col]) : 0;
         if (!qty || qty &lt;= 0) qty = 1;
         const subAdd = isSubsSrc &amp;&amp; isDuqRow ? qty : 0;
-        const hasPriceCol = t.sales_price_col &amp;&amp; cn.has(t.sales_price_col);
-        const revAdd = ((isRevSrc &amp;&amp; needPrice) || (isSubsRevSrc &amp;&amp; isDuqRow &amp;&amp; hasPriceCol)) ? Math.round(price / 1.1 * qty) : 0;
+        const revOf = salesRevenueOf(t, r, cn, qty);
+        const revAdd = ((isRevSrc &amp;&amp; needPrice) || (isSubsRevSrc &amp;&amp; isDuqRow)) &amp;&amp; revOf !== null ? revOf : 0;
         if (!subAdd &amp;&amp; !revAdd) continue;
         const a = out.get(e) || { subs: 0, revenue: 0 };
         a.subs += subAdd; a.revenue += revAdd;
@@ -6393,9 +6590,43 @@ export default {
         catch (e) { throw gsheetErr(e.message, 422); }
         const columns = target.columns.map((c) =&gt; [c.key, c.type]);
         const colNames = columns.map(([n]) =&gt; n);
-        const map = (cfg.col_map &amp;&amp; typeof cfg.col_map === &quot;object&quot; &amp;&amp; Object.keys(cfg.col_map).length)
-          ? cfg.col_map
+        let map = (cfg.col_map &amp;&amp; typeof cfg.col_map === &quot;object&quot; &amp;&amp; Object.keys(cfg.col_map).length)
+          ? { ...cfg.col_map }
           : suggestGsheetMap(ranged.headers, target.columns.map((c) =&gt; [c.key, c.type, c.label]));
+        // Rieng TNTTTB: map da luu tu mau cot cu (15 cot, vi tri cot
+        // theo mau cu) lech vi tri so voi sheet mau moi 47 cot va chua
+        // co 2 cot tien. Khi map da luu CHUA bao gom tien_hoa_mang +
+        // tien_goi thi tieu de sheet khop dung ten cot DB/nhan cot
+        // thang (goi y theo tieu de), map da luu chi lap vi tri/cot DB
+        // ma tieu de khong khop duoc — tranh map cu chi sai cot
+        // (sdt_kenh_ban tro vao cot SDT mua) lam dong khong gan duoc
+        // diem ban. Map da luu da du 2 cot tien (admin map tay theo
+        // mau moi) va cac mon khac: giu nguyen map da luu nhu truoc.
+        if (key === &quot;TNTTTB&quot; &amp;&amp; cfg.col_map &amp;&amp; typeof cfg.col_map === &quot;object&quot; &amp;&amp; Object.keys(cfg.col_map).length) {
+          const savedCovered = new Set(Object.values(map));
+          if (!savedCovered.has(&quot;tien_hoa_mang&quot;) || !savedCovered.has(&quot;tien_goi&quot;)) {
+            const suggested = suggestGsheetMap(ranged.headers, target.columns.map((c) =&gt; [c.key, c.type, c.label]));
+            const merged = { ...suggested };
+            const coveredDb = new Set(Object.values(merged));
+            for (const idx in map) {
+              if (merged[idx] === undefined &amp;&amp; !coveredDb.has(map[idx])) {
+                merged[idx] = map[idx];
+                coveredDb.add(map[idx]);
+              }
+            }
+            map = merged;
+          }
+        }
+        // TNTTTB mau 47 cot: thieu map 2 cot tien thi doanh thu sau dong
+        // bo se ve 0 (bang moi co cot tien nhung rong) — chan dong bo va
+        // bao ro de admin mo rong vung/map o muc 5.10 truoc, thay vi ghi
+        // de bang thang bang du lieu thieu cot tien.
+        if (key === &quot;TNTTTB&quot;) {
+          const covered = new Set(Object.values(map));
+          if (!covered.has(&quot;tien_hoa_mang&quot;) || !covered.has(&quot;tien_goi&quot;)) {
+            throw gsheetErr(&quot;Mon TNTTTB chua map du 2 cot &#x27;Tien hoa mang&#x27; va &#x27;Tien goi&#x27; (mau 47 cot tu 22/12/2026). Hay vao muc 5.10 mo rong vung du lieu den cot cuoi cua file goc va map lai 2 cot nay roi dong bo lai; chua dong bo de tranh doanh thu TNTTTB ve 0.&quot;, 422);
+          }
+        }
         // Chuyen dong sheet -&gt; dong DB theo map (cot khong map thi bo qua,
         // cot DB khong map thi de trong); dong rong hoan toan thi bo.
         const dbRows = [];
@@ -7682,12 +7913,14 @@ function normKbKey(s) {
           const needPrice = t.sales_kind !== &quot;san_luong&quot;;
           // Quy tac tong hop: thue bao PTM chi tu loai &quot;san_luong&quot;; doanh thu
           // tu loai &quot;doanh_thu&quot; (va loai chua phan kind co cot gia) — va tu
-          // 11/11/2026 them doanh thu tu loai &quot;san_luong&quot;: bang TNTTTB cung
-          // co cot gia (gia_tien_vnd), cong vao doanh thu chung cua diem ban.
+          // 11/11/2026 them doanh thu tu loai &quot;san_luong&quot; (TNTTTB) cong vao
+          // doanh thu chung cua diem ban. Tu 22/12/2026 doanh thu TNTTTB
+          // mau 47 cot = (tien_hoa_mang + tien_goi) / 1,1 (bo tien_sim);
+          // bang cu mau 15 cot van cot gia / 1,1 (salesRevenueOf).
           const isSubsSrc = t.sales_kind === &quot;san_luong&quot;;
           const isRevSrc = !isSubsSrc;
-          // Loai san_luong co cot gia thi cung la nguon doanh thu.
-          const isSubsRevSrc = isSubsSrc &amp;&amp; !!t.sales_price_col;
+          // Loai san_luong la nguon doanh thu khi co cot gia hoac la TNTTTB.
+          const isSubsRevSrc = isSubsSrc &amp;&amp; salesTypeHasRevenue(t);
           if (isSubsSrc) hasSubsSrc = true; else hasRevSrc = true;
           if (isSubsRevSrc) hasRevSrc = true;
           const needCols = [t.sales_unit_col, t.sales_eload_col];
@@ -7752,16 +7985,16 @@ function normKbKey(s) {
               // tro khac khong sinh san luong thi cung khong tinh PSSL.
               let isDuqRow = true;
               if (isSubsSrc &amp;&amp; vaiTroCol) isDuqRow = normLoaiKenh(r[vaiTroCol]) === &quot;DUQ&quot;;
-              const price = toNumber(r[t.sales_price_col]);
               let qty = t.sales_qty_col ? toNumber(r[t.sales_qty_col]) : 0;
               if (!qty || qty &lt;= 0) qty = 1;
               const subAdd = isSubsSrc &amp;&amp; isDuqRow ? qty : 0;
-              // Doanh thu tu loai san_luong (TNTTTB, cot gia_tien_vnd) chi tinh
-              // khi dong hop le nhu thue bao (loai_don day du, Vai tro DUQ) va
-              // bang co cot gia; map theo Eload truoc roi fallback ma kenh nhu
-              // tren (da doi e/pos o dau vong lap).
-              const hasPriceCol = t.sales_price_col &amp;&amp; cn.has(t.sales_price_col);
-              const revAdd = ((isRevSrc &amp;&amp; needPrice) || (isSubsRevSrc &amp;&amp; isDuqRow &amp;&amp; hasPriceCol)) ? Math.round(price / 1.1 * qty) : 0;
+              // Doanh thu tu loai san_luong (TNTTTB) chi tinh khi dong hop
+              // le nhu thue bao (loai_don day du, Vai tro DUQ) va bang co
+              // cot tinh doanh thu (2 cot tien moi, hoac cot gia o bang
+              // cu); map theo Eload truoc roi fallback ma kenh nhu tren
+              // (da doi e/pos o dau vong lap).
+              const revOf = salesRevenueOf(t, r, cn, qty);
+              const revAdd = ((isRevSrc &amp;&amp; needPrice) || (isSubsRevSrc &amp;&amp; isDuqRow)) &amp;&amp; revOf !== null ? revOf : 0;
               // PSSL chi khi dong nay thuc su sinh ra san luong: co thue bao
               // moi (subAdd &gt; 0) hoac co doanh thu &gt; 0d (revAdd &gt; 0).
               const hasPssl = subAdd &gt; 0 || revAdd &gt; 0;
@@ -8248,7 +8481,7 @@ function normKbKey(s) {
         for (const t of stypes) {
           const isSubsSrc = t.sales_kind === &quot;san_luong&quot;;
           const needPrice = !isSubsSrc;
-          const isSubsRevSrc = isSubsSrc &amp;&amp; !!t.sales_price_col;
+          const isSubsRevSrc = isSubsSrc &amp;&amp; salesTypeHasRevenue(t);
           const needCols = [t.sales_unit_col, t.sales_eload_col];
           if (t.sales_price_col &amp;&amp; needPrice) needCols.push(t.sales_price_col);
           if (t.sales_qty_col) needCols.push(t.sales_qty_col);
@@ -8262,12 +8495,15 @@ function normKbKey(s) {
             const cn = new Set(cols.map((c) =&gt; c.name));
             if (!needCols.every((c) =&gt; cn.has(c))) continue;
             // Cot goi cuoc: ten cot chua &quot;goi&quot; (uu tien ten_goi / goi_cuoc).
+            // Loai cot tien/chu ky (tien_goi, chu_ky_goi, gia_goi cua mau
+            // TNTTTB 47 cot) — gom theo so tien thi bieu do goi cuoc sai.
             let tblPkgCol = null;
             {
               let best = null, bestScore = -1;
               for (const c of cn) {
                 const f = normFlat(c);
                 if (!f.includes(&quot;goi&quot;)) continue;
+                if (f === &quot;tiengoi&quot; || f === &quot;chukygoi&quot; || f === &quot;giagoi&quot; || f.startsWith(&quot;tien&quot;)) continue;
                 const score = f.startsWith(&quot;ten&quot;) ? 3 : f === &quot;goicuoc&quot; ? 2 : 1;
                 if (score &gt; bestScore) { bestScore = score; best = c; }
               }
@@ -8307,12 +8543,11 @@ function normKbKey(s) {
               }
               let isDuqRow = true;
               if (isSubsSrc &amp;&amp; vaiTroCol) isDuqRow = normLoaiKenh(r[vaiTroCol]) === &quot;DUQ&quot;;
-              const price = toNumber(r[t.sales_price_col]);
               let qty = t.sales_qty_col ? toNumber(r[t.sales_qty_col]) : 0;
               if (!qty || qty &lt;= 0) qty = 1;
               const subAdd = isSubsSrc &amp;&amp; isDuqRow ? qty : 0;
-              const hasPriceCol = t.sales_price_col &amp;&amp; cn.has(t.sales_price_col);
-              const revAdd = ((!isSubsSrc &amp;&amp; needPrice) || (isSubsRevSrc &amp;&amp; isDuqRow &amp;&amp; hasPriceCol)) ? Math.round(price / 1.1 * qty) : 0;
+              const revOf = salesRevenueOf(t, r, cn, qty);
+              const revAdd = ((!isSubsSrc &amp;&amp; needPrice) || (isSubsRevSrc &amp;&amp; isDuqRow)) &amp;&amp; revOf !== null ? revOf : 0;
               if (!subAdd &amp;&amp; !revAdd) continue;
               // Phan loai tra truoc / tra sau theo cot subtype (neu co).
               const stf = normFlat(st);
@@ -8566,10 +8801,13 @@ function normKbKey(s) {
             if (t.sales_subtype_col) stSet.add(st || &quot;(Trống)&quot;);
             if (fKqList.length &amp;&amp; !fKqList.includes(kq)) continue;
             if (fStList.length &amp;&amp; !fStList.includes(st)) continue;
-            const price = toNumber(r[t.sales_price_col]);
             let qty = t.sales_qty_col ? toNumber(r[t.sales_qty_col]) : 0;
             if (!qty || qty &lt;= 0) qty = 1;
-            const revenue = Math.round(price / 1.1 * qty);
+            // Cung cong thuc doanh thu nhu Dashboard KBH (TNTTTB mau 47
+            // cot: tien hoa mang + tien goi; bang cu/SMCS: cot gia).
+            // Dieu kien loc cua dashboard nay giu nguyen nhu truoc.
+            const revOf = salesRevenueOf(t, r, cn, qty);
+            const revenue = revOf === null ? 0 : revOf;
             if (!byMonth[mk]) byMonth[mk] = { subs: 0, revenue: 0 };
             byMonth[mk].subs += qty; byMonth[mk].revenue += revenue;
             if (!byUnit[nu]) byUnit[nu] = { name: rawU || &quot;(Chưa xác định)&quot;, subs: 0, revenue: 0 };
@@ -10970,7 +11208,7 @@ function normKbKey(s) {
             <div><label>Loại KBH</label><select id="srPosType"><option value="">— Tất cả loại —</option></select></div>
           </div>
           <div class="tbl-wrap"><table class="data"><thead id="srPosHead"><tr><th>Điểm bán</th><th>Mã kênh</th><th>Đơn vị</th><th>NV quản lý</th><th>Thuê bao</th><th>Tăng/giảm T-1</th><th>Doanh thu</th><th>Tăng/giảm T-1</th><th style="text-align:center">PSSL</th></tr></thead><tbody id="srPosBody"><tr><td colspan="9">Chưa có số liệu — hãy chọn kỳ và bấm "Xem báo cáo".</td></tr></tbody></table></div>
-          <p class="fineprint">📌 <b>Tiêu chí ghi nhận doanh thu (cột Doanh thu):</b> Doanh thu của 1 điểm bán trong kỳ đang xem = tổng doanh thu trước thuế của các giao dịch gắn với điểm bán đó, lấy từ 2 bảng dữ liệu đã import của tháng đó là bảng SMCS và bảng TNTTTB (ví dụ SMCS_112026, TNTTTB_112026). Mỗi giao dịch tính bằng giá tiền (cột gia_tien_vnd) ÷ 1,1 (trừ thuế GTGT 10%), làm tròn từng giao dịch rồi cộng lại. Giao dịch được gắn cho điểm bán theo số Eload trước; nếu số Eload không khớp thì đối chiếu mã kênh (mã kênh trên tài khoản điểm bán, rồi id_hrm / ma_kenh / iddaily trong bảng kênh bán của tháng đó); giao dịch nào không gắn được với điểm bán nào thì không tính vào đâu. Riêng bảng TNTTTB chỉ tính những dòng hợp lệ như thuê bao (cột loại đơn có giá trị và Vai trò là ĐUQ), dòng “Đăng ký không thành công” bị loại khỏi mọi số liệu. SMCS và TNTTTB là 2 luồng riêng nên không cộng trùng nhau.</p>
+          <p class="fineprint">📌 <b>Tiêu chí ghi nhận doanh thu (cột Doanh thu):</b> Doanh thu của 1 điểm bán trong kỳ đang xem = tổng doanh thu trước thuế của các giao dịch gắn với điểm bán đó, lấy từ 2 bảng dữ liệu đã import của tháng đó là bảng SMCS và bảng TNTTTB (ví dụ SMCS_112026, TNTTTB_112026). SMCS tính bằng cột giá đã cấu hình ÷ 1,1 (trừ thuế GTGT 10%) × số lượng; TNTTTB từ 22/12/2026 tính bằng ("Tiền hòa mạng" + "Tiền gói") ÷ 1,1, không tính "Tiền sim" (bảng TNTTTB tháng cũ mẫu 15 cột chưa import lại vẫn tính "Giá tiền (VNĐ)" ÷ 1,1); làm tròn từng dòng rồi cộng lại. Giao dịch được gắn cho điểm bán theo số Eload trước; nếu số Eload không khớp thì đối chiếu mã kênh (mã kênh trên tài khoản điểm bán, rồi id_hrm / ma_kenh / iddaily trong bảng kênh bán của tháng đó); giao dịch nào không gắn được với điểm bán nào thì không tính vào đâu. Riêng bảng TNTTTB chỉ tính những dòng hợp lệ như thuê bao (cột Loại đơn có giá trị và Vai trò là DUQ); TNTTTB hiện chưa cấu hình cột kết quả nên chưa lọc dòng “Đăng ký không thành công” hay theo cột Trạng thái. SMCS và TNTTTB là 2 luồng riêng nên không cộng trùng nhau.</p>
         </section>
 
         <section class="panel hidden" id="panel-carereport">
@@ -15591,7 +15829,8 @@ function mobRateChart(el, rates, label, detail) {
 // ===== Dashboard di dong PTM (29/11/2026) =====
 // Nguon so lieu (tam thoi, cho anh Tuan mo ta cach map tung muc sau):
 // - San luong PTM: loai "san_luong" (TNTTTB), loai_don day du + Vai tro DUQ.
-// - Doanh thu PTM: SMCS + TNTTTB (gia_tien_vnd / 1,1, lam tron tung giao dich).
+// - Doanh thu PTM: SMCS (cot gia / 1,1) + TNTTTB ((tien_hoa_mang + tien_goi) / 1,1
+//   tu 22/12/2026, bang cu mau 15 cot van gia_tien_vnd / 1,1), lam tron tung dong.
 // - Tra truoc / tra sau: cot subtype cua loai du lieu (chua "truoc" -> TT,
 //   chua "sau" -> TS; khong xep duoc -> "chua phan loai").
 // - NVKD: NV quan ly cua diem ban (bang kenh_ban + cbcnv cua thang dang xem,
@@ -17538,6 +17777,7 @@ function buildDataPreviewHtml(dtype, parsed) {
     const key = dtype[field];
     if (key && !mappedKeys.has(key)) warns.push("Thiếu cột vai trò <b>" + esc(labelOf(key)) + "</b> (" + roleLabel + ") — " + consequence + ".");
   });
+  if (dtype.code === "TNTTTB" && (!mappedKeys.has("tien_hoa_mang") || !mappedKeys.has("tien_goi"))) warns.push("File thiếu cột <b>Tiền hòa mạng</b>/<b>Tiền gói</b> (mẫu 47 cột từ 22/12/2026) — nếu import <b>Thay thế</b> thì doanh thu TNTTTB tháng đó tính theo công thức cũ Giá tiền (VNĐ) ÷ 1,1; nếu <b>Cập nhật</b> vào bảng tháng đã có 47 cột thì doanh thu TNTTTB của dòng mới sẽ = 0. Nên dùng file gốc đủ 47 cột.");
   if (parsed.dropped) warns.push(parsed.dropped.toLocaleString("vi-VN") + " dòng sẽ bị bỏ qua vì không có cột nào map được.");
   if (parsed.ignored.length) warns.push(parsed.ignored.length + " cột không khớp mẫu sẽ bị loại bỏ: " + parsed.ignored.map(esc).join(", ") + ".");
   let h = "<div class='note' style='margin-top:8px'><b>Xem trước số liệu</b> — loại " + esc(dtype.name) + " (" + esc(dtype.code) + "), file có <b>" + (parsed.rows.length + parsed.dropped).toLocaleString("vi-VN") + "</b> dòng dữ liệu.";
